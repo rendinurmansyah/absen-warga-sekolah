@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Attendance;
+use App\Models\LeaveReport;
+use App\Models\RoomActivity;
+use Shuchkin\SimpleXLSXGen;
+use Symfony\Component\HttpFoundation\Response;
+
+class ExcelExportService
+{
+    public function downloadRecap(?string $startDate = null, ?string $endDate = null): Response
+    {
+        $start = $startDate ?: today()->startOfMonth()->toDateString();
+        $end = $endDate ?: today()->toDateString();
+
+        $attendances = Attendance::query()
+            ->with('user')
+            ->whereBetween('date', [$start, $end])
+            ->orderByDesc('date')
+            ->get();
+
+        $attendanceSheet = [
+            ['<b>Tanggal</b>', '<b>NIP</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
+        ];
+
+        foreach ($attendances as $row) {
+            $attendanceSheet[] = [
+                $row->date?->format('Y-m-d') ?? '-',
+                $row->user?->nip ?? '-',
+                $row->user?->name ?? '-',
+                $row->user?->role?->label() ?? '-',
+                $row->check_in_at?->format('H:i:s') ?? '-',
+                $row->check_out_at?->format('H:i:s') ?? '-',
+                (int) $row->scan_count,
+                $row->status?->label() ?? '-',
+                $row->is_valid ? 'YA' : 'TIDAK',
+            ];
+        }
+
+        $activities = RoomActivity::query()
+            ->with(['user', 'room.building'])
+            ->whereBetween('entered_at', [$start.' 00:00:00', $end.' 23:59:59'])
+            ->orderByDesc('entered_at')
+            ->get();
+
+        $roomSheet = [
+            ['<b>Tanggal</b>', '<b>Nama</b>', '<b>Gedung</b>', '<b>Ruangan</b>', '<b>Masuk</b>', '<b>Keluar</b>', '<b>Durasi</b>', '<b>Status GPS</b>', '<b>Status Sesi</b>'],
+        ];
+
+        foreach ($activities as $act) {
+            $seconds = $act->status === 'active'
+                ? (int) $act->entered_at->diffInSeconds(now())
+                : (int) $act->duration_seconds;
+
+            $roomSheet[] = [
+                $act->entered_at?->format('Y-m-d') ?? '-',
+                $act->user?->name ?? '-',
+                $act->room?->building?->name ?? '-',
+                $act->room?->name ?? '-',
+                $act->entered_at?->format('H:i:s') ?? '-',
+                $act->exited_at?->format('H:i:s') ?? '-',
+                gmdate('H:i:s', max(0, $seconds)),
+                $act->last_gps_status?->label() ?? '-',
+                strtoupper($act->status),
+            ];
+        }
+
+        $leaves = LeaveReport::query()
+            ->with('user')
+            ->whereBetween('date', [$start, $end])
+            ->orderByDesc('date')
+            ->get();
+
+        $leaveSheet = [
+            ['<b>Tanggal</b>', '<b>NIP</b>', '<b>Nama</b>', '<b>Jenis</b>', '<b>Alasan</b>', '<b>WA Terkirim</b>'],
+        ];
+
+        foreach ($leaves as $leave) {
+            $leaveSheet[] = [
+                $leave->date?->format('Y-m-d') ?? '-',
+                $leave->user?->nip ?? '-',
+                $leave->user?->name ?? '-',
+                $leave->type?->label() ?? '-',
+                $leave->reason,
+                $leave->wa_sent_at?->format('Y-m-d H:i') ?? 'Draft',
+            ];
+        }
+
+        $xlsx = SimpleXLSXGen::fromArray($attendanceSheet, 'Rekap Absensi');
+        $xlsx->addSheet($roomSheet, 'Aktivitas Ruangan');
+        $xlsx->addSheet($leaveSheet, 'Laporan Izin');
+
+        $filename = "rekap-absensi-{$start}-sd-{$end}.xlsx";
+        $binary = $xlsx->__toString();
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'max-age=0',
+        ]);
+    }
+}

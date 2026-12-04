@@ -1,0 +1,450 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\Attendance;
+use App\Models\Building;
+use App\Models\LeaveReport;
+use App\Models\Room;
+use App\Models\RoomActivity;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\CsvImportService;
+use App\Services\QrTokenService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+class MasterDataController extends Controller
+{
+    public function __construct(
+        private QrTokenService $qrTokenService,
+        private CsvImportService $csvImportService,
+    ) {}
+
+    public function dashboard(): View
+    {
+        $totalUsers = User::query()->where('is_active', true)->count();
+        $totalGuru = User::query()->where('role', UserRole::Guru->value)->where('is_active', true)->count();
+        $totalStaff = User::query()->where('role', UserRole::Staff->value)->where('is_active', true)->count();
+        $totalRooms = Room::query()->where('is_active', true)->count();
+        $totalBuildings = Building::query()->where('is_active', true)->count();
+
+        $todayAttendances = Attendance::query()->with('user')->whereDate('date', today())->get();
+        $activeRooms = RoomActivity::query()->with(['user', 'room.building'])->where('status', 'active')->orderByDesc('entered_at')->get();
+        $todayLeaves = LeaveReport::query()->with('user')->whereDate('date', today())->get();
+
+        return view('admin.dashboard', [
+            'stats' => [
+                'total_users' => $totalUsers,
+                'total_guru' => $totalGuru,
+                'total_staff' => $totalStaff,
+                'total_rooms' => $totalRooms,
+                'total_buildings' => $totalBuildings,
+                'today_present' => $todayAttendances->count(),
+                'today_valid' => $todayAttendances->where('is_valid', true)->count(),
+                'active_in_rooms' => $activeRooms->count(),
+                'today_leaves' => $todayLeaves->count(),
+            ],
+            'activeRooms' => $activeRooms,
+            'todayAttendances' => $todayAttendances->take(8),
+            'todayLeaves' => $todayLeaves,
+        ]);
+    }
+
+    public function users(Request $request): View
+    {
+        $roleFilter = $request->string('role')->toString();
+
+        $users = User::query()
+            ->with('workRoom.building')
+            ->when($roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
+            ->orderBy('role')
+            ->orderBy('name')
+            ->get();
+
+        $rooms = Room::query()->with('building')->orderBy('code')->get();
+
+        return view('admin.users', [
+            'users' => $users,
+            'rooms' => $rooms,
+            'roles' => UserRole::cases(),
+            'roleFilter' => $roleFilter,
+        ]);
+    }
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nip' => ['nullable', 'string', 'max:50', 'unique:users,nip'],
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:150', 'unique:users,email'],
+            'role' => ['required', Rule::enum(UserRole::class)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'address' => ['nullable', 'string', 'max:500'],
+            'position' => ['nullable', 'string', 'max:120'],
+            'additional_duty' => ['nullable', 'string', 'max:120'],
+            'subjects_text' => ['nullable', 'string', 'max:500'],
+            'work_room_id' => ['nullable', 'exists:rooms,id'],
+            'work_shift' => ['nullable', 'string', 'max:120'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        $photoPath = $request->hasFile('photo')
+            ? $request->file('photo')->store('user-photos', 'public')
+            : null;
+
+        $subjects = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($validated['subjects_text'] ?? ''))
+        )));
+
+        User::create([
+            'nip' => $validated['nip'] ?? null,
+            'name' => $validated['name'],
+            'email' => $validated['email'] ?? null,
+            'role' => $validated['role'],
+            'photo_path' => $photoPath,
+            'phone' => $validated['phone'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'position' => $validated['position'] ?? null,
+            'additional_duty' => $validated['additional_duty'] ?? null,
+            'subjects' => $subjects,
+            'work_room_id' => $validated['work_room_id'] ?? null,
+            'work_shift' => $validated['work_shift'] ?? null,
+        ]);
+
+        return back()->with('success', 'Data warga sekolah & QR login terenkripsi otomatis berhasil dibuat.');
+    }
+
+    public function updateUser(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'nip' => ['nullable', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($user->id)],
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'role' => ['required', Rule::enum(UserRole::class)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'address' => ['nullable', 'string', 'max:500'],
+            'position' => ['nullable', 'string', 'max:120'],
+            'additional_duty' => ['nullable', 'string', 'max:120'],
+            'subjects_text' => ['nullable', 'string', 'max:500'],
+            'work_room_id' => ['nullable', 'exists:rooms,id'],
+            'work_shift' => ['nullable', 'string', 'max:120'],
+            'is_active' => ['nullable', 'boolean'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        $photoPath = $user->photo_path;
+        if ($request->hasFile('photo')) {
+            $photoPath = $request->file('photo')->store('user-photos', 'public');
+        }
+
+        $subjects = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($validated['subjects_text'] ?? ''))
+        )));
+
+        $user->update([
+            'nip' => $validated['nip'] ?? null,
+            'name' => $validated['name'],
+            'email' => $validated['email'] ?? null,
+            'role' => $validated['role'],
+            'photo_path' => $photoPath,
+            'phone' => $validated['phone'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'position' => $validated['position'] ?? null,
+            'additional_duty' => $validated['additional_duty'] ?? null,
+            'subjects' => $subjects,
+            'work_room_id' => $validated['work_room_id'] ?? null,
+            'work_shift' => $validated['work_shift'] ?? null,
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return back()->with('success', "Data {$user->name} berhasil diperbarui.");
+    }
+
+    public function destroyUser(Request $request, User $user): RedirectResponse
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['user' => 'Tidak dapat menghapus akun yang sedang login.']);
+        }
+
+        $user->delete();
+
+        return back()->with('success', 'Data pengguna berhasil dihapus.');
+    }
+
+    public function regenerateUserQr(User $user): RedirectResponse
+    {
+        $user->update([
+            'qr_secret' => Str::random(32),
+            'token_version' => ((int) $user->token_version) + 1,
+        ]);
+
+        return back()->with('success', "QR Login terenkripsi untuk {$user->name} diperbarui. Kartu lama tidak lagi berlaku.");
+    }
+
+    public function rooms(): View
+    {
+        $buildings = Building::query()->with(['rooms' => fn ($q) => $q->orderBy('floor')->orderBy('code')])->orderBy('code')->get();
+
+        return view('admin.rooms', [
+            'buildings' => $buildings,
+        ]);
+    }
+
+    public function storeBuilding(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', 'unique:buildings,code'],
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'floors' => ['required', 'integer', 'min:1', 'max:10'],
+            'iso_x' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_y' => ['required', 'integer', 'min:0', 'max:800'],
+            'color' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'radius_meters' => ['required', 'integer', 'min:10', 'max:500'],
+            'map_image' => ['nullable', 'image', 'max:4096'],
+        ]);
+
+        $mapImage = $request->hasFile('map_image')
+            ? $request->file('map_image')->store('building-maps', 'public')
+            : null;
+
+        Building::create([
+            ...$validated,
+            'color' => $validated['color'] ?: '#2563eb',
+            'map_image' => $mapImage,
+        ]);
+
+        return back()->with('success', 'Gedung baru berhasil ditambahkan ke simulasi map.');
+    }
+
+    public function updateBuilding(Request $request, Building $building): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('buildings', 'code')->ignore($building->id)],
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'floors' => ['required', 'integer', 'min:1', 'max:10'],
+            'iso_x' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_y' => ['required', 'integer', 'min:0', 'max:800'],
+            'color' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'radius_meters' => ['required', 'integer', 'min:10', 'max:500'],
+            'map_image' => ['nullable', 'image', 'max:4096'],
+        ]);
+
+        $mapImage = $building->map_image;
+        if ($request->hasFile('map_image')) {
+            $mapImage = $request->file('map_image')->store('building-maps', 'public');
+        }
+
+        $building->update([
+            ...$validated,
+            'map_image' => $mapImage,
+        ]);
+
+        return back()->with('success', "Data {$building->name} berhasil diperbarui.");
+    }
+
+    public function storeRoom(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'building_id' => ['required', 'exists:buildings,id'],
+            'floor' => ['required', 'integer', 'min:1', 'max:10'],
+            'code' => ['required', 'string', 'max:30', 'unique:rooms,code'],
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', 'string', 'max:30'],
+            'iso_x' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_y' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_w' => ['required', 'integer', 'min:60', 'max:400'],
+            'iso_h' => ['required', 'integer', 'min:50', 'max:350'],
+            'color' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'radius_meters' => ['required', 'integer', 'min:10', 'max:300'],
+        ]);
+
+        Room::create([
+            ...$validated,
+            'color' => $validated['color'] ?: '#0ea5e9',
+        ]);
+
+        return back()->with('success', 'Ruangan & QR statis otomatis berhasil ditambahkan.');
+    }
+
+    public function updateRoom(Request $request, Room $room): RedirectResponse
+    {
+        $validated = $request->validate([
+            'building_id' => ['required', 'exists:buildings,id'],
+            'floor' => ['required', 'integer', 'min:1', 'max:10'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('rooms', 'code')->ignore($room->id)],
+            'name' => ['required', 'string', 'max:120'],
+            'type' => ['required', 'string', 'max:30'],
+            'iso_x' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_y' => ['required', 'integer', 'min:0', 'max:800'],
+            'iso_w' => ['required', 'integer', 'min:60', 'max:400'],
+            'iso_h' => ['required', 'integer', 'min:50', 'max:350'],
+            'color' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'radius_meters' => ['required', 'integer', 'min:10', 'max:300'],
+        ]);
+
+        $room->update($validated);
+
+        return back()->with('success', "Ruangan {$room->name} berhasil diperbarui.");
+    }
+
+    public function destroyRoom(Room $room): RedirectResponse
+    {
+        $room->delete();
+
+        return back()->with('success', 'Ruangan berhasil dihapus.');
+    }
+
+    public function regenerateRoomQr(Room $room): RedirectResponse
+    {
+        $room->update([
+            'qr_token' => 'RM-'.Str::upper(Str::random(16)),
+        ]);
+
+        return back()->with('success', "QR Ruangan {$room->name} berhasil diperbarui.");
+    }
+
+    public function qrCenter(): View
+    {
+        $gatePayload = $this->qrTokenService->makeGatePayload();
+        $gateQrSvg = $this->qrTokenService->renderSvg($gatePayload, 'w-52 h-52');
+
+        $rooms = Room::query()->with('building')->where('is_active', true)->orderBy('building_id')->orderBy('code')->get()
+            ->map(function (Room $room): array {
+                $payload = $this->qrTokenService->makeRoomPayload($room);
+
+                return [
+                    'room' => $room,
+                    'payload' => $payload,
+                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-40 h-40'),
+                ];
+            });
+
+        $users = User::query()->where('is_active', true)->orderBy('role')->orderBy('name')->get()
+            ->map(function (User $user): array {
+                $payload = $this->qrTokenService->makeLoginPayload($user);
+
+                return [
+                    'user' => $user,
+                    'payload' => $payload,
+                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-32 h-32'),
+                ];
+            });
+
+        return view('admin.qr-center', [
+            'schoolName' => Setting::getValue('school_name', 'SMA Negeri Nusantara 1'),
+            'gatePayload' => $gatePayload,
+            'gateQrSvg' => $gateQrSvg,
+            'roomQrs' => $rooms,
+            'userQrs' => $users,
+        ]);
+    }
+
+    public function imports(): View
+    {
+        return view('admin.imports');
+    }
+
+    public function importUsersCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $result = $this->csvImportService->importUsers($request->file('csv_file'));
+
+        return back()->with('import_result', [
+            'title' => 'Import Data Guru & Staff',
+            ...$result,
+        ]);
+    }
+
+    public function importRoomsCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $result = $this->csvImportService->importRooms($request->file('csv_file'));
+
+        return back()->with('import_result', [
+            'title' => 'Import Data Ruangan',
+            ...$result,
+        ]);
+    }
+
+    public function downloadCsvTemplate(string $type): Response
+    {
+        if ($type === 'rooms') {
+            $csv = "building_code,floor,code,name,type,iso_x,iso_y,iso_w,iso_h,latitude,longitude,radius_meters\n"
+                ."GD-A,1,A-105,Ruang BK,kantor,120,140,140,100,-6.2087700,106.8456100,35\n"
+                ."GD-B,2,B-202,Ruang Multimedia,lab,120,140,160,110,-6.2085250,106.8459000,35\n";
+            $filename = 'template-import-ruangan.csv';
+        } else {
+            $csv = "nip,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
+                ."198901012015011009,Drs. Hendra Wijaya,guru,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
+                ."199502022020012010,Maya Sari,staff,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
+            $filename = 'template-import-guru-staff.csv';
+        }
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function settings(): View
+    {
+        return view('admin.settings', [
+            'settings' => Setting::allAsMap(),
+        ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'school_name' => ['required', 'string', 'max:150'],
+            'school_address' => ['nullable', 'string', 'max:300'],
+            'check_in_start' => ['required', 'date_format:H:i'],
+            'check_in_end' => ['required', 'date_format:H:i', 'after:check_in_start'],
+            'late_after' => ['required', 'date_format:H:i'],
+            'check_out_start' => ['required', 'date_format:H:i'],
+            'check_out_end' => ['required', 'date_format:H:i', 'after:check_out_start'],
+            'wa_target_number' => ['required', 'string', 'max:30'],
+            'school_lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'school_lng' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        foreach ($validated as $key => $value) {
+            Setting::setValue($key, $value !== null ? (string) $value : null);
+        }
+
+        if ($request->boolean('regenerate_gate_qr')) {
+            Setting::setValue('attendance_qr_token', 'GATE-'.Str::upper(Str::random(16)));
+        }
+
+        return back()->with('success', 'Pengaturan sistem berhasil disimpan.');
+    }
+}

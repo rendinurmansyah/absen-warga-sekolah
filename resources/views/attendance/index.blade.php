@@ -1,0 +1,182 @@
+@extends('layouts.app')
+
+@section('title', 'Scan Absen Masuk & Pulang')
+
+@section('content')
+<div class="space-y-4" x-data="attendanceScanner({
+    scanUrl: '{{ route('attendance.scan') }}',
+    csrfToken: '{{ csrf_token() }}',
+    initialAttendance: @js($todayAttendance ? [
+        'check_in_at' => $todayAttendance->check_in_at?->format('H:i:s'),
+        'check_out_at' => $todayAttendance->check_out_at?->format('H:i:s'),
+        'scan_count' => $todayAttendance->scan_count,
+        'status' => $todayAttendance->status->label(),
+        'is_valid' => $todayAttendance->is_valid,
+    ] : null)
+})">
+    {{-- Status Absensi Hari Ini --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h1 class="text-lg font-extrabold text-slate-900">Absensi Harian</h1>
+                <p class="text-xs text-slate-500">{{ now()->translatedFormat('l, d F Y') }}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold"
+                  :class="attendance?.is_valid ? 'bg-emerald-100 text-emerald-700' : (attendance ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600')"
+                  x-text="attendance ? attendance.status : 'Belum Absen'"></span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3">
+                <p class="text-[11px] text-slate-400">Scan Masuk</p>
+                <p class="font-mono text-sm font-bold text-slate-900 mt-0.5" x-text="attendance?.check_in_at || '--:--'"></p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3">
+                <p class="text-[11px] text-slate-400">Scan Pulang</p>
+                <p class="font-mono text-sm font-bold text-slate-900 mt-0.5" x-text="attendance?.check_out_at || '--:--'"></p>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3">
+                <p class="text-[11px] text-slate-400">Jumlah Scan</p>
+                <p class="font-mono text-sm font-bold text-blue-700 mt-0.5"><span x-text="attendance?.scan_count ?? 0"></span> / 2</p>
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3 text-xs text-blue-900 flex flex-wrap gap-x-4 gap-y-1">
+            <span>Jam Masuk: <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_in_end'] }}</strong> (Terlambat &gt; {{ $windows['late_after'] }})</span>
+            <span>Jam Pulang: <strong>{{ $windows['check_out_start'] }} - {{ $windows['check_out_end'] }}</strong></span>
+        </div>
+    </section>
+
+    {{-- Kamera Scanner QR Statis Gerbang --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Scan QR Absensi Sekolah (Maks. 2x/Hari)</h2>
+            <span class="text-[11px] text-slate-400">GPS Otomatis</span>
+        </div>
+
+        <div id="attendance-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200"></div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" @click="startScanner()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">
+                Buka Kamera
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 text-center cursor-pointer">
+                Upload Gambar QR
+                <input type="file" accept="image/*" class="hidden" @change="handleFile($event)">
+            </label>
+        </div>
+
+        <template x-if="feedback">
+            <div class="rounded-2xl px-4 py-3 text-xs font-semibold"
+                 :class="isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                 x-text="feedback"></div>
+        </template>
+
+        <form @submit.prevent="submitScan(manualQr)" class="pt-2 border-t border-slate-100 flex gap-2">
+            <input type="text" x-model="manualQr" placeholder="Tempel payload QR absensi (AWS1:...)" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+            <button type="submit" :disabled="submitting" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">
+                Proses
+            </button>
+        </form>
+    </section>
+
+    {{-- Riwayat 14 Hari Terakhir --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-3">Riwayat Absensi Terakhir</h2>
+        <div class="space-y-2">
+            @forelse($recentAttendances as $item)
+                <div class="rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                        <p class="font-bold text-slate-900">{{ $item->date?->translatedFormat('D, d M Y') }}</p>
+                        <p class="text-slate-500">Masuk {{ $item->check_in_at?->format('H:i') ?? '-' }} &bull; Pulang {{ $item->check_out_at?->format('H:i') ?? '-' }}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full font-bold {{ $item->is_valid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                        {{ $item->status->label() }}
+                    </span>
+                </div>
+            @empty
+                <p class="text-xs text-slate-500">Belum ada riwayat absensi.</p>
+            @endforelse
+        </div>
+    </section>
+</div>
+
+@push('scripts')
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('attendanceScanner', ({ scanUrl, csrfToken, initialAttendance }) => ({
+        scanner: null,
+        attendance: initialAttendance,
+        manualQr: '',
+        feedback: '',
+        isError: false,
+        submitting: false,
+
+        init() {
+            this.scanner = window.createQrScanner(
+                'attendance-qr-reader',
+                (decoded) => this.submitScan(decoded),
+                (err) => {
+                    this.isError = true;
+                    this.feedback = err;
+                }
+            );
+        },
+
+        async startScanner() {
+            this.feedback = '';
+            await this.scanner.startCamera();
+        },
+
+        async handleFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            this.feedback = 'Membaca QR...';
+            this.isError = false;
+            await this.scanner.scanFile(file);
+        },
+
+        async submitScan(payload) {
+            if (!payload || this.submitting) return;
+            this.submitting = true;
+            this.isError = false;
+            this.feedback = 'Mengambil lokasi GPS & memvalidasi jam absen...';
+
+            const gps = await window.getCurrentGps();
+
+            try {
+                const res = await fetch(scanUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        qr_payload: payload,
+                        latitude: gps.latitude,
+                        longitude: gps.longitude,
+                    }),
+                });
+                const data = await res.json();
+                this.isError = !res.ok || !data.success;
+                this.feedback = data.message || 'Gagal memproses scan.';
+                if (data.attendance) {
+                    this.attendance = data.attendance;
+                }
+                if (data.success) {
+                    this.manualQr = '';
+                    await this.scanner.stopCamera();
+                }
+            } catch (_) {
+                this.isError = true;
+                this.feedback = 'Gagal terhubung ke server.';
+            } finally {
+                this.submitting = false;
+            }
+        },
+    }));
+});
+</script>
+@endpush
+@endsection

@@ -1,0 +1,164 @@
+@extends('layouts.app')
+
+@section('title', 'Kelola Jadwal Guru & Ruangan Kerja Staff')
+
+@section('content')
+<div class="space-y-5">
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
+        <h1 class="text-lg font-extrabold text-slate-900">Kelola Jadwal Pelajaran Guru &amp; Ruangan Kerja Staff</h1>
+        <p class="text-xs text-slate-500 mt-0.5">
+            Data yang diatur di sini langsung tampil di halaman utama masing-masing Guru dan Staff.
+        </p>
+    </section>
+
+    {{-- BAGIAN 1: TAMBAH & DAFTAR JADWAL PELAJARAN GURU --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-slate-900">Jadwal Pelajaran Guru</h2>
+            <form method="GET" action="{{ route('assignments.index') }}" class="flex items-center gap-2">
+                <select name="guru_id" onchange="this.form.submit()" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs">
+                    <option value="">Semua Guru</option>
+                    @foreach($gurus as $guru)
+                        <option value="{{ $guru->id }}" @selected($selectedGuruId === $guru->id)>{{ $guru->name }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+
+        <form method="POST" action="{{ route('assignments.schedules.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 border border-slate-100 rounded-2xl p-4">
+            @csrf
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Guru</label>
+                <select name="user_id" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    @foreach($gurus as $guru)
+                        <option value="{{ $guru->id }}">{{ $guru->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Ruangan Mengajar</label>
+                <select name="room_id" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    @foreach($rooms as $room)
+                        <option value="{{ $room->id }}">{{ $room->code }} - {{ $room->name }} ({{ $room->building?->code }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Hari</label>
+                <select name="day_of_week" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    <option value="1">Senin</option>
+                    <option value="2">Selasa</option>
+                    <option value="3">Rabu</option>
+                    <option value="4">Kamis</option>
+                    <option value="5">Jumat</option>
+                    <option value="6">Sabtu</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Mulai</label>
+                    <input type="time" name="start_time" value="07:30" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Selesai</label>
+                    <input type="time" name="end_time" value="09:00" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran</label>
+                <input type="text" name="subject_name" required placeholder="Contoh: Matematika" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas / Rombel</label>
+                <input type="text" name="class_name" required placeholder="Contoh: XI-IPA 1" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Catatan (Opsional)</label>
+                <input type="text" name="notes" placeholder="Catatan singkat" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="w-full py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm">
+                    + Tambah Jadwal
+                </button>
+            </div>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                    <th class="py-2 pr-3">Hari &amp; Jam</th>
+                    <th class="py-2 pr-3">Guru</th>
+                    <th class="py-2 pr-3">Mata Pelajaran</th>
+                    <th class="py-2 pr-3">Kelas</th>
+                    <th class="py-2 pr-3">Ruangan</th>
+                    <th class="py-2 text-right">Aksi</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                @forelse($schedules as $schedule)
+                    <tr>
+                        <td class="py-2.5 pr-3">
+                            <span class="font-bold text-slate-900">{{ $schedule->day_name }}</span>
+                            <span class="font-mono text-slate-500 ml-1">{{ substr($schedule->start_time, 0, 5) }} - {{ substr($schedule->end_time, 0, 5) }}</span>
+                        </td>
+                        <td class="py-2.5 pr-3 font-bold text-slate-900">{{ $schedule->user?->name }}</td>
+                        <td class="py-2.5 pr-3">{{ $schedule->subject_name }}</td>
+                        <td class="py-2.5 pr-3 font-semibold text-blue-700">{{ $schedule->class_name }}</td>
+                        <td class="py-2.5 pr-3">{{ $schedule->room?->name }} ({{ $schedule->room?->building?->code }})</td>
+                        <td class="py-2.5 text-right">
+                            <form method="POST" action="{{ route('assignments.schedules.destroy', $schedule) }}" onsubmit="return confirm('Hapus jadwal ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="py-5 text-center text-slate-400">Belum ada jadwal mengajar.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- BAGIAN 2: PENEMPATAN RUANGAN KERJA STAFF --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="text-base font-extrabold text-slate-900">Ruangan Kerja Staff</h2>
+        <div class="space-y-3">
+            @forelse($staffs as $staff)
+                <form method="POST" action="{{ route('assignments.staff.update', $staff) }}" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <p class="text-xs font-extrabold text-slate-900">{{ $staff->name }}</p>
+                        <p class="text-[11px] text-slate-500">{{ $staff->position ?? 'Staff' }} &bull; NIP: {{ $staff->nip ?? '-' }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Ruangan Kerja</label>
+                        <select name="work_room_id" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                            <option value="">-- Belum Ditetapkan --</option>
+                            @foreach($rooms as $room)
+                                <option value="{{ $room->id }}" @selected($staff->work_room_id === $room->id)>
+                                    {{ $room->code }} - {{ $room->name }} ({{ $room->building?->name }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Jam / Shift Kerja</label>
+                        <input type="text" name="work_shift" value="{{ $staff->work_shift }}" placeholder="Contoh: Senin-Jumat 07:00-15:00" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                            Simpan Ruangan Kerja
+                        </button>
+                    </div>
+                </form>
+            @empty
+                <p class="text-xs text-slate-500">Belum ada akun Staff yang terdaftar.</p>
+            @endforelse
+        </div>
+    </section>
+</div>
+@endsection

@@ -1,0 +1,119 @@
+import Alpine from 'alpinejs';
+import Chart from 'chart.js/auto';
+import { Html5Qrcode } from 'html5-qrcode';
+
+window.Alpine = Alpine;
+window.Chart = Chart;
+window.Html5Qrcode = Html5Qrcode;
+
+// Global helper for acquiring current GPS coordinates
+window.getCurrentGps = function (timeoutMs = 7000) {
+    return new Promise((resolve) => {
+        if (!('geolocation' in navigator)) {
+            resolve({ latitude: null, longitude: null, accuracy: null });
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                resolve({
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude,
+                    accuracy: pos.coords.accuracy,
+                });
+            },
+            () => {
+                resolve({ latitude: null, longitude: null, accuracy: null });
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: timeoutMs,
+                maximumAge: 10000,
+            }
+        );
+    });
+};
+
+// Reusable QR Scanner controller (Camera + Image Upload)
+window.createQrScanner = function (elementId, onDecoded, onError) {
+    let html5Qr = null;
+    let running = false;
+    let lastDecoded = '';
+    let lastAt = 0;
+
+    return {
+        async startCamera() {
+            if (running) return;
+            html5Qr = new Html5Qrcode(elementId);
+            const config = { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1.0 };
+
+            try {
+                await html5Qr.start({ facingMode: 'environment' }, config, (text) => {
+                    const now = Date.now();
+                    if (text === lastDecoded && now - lastAt < 3000) {
+                        return;
+                    }
+                    lastDecoded = text;
+                    lastAt = now;
+                    onDecoded(text);
+                });
+                running = true;
+            } catch (err) {
+                try {
+                    const cameras = await Html5Qrcode.getCameras();
+                    if (cameras && cameras.length > 0) {
+                        await html5Qr.start(cameras[0].id, config, (text) => {
+                            const now = Date.now();
+                            if (text === lastDecoded && now - lastAt < 3000) {
+                                return;
+                            }
+                            lastDecoded = text;
+                            lastAt = now;
+                            onDecoded(text);
+                        });
+                        running = true;
+                        return;
+                    }
+                } catch (_) {}
+                if (onError) {
+                    onError('Kamera tidak tersedia atau izin ditolak. Gunakan fitur Upload Gambar QR.');
+                }
+            }
+        },
+        async stopCamera() {
+            if (html5Qr && running) {
+                try {
+                    await html5Qr.stop();
+                    await html5Qr.clear();
+                } catch (_) {}
+                running = false;
+            }
+        },
+        async scanFile(file) {
+            if (!file) return;
+            await this.stopCamera();
+            const fileScanner = new Html5Qrcode(elementId);
+            try {
+                const decoded = await fileScanner.scanFile(file, true);
+                onDecoded(decoded);
+            } catch (_) {
+                if (onError) {
+                    onError('QR Code tidak terbaca pada gambar tersebut.');
+                }
+            } finally {
+                try {
+                    await fileScanner.clear();
+                } catch (_) {}
+            }
+        },
+    };
+};
+
+// PWA Service Worker registration
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
+Alpine.start();

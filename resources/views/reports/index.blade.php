@@ -1,0 +1,222 @@
+@extends('layouts.app')
+
+@section('title', 'Laporan & Dashboard Chart')
+
+@section('content')
+<div class="space-y-4">
+    {{-- Filter Tanggal & Export Excel --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <h1 class="text-lg font-extrabold text-slate-900">Monitoring, Laporan &amp; Dashboard Chart</h1>
+            <p class="text-xs text-slate-500">Rekap kehadiran masuk/pulang, aktivitas ruangan, dan laporan ketidakhadiran.</p>
+        </div>
+
+        <form method="GET" action="{{ route('reports.index') }}" class="flex flex-wrap items-end gap-2">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Dari</label>
+                <input type="date" name="start_date" value="{{ $startDate }}" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Sampai</label>
+                <input type="date" name="end_date" value="{{ $endDate }}" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Filter</button>
+            <a href="{{ route('reports.export', ['start_date' => $startDate, 'end_date' => $endDate]) }}"
+               class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">
+                Export Excel (.xlsx)
+            </a>
+        </form>
+    </section>
+
+    {{-- Summary Cards Hari Ini --}}
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Total Guru/Staff</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ $stats['total_guru_staff'] }}</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Hadir Hari Ini</p>
+            <p class="text-2xl font-extrabold text-blue-600 mt-1">{{ $stats['today_present'] }}</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Absensi Sah (2x)</p>
+            <p class="text-2xl font-extrabold text-emerald-600 mt-1">{{ $stats['today_valid'] }}</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Terlambat</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1">{{ $stats['today_late'] }}</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Izin / Sakit</p>
+            <p class="text-2xl font-extrabold text-purple-600 mt-1">{{ $stats['today_leave'] }}</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-slate-200 p-3.5">
+            <p class="text-[11px] text-slate-400 font-semibold">Aktif di Ruangan</p>
+            <p class="text-2xl font-extrabold text-indigo-600 mt-1">{{ $stats['active_in_rooms'] }}</p>
+        </div>
+    </section>
+
+    {{-- Dashboard Charts --}}
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
+            <h2 class="text-sm font-extrabold text-slate-900 mb-3">Grafik Kehadiran 7 Hari Terakhir</h2>
+            <div class="h-64">
+                <canvas id="dailyAttendanceChart"></canvas>
+            </div>
+        </div>
+        <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
+            <h2 class="text-sm font-extrabold text-slate-900 mb-3">Aktivitas Ruangan Terbanyak</h2>
+            <div class="h-64">
+                <canvas id="roomUsageChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    {{-- Tabel Rekap Absensi --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-900">Rekap Absensi Masuk &amp; Pulang</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                    <th class="py-2 pr-3">Tanggal</th>
+                    <th class="py-2 pr-3">Nama</th>
+                    <th class="py-2 pr-3">Role</th>
+                    <th class="py-2 pr-3">Masuk</th>
+                    <th class="py-2 pr-3">Pulang</th>
+                    <th class="py-2 pr-3">Scan</th>
+                    <th class="py-2">Status</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                @forelse($attendances as $row)
+                    <tr>
+                        <td class="py-2.5 pr-3 font-medium">{{ $row->date?->format('d/m/Y') }}</td>
+                        <td class="py-2.5 pr-3 font-bold text-slate-900">{{ $row->user?->name }}</td>
+                        <td class="py-2.5 pr-3 text-slate-500">{{ $row->user?->role?->label() }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $row->check_in_at?->format('H:i:s') ?? '-' }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $row->check_out_at?->format('H:i:s') ?? '-' }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $row->scan_count }}/2</td>
+                        <td class="py-2.5">
+                            <span class="px-2 py-0.5 rounded-full font-bold {{ $row->is_valid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                {{ $row->status?->label() }}
+                            </span>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data absensi pada rentang tanggal ini.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- Tabel Aktivitas Ruangan & Laporan Izin --}}
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">Log Masuk &amp; Keluar Ruangan</h2>
+            <div class="overflow-x-auto max-h-80">
+                <table class="w-full text-xs text-left">
+                    <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                        <th class="py-2 pr-2">Nama</th>
+                        <th class="py-2 pr-2">Ruangan</th>
+                        <th class="py-2 pr-2">Durasi</th>
+                        <th class="py-2">GPS</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    @forelse($roomActivities as $act)
+                        <tr>
+                            <td class="py-2 pr-2 font-bold text-slate-900">{{ $act->user?->name }}</td>
+                            <td class="py-2 pr-2">{{ $act->room?->name }}</td>
+                            <td class="py-2 pr-2 font-mono">
+                                {{ $act->status === 'active' ? 'AKTIF' : gmdate('H:i:s', $act->duration_seconds) }}
+                            </td>
+                            <td class="py-2">{{ $act->last_gps_status?->label() }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada log ruangan.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">Laporan Tidak Masuk / Izin</h2>
+            <div class="overflow-x-auto max-h-80">
+                <table class="w-full text-xs text-left">
+                    <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                        <th class="py-2 pr-2">Tanggal</th>
+                        <th class="py-2 pr-2">Nama</th>
+                        <th class="py-2 pr-2">Jenis</th>
+                        <th class="py-2">Alasan</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    @forelse($leaveReports as $leave)
+                        <tr>
+                            <td class="py-2 pr-2">{{ $leave->date?->format('d/m/Y') }}</td>
+                            <td class="py-2 pr-2 font-bold text-slate-900">{{ $leave->user?->name }}</td>
+                            <td class="py-2 pr-2">{{ $leave->type?->label() }}</td>
+                            <td class="py-2 text-slate-600">{{ $leave->reason }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-6 text-center text-slate-400">Tidak ada laporan izin.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const dailyData = @js($dailyChart);
+    const roomData = @js($roomChart);
+
+    if (window.Chart && document.getElementById('dailyAttendanceChart')) {
+        new window.Chart(document.getElementById('dailyAttendanceChart'), {
+            type: 'bar',
+            data: {
+                labels: dailyData.labels,
+                datasets: [
+                    { label: 'Total Hadir', data: dailyData.present, backgroundColor: '#3b82f6', borderRadius: 6 },
+                    { label: 'Absen Sah (2x)', data: dailyData.valid, backgroundColor: '#10b981', borderRadius: 6 },
+                    { label: 'Terlambat', data: dailyData.late, backgroundColor: '#f59e0b', borderRadius: 6 },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+            },
+        });
+    }
+
+    if (window.Chart && document.getElementById('roomUsageChart')) {
+        new window.Chart(document.getElementById('roomUsageChart'), {
+            type: 'doughnut',
+            data: {
+                labels: roomData.labels.length ? roomData.labels : ['Belum ada data'],
+                datasets: [{
+                    data: roomData.counts.length ? roomData.counts : [1],
+                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6'],
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+            },
+        });
+    }
+});
+</script>
+@endpush
+@endsection

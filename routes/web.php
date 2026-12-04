@@ -1,0 +1,86 @@
+<?php
+
+use App\Http\Controllers\AcademicAssignmentController;
+use App\Http\Controllers\Admin\MasterDataController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\Auth\QrLoginController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LeaveReportController;
+use App\Http\Controllers\MapSimulationController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoomScanController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('home')
+        : redirect()->route('login');
+});
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [QrLoginController::class, 'showLogin'])->name('login');
+    Route::post('/login/qr', [QrLoginController::class, 'authenticate'])->name('login.qr');
+});
+
+Route::middleware(['auth', 'role'])->group(function (): void {
+    Route::post('/logout', [QrLoginController::class, 'logout'])->name('logout');
+
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
+
+    Route::get('/absen', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('/absen/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
+
+    Route::get('/ruangan', [RoomScanController::class, 'index'])->name('rooms.scan.index');
+    Route::post('/ruangan/scan', [RoomScanController::class, 'scan'])->name('rooms.scan.submit');
+    Route::post('/ruangan/heartbeat', [RoomScanController::class, 'heartbeat'])->name('rooms.heartbeat');
+
+    Route::get('/izin', [LeaveReportController::class, 'index'])->name('leave.index');
+    Route::post('/izin', [LeaveReportController::class, 'store'])->name('leave.store');
+    Route::post('/izin/{leaveReport}/wa-sent', [LeaveReportController::class, 'markWaSent'])->name('leave.wa-sent');
+});
+
+Route::middleware(['auth', 'role:admin,petugas'])->group(function (): void {
+    Route::get('/petugas/monitoring', [ReportController::class, 'index'])->name('petugas.monitoring');
+
+    Route::get('/map', [MapSimulationController::class, 'index'])->name('map.index');
+    Route::get('/api/map/live', [MapSimulationController::class, 'liveData'])->name('map.live');
+
+    Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export');
+
+    Route::get('/penugasan', [AcademicAssignmentController::class, 'index'])->name('assignments.index');
+    Route::post('/penugasan/jadwal', [AcademicAssignmentController::class, 'storeSchedule'])->name('assignments.schedules.store');
+    Route::delete('/penugasan/jadwal/{schedule}', [AcademicAssignmentController::class, 'destroySchedule'])->name('assignments.schedules.destroy');
+    Route::put('/penugasan/staff/{user}', [AcademicAssignmentController::class, 'updateStaffWorkroom'])->name('assignments.staff.update');
+});
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/', [MasterDataController::class, 'dashboard'])->name('dashboard');
+
+        Route::get('/users', [MasterDataController::class, 'users'])->name('users');
+        Route::post('/users', [MasterDataController::class, 'storeUser'])->name('users.store');
+        Route::put('/users/{user}', [MasterDataController::class, 'updateUser'])->name('users.update');
+        Route::delete('/users/{user}', [MasterDataController::class, 'destroyUser'])->name('users.destroy');
+        Route::post('/users/{user}/regenerate-qr', [MasterDataController::class, 'regenerateUserQr'])->name('users.regenerate-qr');
+
+        Route::get('/rooms', [MasterDataController::class, 'rooms'])->name('rooms');
+        Route::post('/buildings', [MasterDataController::class, 'storeBuilding'])->name('buildings.store');
+        Route::put('/buildings/{building}', [MasterDataController::class, 'updateBuilding'])->name('buildings.update');
+        Route::post('/rooms', [MasterDataController::class, 'storeRoom'])->name('rooms.store');
+        Route::put('/rooms/{room}', [MasterDataController::class, 'updateRoom'])->name('rooms.update');
+        Route::delete('/rooms/{room}', [MasterDataController::class, 'destroyRoom'])->name('rooms.destroy');
+        Route::post('/rooms/{room}/regenerate-qr', [MasterDataController::class, 'regenerateRoomQr'])->name('rooms.regenerate-qr');
+
+        Route::get('/qr-center', [MasterDataController::class, 'qrCenter'])->name('qr-center');
+
+        Route::get('/imports', [MasterDataController::class, 'imports'])->name('imports');
+        Route::post('/imports/users', [MasterDataController::class, 'importUsersCsv'])->name('imports.users');
+        Route::post('/imports/rooms', [MasterDataController::class, 'importRoomsCsv'])->name('imports.rooms');
+        Route::get('/imports/template/{type}', [MasterDataController::class, 'downloadCsvTemplate'])->name('imports.template');
+
+        Route::get('/settings', [MasterDataController::class, 'settings'])->name('settings');
+        Route::post('/settings', [MasterDataController::class, 'updateSettings'])->name('settings.update');
+    });
