@@ -123,21 +123,6 @@
             </div>
         </header>
 
-        {{-- PWA Install Prompt Banner (Android & iPhone) --}}
-        <div x-data="pwaInstallBanner()" x-show="visible" x-cloak class="no-print bg-indigo-950 text-white px-4 py-2.5 text-xs">
-            <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="inline-flex w-7 h-7 rounded-lg bg-blue-600 items-center justify-center font-bold shrink-0">+</span>
-                    <p x-show="!isIos" class="truncate">Install aplikasi ke layar utama HP untuk akses cepat seperti native app.</p>
-                    <p x-show="isIos" class="leading-snug">Pengguna iPhone: ketuk ikon <strong>Share</strong> lalu pilih <strong>Add to Home Screen</strong>.</p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button x-show="!isIos" @click="install()" class="px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-400 font-semibold">Install</button>
-                    <button @click="dismiss()" class="px-2 py-1 text-slate-300 hover:text-white">&times;</button>
-                </div>
-            </div>
-        </div>
-
         {{-- Page Content --}}
         <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-36 lg:pb-12">
             @if(session('success'))
@@ -259,42 +244,6 @@
 
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('pwaInstallBanner', () => ({
-        visible: false,
-        isIos: false,
-        deferredPrompt: null,
-        init() {
-            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
-                return;
-            }
-            if (localStorage.getItem('pwa_banner_dismissed') === '1') {
-                return;
-            }
-            const ua = window.navigator.userAgent.toLowerCase();
-            this.isIos = /iphone|ipad|ipod/.test(ua);
-            if (this.isIos) {
-                this.visible = true;
-            }
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                this.deferredPrompt = e;
-                this.isIos = false;
-                this.visible = true;
-            });
-        },
-        async install() {
-            if (!this.deferredPrompt) return;
-            this.deferredPrompt.prompt();
-            await this.deferredPrompt.userChoice;
-            this.deferredPrompt = null;
-            this.visible = false;
-        },
-        dismiss() {
-            this.visible = false;
-            localStorage.setItem('pwa_banner_dismissed', '1');
-        },
-    }));
-
     Alpine.data('globalRoomTracker', ({ initialActivity, heartbeatUrl, csrfToken }) => ({
         activity: initialActivity,
         gpsStatus: initialActivity?.gps_status || 'unknown',

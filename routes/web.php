@@ -9,6 +9,7 @@ use App\Http\Controllers\LeaveReportController;
 use App\Http\Controllers\MapSimulationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomScanController;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,6 +17,12 @@ Route::get('/', function () {
         ? redirect()->route('home')
         : redirect()->route('login');
 });
+
+Route::get('/install', function () {
+    return view('install', [
+        'schoolName' => Setting::getValue('school_name', 'Absensi Warga Sekolah'),
+    ]);
+})->name('install');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [QrLoginController::class, 'showLogin'])->name('login');
