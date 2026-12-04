@@ -134,7 +134,7 @@ document.addEventListener('alpine:init', () => {
             this.statusMessage = 'Memverifikasi QR terenkripsi...';
 
             try {
-                const res = await fetch('{{ route('login.qr') }}', {
+                const res = await fetch('{{ route('login.qr', [], false) }}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

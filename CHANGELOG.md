@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.1.1] - 2026-12-04
+### Diperbaiki
+- Membuat command `php artisan qr:admin` lebih tangguh di server produksi/staging (aman jika ekstensi PHP `gd` belum aktif, otomatis fallback ke output SVG/HTML dan tetap mencetak payload terenkripsi).
+- Mengaktifkan `trustProxies(at: '*')` di [bootstrap/app.php](bootstrap/app.php) serta menggunakan path relatif pada `fetch` login QR agar verifikasi tetap berjalan mulus di balik reverse proxy HTTPS.
+
+---
+
 ## [v1.1.0] - 2026-12-04
 ### Diubah
 - Memindahkan alur instalasi PWA / shortcut layar utama HP ke halaman khusus `/install` ([install.blade.php](resources/views/install.blade.php)).

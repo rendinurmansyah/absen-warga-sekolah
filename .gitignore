@@ -21,6 +21,7 @@
 /storage/*.key
 /storage/pail
 /storage/app/admin-qr-login.png
+/storage/app/admin-qr-login.svg
 /storage/app/admin-qr-card.html
 /vendor
 _ide_helper.php

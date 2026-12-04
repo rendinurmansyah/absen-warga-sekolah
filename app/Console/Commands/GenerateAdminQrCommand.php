@@ -53,17 +53,42 @@ class GenerateAdminQrCommand extends Command
         $payload = $qrTokenService->makeLoginPayload($admin);
         $svg = $qrTokenService->renderSvg($payload, 'w-64 h-64');
 
-        $pngPath = storage_path('app/admin-qr-login.png');
-        $pngOptions = new QROptions([
-            'outputInterface' => QRGdImagePNG::class,
-            'outputBase64' => false,
-            'eccLevel' => EccLevel::M,
-            'scale' => 8,
-            'quietzoneSize' => 3,
-        ]);
-        (new QRCode($pngOptions))->render($payload, $pngPath);
+        $appDir = storage_path('app');
+        if (! is_dir($appDir)) {
+            @mkdir($appDir, 0775, true);
+        }
 
+        $svgPath = storage_path('app/admin-qr-login.svg');
+        $pngPath = storage_path('app/admin-qr-login.png');
         $htmlPath = storage_path('app/admin-qr-card.html');
+
+        $savedFiles = [];
+
+        try {
+            file_put_contents($svgPath, $svg);
+            $savedFiles[] = "SVG QR  : {$svgPath}";
+        } catch (\Throwable $e) {
+            $this->warn("Gagal menulis SVG QR: {$e->getMessage()}");
+        }
+
+        if (extension_loaded('gd')) {
+            try {
+                $pngOptions = new QROptions([
+                    'outputInterface' => QRGdImagePNG::class,
+                    'outputBase64' => false,
+                    'eccLevel' => EccLevel::M,
+                    'scale' => 8,
+                    'quietzoneSize' => 3,
+                ]);
+                (new QRCode($pngOptions))->render($payload, $pngPath);
+                $savedFiles[] = "PNG QR  : {$pngPath}";
+            } catch (\Throwable $e) {
+                $this->warn("PNG QR dilewati ({$e->getMessage()}). Gunakan SVG/HTML atau Payload di bawah.");
+            }
+        } else {
+            $this->warn('Ekstensi PHP GD belum aktif di server; file PNG dilewati (gunakan SVG/HTML atau Payload).');
+        }
+
         $html = <<<HTML
         <!DOCTYPE html>
         <html lang="id">
@@ -74,18 +99,24 @@ class GenerateAdminQrCommand extends Command
                 <h2 style="margin:6px 0 4px;font-size:18px;color:#0f172a;">{$admin->name}</h2>
                 <div style="font-size:12px;color:#64748b;margin-bottom:16px;">NIP: {$admin->nip} &bull; Versi QR v{$admin->token_version}</div>
                 <div style="display:inline-block;padding:10px;border:2px solid #e2e8f0;border-radius:14px;">{$svg}</div>
-                <p style="font-size:11px;color:#64748b;margin-top:14px;">Scan QR ini di halaman /login atau upload file <code>storage/app/admin-qr-login.png</code>.</p>
+                <p style="font-size:11px;color:#64748b;margin-top:14px;">Scan QR ini di halaman /login atau tempel payload terenkripsi.</p>
             </div>
         </body>
         </html>
         HTML;
 
-        file_put_contents($htmlPath, $html);
+        try {
+            file_put_contents($htmlPath, $html);
+            $savedFiles[] = "HTML QR : {$htmlPath}";
+        } catch (\Throwable $e) {
+            $this->warn("Gagal menulis HTML QR: {$e->getMessage()}");
+        }
 
         $this->newLine();
         $this->line("Admin   : {$admin->name} (NIP: {$admin->nip}, v{$admin->token_version})");
-        $this->line("PNG QR  : {$pngPath}");
-        $this->line("HTML QR : {$htmlPath}");
+        foreach ($savedFiles as $line) {
+            $this->line($line);
+        }
         $this->line("Payload : {$payload}");
 
         return self::SUCCESS;
