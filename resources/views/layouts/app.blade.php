@@ -59,6 +59,9 @@
                     <a href="{{ route('admin.rooms') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.rooms*', 'admin.buildings*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
                         <span>Gedung &amp; Ruangan</span>
                     </a>
+                    <a href="{{ route('admin.map-studio') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.map-studio*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                        <span>Studio &amp; Konversi Denah</span>
+                    </a>
                     <a href="{{ route('admin.qr-center') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.qr-center') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
                         <span>Cetak Barcode QR</span>
                     </a>

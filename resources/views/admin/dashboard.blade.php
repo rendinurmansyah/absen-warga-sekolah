@@ -51,8 +51,9 @@
     <section class="lg:hidden rounded-3xl bg-white border border-slate-200 p-4 grid grid-cols-2 gap-2 text-xs font-bold">
         <a href="{{ route('admin.users') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Master Guru &amp; Staff</a>
         <a href="{{ route('admin.rooms') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Gedung &amp; Ruangan</a>
+        <a href="{{ route('admin.map-studio') }}" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-800">Studio Konversi Denah</a>
         <a href="{{ route('assignments.index') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Jadwal &amp; Ruang Kerja</a>
-        <a href="{{ route('admin.settings') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Pengaturan Sistem</a>
+        <a href="{{ route('admin.settings') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800 col-span-2 text-center">Pengaturan Sistem</a>
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">

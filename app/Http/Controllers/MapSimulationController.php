@@ -17,7 +17,38 @@ class MapSimulationController extends Controller
             ->with(['rooms' => fn ($q) => $q->where('is_active', true)->orderBy('floor')->orderBy('code')])
             ->where('is_active', true)
             ->orderBy('code')
-            ->get();
+            ->get()
+            ->map(function (Building $building): array {
+                return [
+                    'id' => $building->id,
+                    'code' => $building->code,
+                    'name' => $building->name,
+                    'description' => $building->description,
+                    'floors' => $building->floors,
+                    'iso_x' => $building->iso_x,
+                    'iso_y' => $building->iso_y,
+                    'iso_w' => $building->iso_w,
+                    'iso_h' => $building->iso_h,
+                    'color' => $building->color,
+                    'map_image' => $building->map_image ? asset('storage/'.$building->map_image) : null,
+                    'rooms' => $building->rooms->map(fn ($r): array => [
+                        'id' => $r->id,
+                        'building_id' => $r->building_id,
+                        'floor' => $r->floor,
+                        'code' => $r->code,
+                        'name' => $r->name,
+                        'type' => $r->type,
+                        'iso_x' => $r->iso_x,
+                        'iso_y' => $r->iso_y,
+                        'iso_w' => $r->iso_w,
+                        'iso_h' => $r->iso_h,
+                        'color' => $r->color,
+                        'props' => $r->resolvedProps(),
+                        'radius_meters' => $r->radius_meters,
+                    ])->values()->all(),
+                ];
+            })
+            ->values();
 
         return view('map.index', [
             'buildings' => $buildings,

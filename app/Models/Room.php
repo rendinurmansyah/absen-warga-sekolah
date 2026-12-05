@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
     'iso_w',
     'iso_h',
     'color',
+    'props',
     'latitude',
     'longitude',
     'radius_meters',
@@ -52,11 +53,54 @@ class Room extends Model
             'iso_y' => 'integer',
             'iso_w' => 'integer',
             'iso_h' => 'integer',
+            'props' => 'array',
             'latitude' => 'float',
             'longitude' => 'float',
             'radius_meters' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function resolvedProps(): array
+    {
+        if (is_array($this->props) && $this->props !== []) {
+            return $this->props;
+        }
+
+        $lower = mb_strtolower($this->name);
+
+        if (str_contains($lower, 'kepala sekolah')) {
+            return ['preset' => 'executive', 'items' => ['executive_desk', 'pc', 'sofa', 'bookshelf', 'plant', 'ac']];
+        }
+        if (str_contains($lower, 'guru') || str_contains($lower, 'tu') || str_contains($lower, 'struktural') || str_contains($lower, 'bendahara') || str_contains($lower, 'security')) {
+            return ['preset' => 'office', 'items' => ['office_desks', 'pcs', 'cabinet', 'plant', 'ac']];
+        }
+        if (str_contains($lower, 'jahit') || str_contains($lower, 'pola')) {
+            return ['preset' => 'sewing_lab', 'items' => ['sewing_tables', 'mannequin', 'cabinet']];
+        }
+        if (str_contains($lower, 'perpus')) {
+            return ['preset' => 'library', 'items' => ['bookshelves', 'reading_table', 'lamp', 'plant']];
+        }
+        if (str_contains($lower, 'mushola')) {
+            return ['preset' => 'mushola', 'items' => ['prayer_rugs', 'mimbar', 'shoe_rack']];
+        }
+        if (str_contains($lower, 'gym')) {
+            return ['preset' => 'gym', 'items' => ['treadmill', 'mats', 'weights']];
+        }
+        if (str_contains($lower, 'aula')) {
+            return ['preset' => 'aula', 'items' => ['stage', 'podium', 'audience_chairs', 'speakers']];
+        }
+        if (str_contains($lower, 'gudang')) {
+            return ['preset' => 'storage', 'items' => ['crates', 'shelves']];
+        }
+        if ($this->type === 'lab' || str_contains($lower, 'lab') || str_contains($lower, 'mikrobank') || str_contains($lower, 'micro bank')) {
+            return ['preset' => 'computer_lab', 'items' => ['lab_benches', 'pcs', 'server_rack', 'whiteboard', 'ac']];
+        }
+
+        return ['preset' => 'classroom', 'items' => ['whiteboard', 'teacher_desk', 'student_desks', 'plant', 'ac']];
     }
 
     public function building(): BelongsTo

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AcademicAssignmentController;
+use App\Http\Controllers\Admin\MapStudioController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\QrLoginController;
@@ -74,6 +75,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/users/{user}/regenerate-qr', [MasterDataController::class, 'regenerateUserQr'])->name('users.regenerate-qr');
 
         Route::get('/rooms', [MasterDataController::class, 'rooms'])->name('rooms');
+        Route::get('/map-studio', [MapStudioController::class, 'index'])->name('map-studio');
+        Route::post('/map-studio/import', [MapStudioController::class, 'import'])->name('map-studio.import');
+        Route::post('/map-studio/upload', [MapStudioController::class, 'uploadFloorplan'])->name('map-studio.upload');
         Route::post('/buildings', [MasterDataController::class, 'storeBuilding'])->name('buildings.store');
         Route::put('/buildings/{building}', [MasterDataController::class, 'updateBuilding'])->name('buildings.update');
         Route::post('/rooms', [MasterDataController::class, 'storeRoom'])->name('rooms.store');

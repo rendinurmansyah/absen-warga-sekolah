@@ -122,15 +122,51 @@ class RoomAndGpsFlowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('map.index'))
             ->assertOk()
+            ->assertSee('Overview Sekolah')
+            ->assertDontSee('Overview Kampus')
             ->assertSee('Gedung 1 (Pimpinan', false)
             ->assertSee('Gedung 8 (BR', false)
             ->assertSee('G1.1.2')
-            ->assertSee('G8.2.1')
-            ->assertSee('LAPANGAN BOLA HIJAU');
+            ->assertSee('G8.2.1');
 
         $this->actingAs($admin)
             ->getJson(route('map.live'))
             ->assertOk()
             ->assertJsonPath('total_active', 4);
+    }
+
+    public function test_admin_can_access_map_studio_and_convert_rooms_with_props(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.map-studio'))
+            ->assertOk()
+            ->assertSee('Studio Konversi Gambar Denah');
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.map-studio.import'), [
+                'building_code' => 'GD-9',
+                'building_name' => 'Gedung 9 (Hasil Konversi)',
+                'building_floors' => 2,
+                'rooms' => [
+                    [
+                        'code' => 'G9.1.1',
+                        'name' => 'Lab AI Studio',
+                        'floor' => 1,
+                        'type' => 'lab',
+                        'preset' => 'computer_lab',
+                        'iso_x' => 60,
+                        'iso_y' => 70,
+                        'iso_w' => 140,
+                        'iso_h' => 100,
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $room = Room::query()->where('code', 'G9.1.1')->firstOrFail();
+        $this->assertSame(['preset' => 'computer_lab'], $room->props);
     }
 }

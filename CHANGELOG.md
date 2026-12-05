@@ -4,6 +4,16 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.3.0] - 2026-12-05
+### Ditambahkan
+- **AI-Office Isometric Simulator ([iso-office-map.js](resources/js/iso-office-map.js)):** Mengganti renderer map menjadi mesin Canvas Isometrik 60fps lengkap dengan pan & zoom, dinding cutaway ruangan, jendela/AC/papan tulis, dan **properti interior ruangan otomatis** (meja guru & siswa, komputer lab menyala, rak buku perpustakaan, sajadah & mimbar mushola, panggung aula, peralatan gym, mesin jahit, serta sofa ruang kepala sekolah) melalui kolom `rooms.props`.
+- **Studio & Konversi Gambar Denah ([MapStudioController.php](app/Http/Controllers/Admin/MapStudioController.php), [map-studio.blade.php](resources/views/admin/map-studio.blade.php)):** Admin kini dapat mengunggah gambar denah, menjalankan **Deteksi Otomatis Blok Warna** atau menggambar blok ruangan langsung di atas gambar denah, memilih preset properti ruangan, melihat preview isometrik secara langsung, dan mengonversinya ke database.
+
+### Diubah
+- Mengganti label **Overview Kampus** menjadi **Overview Sekolah** pada [map/index.blade.php](resources/views/map/index.blade.php) dan memastikan seluruh 8 gedung, kantin 1–4, toilet, lapangan basket, lapangan tengah, lapangan bola hijau, Gedung G Univ Djuanda, FILKOM, serta mini-avatar aktif tampil lengkap.
+
+---
+
 ## [v1.2.0] - 2026-12-05
 ### Diperbarui
 - Menerapkan denah resmi sekolah **Denah Kelas 2026-2027 (Gedung 1 – Gedung 8)** ke dalam [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php): 8 gedung terpisah (`GD-1` s/d `GD-8`) dan 57 ruangan beserta kode (`G1.1.1` – `G8.2.1`), lantai, warna per lantai (Biru Lt.1, Kuning Lt.2, Hijau Lt.3), serta koordinat isometrik & GPS.

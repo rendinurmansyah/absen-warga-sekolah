@@ -1,10 +1,12 @@
 import Alpine from 'alpinejs';
 import Chart from 'chart.js/auto';
 import { Html5Qrcode } from 'html5-qrcode';
+import { createIsoOfficeRenderer } from './iso-office-map';
 
 window.Alpine = Alpine;
 window.Chart = Chart;
 window.Html5Qrcode = Html5Qrcode;
+window.createIsoOfficeRenderer = createIsoOfficeRenderer;
 
 // Global helper for acquiring current GPS coordinates
 window.getCurrentGps = function (timeoutMs = 7000) {
