@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.3.2] - 2026-12-05
+### Ditambahkan
+- Memisahkan seeder denah ke [SchoolFloorplanSeeder.php](database/seeders/SchoolFloorplanSeeder.php) (idempoten dengan `updateOrCreate` untuk 8 gedung `GD-1`–`GD-8` dan 57 ruangan).
+- Menambahkan migrasi sinkronisasi [2026_12_05_163000_sync_school_floorplan_buildings_and_rooms.php](database/migrations/2026_12_05_163000_sync_school_floorplan_buildings_and_rooms.php) agar data seluruh gedung & ruangan otomatis masuk saat `php artisan migrate --force` dijalankan di server (sekaligus menonaktifkan gedung dummy lama `GD-A`–`GD-C` bila masih ada).
+
+---
+
 ## [v1.3.1] - 2026-12-05
 ### Diperbaiki
 - Memperbaiki sistem rendering label pada [iso-office-map.js](resources/js/iso-office-map.js) menjadi **2-Pass Overlay Rendering + Anti-Overlap Resolver** sehingga nama ruangan, nama gedung, dan bubble avatar selalu berada di lapisan teratas (tidak lagi tertutup dinding cutaway ruangan di depannya maupun saling bertumpuk).
