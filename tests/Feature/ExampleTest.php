@@ -29,6 +29,8 @@ class ExampleTest extends TestCase
         $this->actingAs($user)
             ->get(route('home'))
             ->assertOk()
-            ->assertDontSee('pwaInstallBanner');
+            ->assertDontSee('pwaInstallBanner')
+            ->assertSee(config('version.current'))
+            ->assertSee('Log Versi');
     }
 }

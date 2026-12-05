@@ -1,0 +1,71 @@
+<?php
+
+return [
+    'current' => 'v1.4.0',
+    'history' => [
+        [
+            'version' => 'v1.4.0',
+            'date' => '2026-12-05',
+            'title' => 'Footer Log Versi Aplikasi',
+            'items' => [
+                'Menampilkan badge versi aktif dan modal riwayat Log Versi pada footer seluruh halaman aplikasi (termasuk halaman Login QR & Install).',
+            ],
+        ],
+        [
+            'version' => 'v1.3.2',
+            'date' => '2026-12-05',
+            'title' => 'Sinkronisasi Otomatis Data 8 Gedung',
+            'items' => [
+                'Memisahkan seeder denah ke SchoolFloorplanSeeder (idempoten) dan migrasi sinkronisasi otomatis saat deploy.',
+            ],
+        ],
+        [
+            'version' => 'v1.3.1',
+            'date' => '2026-12-05',
+            'title' => 'Perbaikan Label Map Isometrik',
+            'items' => [
+                '2-Pass Overlay Rendering + Anti-Overlap Resolver agar nama ruangan & gedung selalu tampil jelas di lapisan teratas.',
+            ],
+        ],
+        [
+            'version' => 'v1.3.0',
+            'date' => '2026-12-05',
+            'title' => 'Simulasi AI-Office Isometrik & Studio Konversi Denah',
+            'items' => [
+                'Canvas Isometrik 60fps lengkap dengan properti interior ruangan, Overview Sekolah 8 gedung + fasilitas, dan Studio Konversi Gambar Denah.',
+            ],
+        ],
+        [
+            'version' => 'v1.2.0',
+            'date' => '2026-12-05',
+            'title' => 'Penerapan Denah Kelas 2026-2027',
+            'items' => [
+                'Pemetaan 8 gedung (GD-1 s/d GD-8) dan 57 ruangan beserta kode lantai & koordinat.',
+            ],
+        ],
+        [
+            'version' => 'v1.1.1',
+            'date' => '2026-12-04',
+            'title' => 'Perbaikan CLI qr:admin & HTTPS Proxy',
+            'items' => [
+                'Fallback SVG/HTML saat ekstensi PHP GD belum aktif dan dukungan reverse proxy HTTPS.',
+            ],
+        ],
+        [
+            'version' => 'v1.1.0',
+            'date' => '2026-12-04',
+            'title' => 'Route Khusus /install PWA',
+            'items' => [
+                'Instalasi pintasan aplikasi dipindahkan ke halaman khusus /install dan banner global dihapus.',
+            ],
+        ],
+        [
+            'version' => 'v1.0.0',
+            'date' => '2026-12-04',
+            'title' => 'Rilis Awal Aplikasi Absensi Sekolah',
+            'items' => [
+                'Login QR terenkripsi, absen masuk/pulang maks 2x, scan ruangan + timer + GPS, lapor WA, jadwal guru, ruang kerja staff, CSV, chart & Excel.',
+            ],
+        ],
+    ],
+];

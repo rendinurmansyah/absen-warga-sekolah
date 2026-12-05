@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.4.0] - 2026-12-05
+### Ditambahkan
+- Menampilkan versi aktif dan modal riwayat **Log Versi** di footer seluruh halaman aplikasi melalui [config/version.php](config/version.php) dan [version-footer.blade.php](resources/views/partials/version-footer.blade.php).
+
+---
+
 ## [v1.3.2] - 2026-12-05
 ### Ditambahkan
 - Memisahkan seeder denah ke [SchoolFloorplanSeeder.php](database/seeders/SchoolFloorplanSeeder.php) (idempoten dengan `updateOrCreate` untuk 8 gedung `GD-1`–`GD-8` dan 57 ruangan).

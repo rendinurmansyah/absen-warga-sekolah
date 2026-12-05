@@ -91,6 +91,8 @@
             </div>
         </div>
     @endif
+
+    @include('partials.version-footer', ['dark' => true])
 </div>
 
 <script>

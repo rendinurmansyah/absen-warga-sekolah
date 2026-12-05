@@ -145,6 +145,8 @@
             @endif
 
             @yield('content')
+
+            @include('partials.version-footer')
         </main>
     </div>
 </div>
