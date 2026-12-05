@@ -36,7 +36,7 @@
 <div class="space-y-4" x-data="isometricSchoolMap({
     buildings: @js($buildingsPayload),
     initialLive: @js($initialLiveData),
-    liveUrl: '{{ route('map.live') }}'
+    liveUrl: '{{ route('map.live', [], false) }}'
 })">
     {{-- Header & Ringkasan Live --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
@@ -44,11 +44,16 @@
             <div>
                 <h1 class="text-lg font-extrabold text-slate-900">Simulasi Map Sekolah Isometrik</h1>
                 <p class="text-xs text-slate-500">
-                    Pemantauan posisi realtime guru &amp; staff berdasarkan scan QR ruangan + validasi GPS berkelanjutan.
+                    Berdasarkan Denah Kelas 2026-2027 (Gedung 1 &ndash; Gedung 8) &bull; Validasi GPS realtime.
                 </p>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @if($referenceFloorplanUrl)
+                    <button type="button" @click="showReferenceModal = true" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                        Lihat Denah Asli 2D
+                    </button>
+                @endif
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                     Live &bull; <span x-text="live.updated_at"></span>
                 </span>
@@ -70,11 +75,11 @@
             </div>
         </div>
 
-        {{-- Switcher Kampus / Gedung & Lantai --}}
-        <div class="flex flex-wrap items-center gap-2 pt-1">
+        {{-- Switcher Kampus / Gedung 1..8 --}}
+        <div class="flex flex-wrap items-center gap-1.5 pt-1">
             <button type="button"
                     @click="selectCampus()"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition"
+                    class="px-3 py-2 rounded-xl text-xs font-bold transition"
                     :class="viewMode === 'campus' ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
                 Overview Kampus
             </button>
@@ -82,9 +87,9 @@
             <template x-for="b in buildings" :key="b.id">
                 <button type="button"
                         @click="selectBuilding(b.id)"
-                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
                         :class="viewMode === 'building' && selectedBuildingId === b.id ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
-                    <span x-text="b.name"></span>
+                    <span x-text="b.code.replace('GD-', 'Gedung ')"></span>
                     <span class="px-1.5 py-0.5 rounded-full text-[10px]"
                           :class="viewMode === 'building' && selectedBuildingId === b.id ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'"
                           x-text="buildingActiveCount(b.id)"></span>
@@ -92,17 +97,20 @@
             </template>
         </div>
 
-        {{-- Switcher Lantai saat berada di tampilan Gedung --}}
+        {{-- Switcher Lantai (Sesuai Legenda Warna Denah: Biru=Lt1, Kuning=Lt2, Hijau=Lt3) --}}
         <template x-if="viewMode === 'building' && currentBuilding()">
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-500">Lantai:</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-extrabold text-slate-800" x-text="currentBuilding().name + ':'"></span>
                     <template x-for="fl in Array.from({ length: currentBuilding().floors }, (_, i) => i + 1)" :key="fl">
                         <button type="button"
                                 @click="selectedFloor = fl"
-                                class="px-3 py-1 rounded-lg text-xs font-bold"
-                                :class="selectedFloor === fl ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                                x-text="'Lt. ' + fl"></button>
+                                class="px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition"
+                                :class="selectedFloor === fl ? 'bg-slate-900 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
+                            <span class="w-2.5 h-2.5 rounded-sm"
+                                  :class="fl === 1 ? 'bg-sky-500' : (fl === 2 ? 'bg-yellow-400' : 'bg-emerald-500')"></span>
+                            <span x-text="'Lantai ' + fl"></span>
+                        </button>
                     </template>
                 </div>
                 <p class="text-[11px] text-slate-500" x-text="currentBuilding().description"></p>
@@ -113,56 +121,107 @@
     {{-- Canvas / SVG Simulasi Isometrik --}}
     <section class="rounded-3xl bg-slate-950 border border-slate-800 shadow-xl overflow-hidden">
         <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> GPS Valid</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Sinyal Lemah</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Di Luar Radius</span>
+                <span class="hidden sm:inline text-slate-500">|</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Lt. 1</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></span> Lt. 2</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Lt. 3</span>
             </div>
-            <span class="text-slate-400" x-text="viewMode === 'campus' ? 'Klik gedung untuk masuk ke denah ruangan' : 'Klik karakter atau ruangan untuk melihat detail'"></span>
+            <span class="text-slate-400" x-text="viewMode === 'campus' ? 'Klik gedung untuk melihat ruangan per lantai' : 'Klik karakter atau ruangan untuk info detail'"></span>
         </div>
 
         <div class="relative w-full overflow-x-auto bg-[radial-gradient(circle_at_top,_#1e293b_0%,_#090d16_100%)]">
-            {{-- LEVEL 1: CAMPUS OVERVIEW ISOMETRIK --}}
-            <div x-show="viewMode === 'campus'" class="min-w-[680px]">
-                <svg viewBox="0 0 960 560" class="w-full h-auto select-none">
+            {{-- LEVEL 1: CAMPUS OVERVIEW ISOMETRIK (SESUAI DENAH 8 GEDUNG + LAPANGAN + LANDMARK) --}}
+            <div x-show="viewMode === 'campus'" class="min-w-[740px]">
+                <svg viewBox="0 0 1100 620" class="w-full h-auto select-none">
                     <defs>
-                        <linearGradient id="campusGrass" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#0f2922"/>
-                            <stop offset="100%" stop-color="#0b1b26"/>
+                        <linearGradient id="campusBase" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#172536"/>
+                            <stop offset="100%" stop-color="#0b1320"/>
                         </linearGradient>
                     </defs>
 
-                    {{-- Landasan Kampus Isometrik --}}
-                    <polygon points="480,45 900,265 480,495 60,265" fill="url(#campusGrass)" stroke="#1e3a4c" stroke-width="2"/>
-                    {{-- Grid Jalan & Lapangan Sekolah --}}
-                    <polygon points="480,185 620,260 480,335 340,260" fill="#172554" fill-opacity="0.55" stroke="#3b82f6" stroke-opacity="0.4" stroke-width="1.5"/>
-                    <text x="480" y="264" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="700">LAPANGAN UTAMA</text>
+                    {{-- Landasan Utama Kampus (0..660, 0..640) --}}
+                    <polygon :points="campusFootprintPoints(0, 0, 660, 640)" fill="url(#campusBase)" stroke="#334155" stroke-width="2"/>
 
-                    {{-- Render Setiap Gedung Secara Isometrik 2.5D --}}
-                    <template x-for="b in buildings" :key="'iso-b-' + b.id">
+                    {{-- Area Gedung G Univ Djuanda (Landmark sisi timur atas) --}}
+                    <polygon :points="campusFootprintPoints(440, 45, 130, 145)" fill="#334155" fill-opacity="0.45" stroke="#64748b" stroke-dasharray="4 4"/>
+                    <g :transform="`translate(${campusCenter(440, 45, 130, 145, 2).x}, ${campusCenter(440, 45, 130, 145, 2).y})`">
+                        <text x="0" y="-2" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">GEDUNG G</text>
+                        <text x="0" y="10" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="700">UNIV DJUANDA</text>
+                    </g>
+
+                    {{-- Lapangan Basket (Cekungan L Gedung 2) --}}
+                    <polygon :points="campusFootprintPoints(118, 125, 96, 65)" fill="#15803d" stroke="#86efac" stroke-width="1.2"/>
+                    <polygon :points="campusFootprintPoints(130, 134, 72, 47)" fill="#9a3412" stroke="#fed7aa" stroke-width="1"/>
+                    <g :transform="`translate(${campusCenter(118, 125, 96, 65, 2).x}, ${campusCenter(118, 125, 96, 65, 2).y})`">
+                        <text x="0" y="3" text-anchor="middle" fill="#fef3c7" font-size="8.5" font-weight="800">LAP. BASKET</text>
+                    </g>
+
+                    {{-- Lapangan Tengah / Voli (antara Gedung 2 & Gedung 1) --}}
+                    <polygon :points="campusFootprintPoints(235, 110, 75, 85)" fill="#16a34a" fill-opacity="0.6" stroke="#86efac" stroke-width="1"/>
+                    <polygon :points="campusFootprintPoints(235, 132, 75, 42)" fill="#b45309" fill-opacity="0.85" stroke="#fde68a" stroke-width="1"/>
+
+                    {{-- Lapangan Sepak Bola Hijau (antara Gedung 5 & Gedung 3) --}}
+                    <polygon :points="campusFootprintPoints(105, 325, 175, 78)" fill="#15803d" stroke="#86efac" stroke-width="1.5"/>
+                    <g :transform="`translate(${campusCenter(105, 325, 175, 78, 2).x}, ${campusCenter(105, 325, 175, 78, 2).y})`">
+                        <text x="0" y="3" text-anchor="middle" fill="#dcfce7" font-size="9.5" font-weight="800">LAPANGAN BOLA HIJAU</text>
+                    </g>
+
+                    {{-- Kantin 1, 2, 3 & Area FILKOM --}}
+                    <polygon :points="campusFootprintPoints(35, 225, 42, 35)" fill="#fdba74" fill-opacity="0.7" stroke="#f97316"/>
+                    <polygon :points="campusFootprintPoints(445, 200, 85, 34)" fill="#fdba74" fill-opacity="0.7" stroke="#f97316"/>
+                    <g :transform="`translate(${campusCenter(445, 200, 85, 34, 2).x}, ${campusCenter(445, 200, 85, 34, 2).y})`">
+                        <text x="0" y="3" text-anchor="middle" fill="#fff7ed" font-size="8.5" font-weight="700">KANTIN 3</text>
+                    </g>
+                    <polygon :points="campusFootprintPoints(530, 245, 55, 165)" fill="#475569" fill-opacity="0.5" stroke="#94a3b8" stroke-dasharray="3 3"/>
+                    <g :transform="`translate(${campusCenter(530, 245, 55, 165, 2).x}, ${campusCenter(530, 245, 55, 165, 2).y})`">
+                        <text x="0" y="3" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="700">FILKOM</text>
+                    </g>
+
+                    {{-- Render Semua 8 Gedung Terurut Sesuai Kedalaman Isometrik --}}
+                    <template x-for="b in sortedBuildings()" :key="'iso-b-' + b.id">
                         <g @click="selectBuilding(b.id)" class="cursor-pointer group">
-                            {{-- Shadow --}}
-                            <polygon :points="isoFootprintPoints(b.iso_x + 14, b.iso_y + 14, b.iso_w, b.iso_h)"
-                                     fill="#020617" fill-opacity="0.55"/>
+                            {{-- Khusus GD-2 bentuk L-shape (sayap atas + sayap kiri) --}}
+                            <template x-if="b.code === 'GD-2'">
+                                <g>
+                                    {{-- Sayap Kiri GD-2 --}}
+                                    <polygon :points="campusFootprintPoints(b.iso_x + 10, b.iso_y + 10, 62, b.iso_h)" fill="#020617" fill-opacity="0.55"/>
+                                    <polygon :points="campusLeftWallPoints(b.iso_x, b.iso_y, 62, b.iso_h, 46)" :fill="shadeColor(b.color, -35)" stroke="#0f172a"/>
+                                    <polygon :points="campusRightWallPoints(b.iso_x, b.iso_y, 62, b.iso_h, 46)" :fill="shadeColor(b.color, -18)" stroke="#0f172a"/>
+                                    <polygon :points="campusRoofPoints(b.iso_x, b.iso_y, 62, b.iso_h, 46)" :fill="b.color" stroke="#e2e8f0" stroke-opacity="0.7"/>
 
-                            {{-- Left Wall --}}
-                            <polygon :points="isoLeftWallPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 34 + (b.floors * 14))"
-                                     :fill="shadeColor(b.color, -35)" stroke="#0f172a" stroke-width="1.2"/>
+                                    {{-- Sayap Atas GD-2 --}}
+                                    <polygon :points="campusFootprintPoints(b.iso_x + 10, b.iso_y + 10, b.iso_w, 60)" fill="#020617" fill-opacity="0.55"/>
+                                    <polygon :points="campusLeftWallPoints(b.iso_x, b.iso_y, b.iso_w, 60, 46)" :fill="shadeColor(b.color, -35)" stroke="#0f172a"/>
+                                    <polygon :points="campusRightWallPoints(b.iso_x, b.iso_y, b.iso_w, 60, 46)" :fill="shadeColor(b.color, -18)" stroke="#0f172a"/>
+                                    <polygon :points="campusRoofPoints(b.iso_x, b.iso_y, b.iso_w, 60, 46)" :fill="b.color" stroke="#e2e8f0" stroke-opacity="0.7"/>
+                                </g>
+                            </template>
 
-                            {{-- Right Wall --}}
-                            <polygon :points="isoRightWallPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 34 + (b.floors * 14))"
-                                     :fill="shadeColor(b.color, -18)" stroke="#0f172a" stroke-width="1.2"/>
+                            {{-- Gedung Standar --}}
+                            <template x-if="b.code !== 'GD-2'">
+                                <g>
+                                    <polygon :points="campusFootprintPoints(b.iso_x + 10, b.iso_y + 10, b.iso_w, b.iso_h)"
+                                             fill="#020617" fill-opacity="0.55"/>
+                                    <polygon :points="campusLeftWallPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 22 + (b.floors * 11))"
+                                             :fill="shadeColor(b.color, -35)" stroke="#0f172a" stroke-width="1.2"/>
+                                    <polygon :points="campusRightWallPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 22 + (b.floors * 11))"
+                                             :fill="shadeColor(b.color, -18)" stroke="#0f172a" stroke-width="1.2"/>
+                                    <polygon :points="campusRoofPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 22 + (b.floors * 11))"
+                                             :fill="b.color" stroke="#e2e8f0" stroke-opacity="0.65" stroke-width="1.4"
+                                             class="transition opacity-95 group-hover:opacity-100"/>
+                                </g>
+                            </template>
 
-                            {{-- Roof / Top Face --}}
-                            <polygon :points="isoRoofPoints(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 34 + (b.floors * 14))"
-                                     :fill="b.color" stroke="#e2e8f0" stroke-opacity="0.6" stroke-width="1.5"
-                                     class="transition opacity-95 group-hover:opacity-100"/>
-
-                            {{-- Label Gedung di Atap --}}
-                            <g :transform="`translate(${isoCenter(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 34 + (b.floors * 14)).x}, ${isoCenter(b.iso_x, b.iso_y, b.iso_w, b.iso_h, 34 + (b.floors * 14)).y})`">
-                                <rect x="-72" y="-22" width="144" height="44" rx="10" fill="#0f172a" fill-opacity="0.82" stroke="#475569" stroke-width="1"/>
-                                <text x="0" y="-4" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" x-text="b.name"></text>
-                                <text x="0" y="13" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700"
+                            {{-- Badge Label Gedung + Jumlah Warga Aktif --}}
+                            <g :transform="`translate(${campusCenter(b.iso_x, b.iso_y, b.code === 'GD-2' ? 95 : b.iso_w, b.code === 'GD-2' ? 70 : b.iso_h, 28 + (b.floors * 11)).x}, ${campusCenter(b.iso_x, b.iso_y, b.code === 'GD-2' ? 95 : b.iso_w, b.code === 'GD-2' ? 70 : b.iso_h, 28 + (b.floors * 11)).y})`">
+                                <rect x="-52" y="-19" width="104" height="38" rx="9" fill="#0f172a" fill-opacity="0.88" stroke="#64748b" stroke-width="1"/>
+                                <text x="0" y="-3" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" x-text="b.code.replace('GD-', 'GEDUNG ')"></text>
+                                <text x="0" y="12" text-anchor="middle" :fill="buildingActiveCount(b.id) > 0 ? '#6ee7b7' : '#cbd5e1'" font-size="9.5" font-weight="700"
                                       x-text="buildingActiveCount(b.id) + ' aktif • ' + b.floors + ' Lt'"></text>
                             </g>
                         </g>
@@ -171,7 +230,7 @@
             </div>
 
             {{-- LEVEL 2: BUILDING ISOMETRIC FLOOR VIEW + LIVING AVATARS --}}
-            <div x-show="viewMode === 'building'" class="min-w-[680px] relative">
+            <div x-show="viewMode === 'building'" class="min-w-[700px] relative">
                 <template x-if="currentBuilding()?.map_image">
                     <div class="px-4 py-2 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
                         <span>Denah kustom terdeteksi untuk gedung ini.</span>
@@ -192,32 +251,25 @@
                         <polygon points="480,55 890,265 480,485 70,265" fill="#0f172a" stroke="#334155" stroke-width="2"/>
                         <polygon points="480,70 865,265 480,470 95,265" fill="#1e293b" fill-opacity="0.55" stroke="#475569" stroke-dasharray="4 4"/>
 
-                        {{-- Render Ruangan Pada Lantai Aktif --}}
+                        {{-- Render Ruangan Pada Lantai Aktif (Depth Sorted) --}}
                         <template x-for="room in currentFloorRooms()" :key="'iso-r-' + room.id">
                             <g @click="selectedRoom = room; selectedAvatar = null" class="cursor-pointer">
-                                {{-- Floor Shadow --}}
                                 <polygon :points="isoFootprintPoints(room.iso_x + 8, room.iso_y + 8, room.iso_w, room.iso_h)"
                                          fill="#020617" fill-opacity="0.5"/>
-
-                                {{-- Left Wall --}}
                                 <polygon :points="isoLeftWallPoints(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28)"
-                                         :fill="shadeColor(room.color, -35)" stroke="#0f172a" stroke-width="1.2"/>
-
-                                {{-- Right Wall --}}
+                                         :fill="shadeColor(room.color, -40)" stroke="#0f172a" stroke-width="1.2"/>
                                 <polygon :points="isoRightWallPoints(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28)"
-                                         :fill="shadeColor(room.color, -18)" stroke="#0f172a" stroke-width="1.2"/>
-
-                                {{-- Room Floor/Surface --}}
+                                         :fill="shadeColor(room.color, -20)" stroke="#0f172a" stroke-width="1.2"/>
                                 <polygon :points="isoRoofPoints(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28)"
-                                         :fill="room.color" fill-opacity="0.88"
-                                         :stroke="selectedRoom?.id === room.id ? '#facc15' : '#e2e8f0'"
+                                         :fill="room.color" fill-opacity="0.9"
+                                         :stroke="selectedRoom?.id === room.id ? '#ffffff' : '#0f172a'"
                                          :stroke-width="selectedRoom?.id === room.id ? 2.5 : 1.2"/>
 
-                                {{-- Room Title Tag --}}
-                                <g :transform="`translate(${isoCenter(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28).x}, ${isoCenter(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28).y + 26})`">
-                                    <rect x="-56" y="-11" width="112" height="22" rx="6" fill="#0f172a" fill-opacity="0.86"/>
-                                    <text x="0" y="3" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700"
-                                          x-text="room.code + ' • ' + truncate(room.name, 14)"></text>
+                                {{-- Room Code + Name Tag --}}
+                                <g :transform="`translate(${isoCenter(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28).x}, ${isoCenter(room.iso_x, room.iso_y, room.iso_w, room.iso_h, 28).y + 20})`">
+                                    <rect x="-54" y="-14" width="108" height="28" rx="6" fill="#0f172a" fill-opacity="0.88"/>
+                                    <text x="0" y="-2" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="800" x-text="room.code"></text>
+                                    <text x="0" y="9" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700" x-text="truncate(room.name, 16)"></text>
                                 </g>
                             </g>
                         </template>
@@ -227,28 +279,17 @@
                             <g :transform="`translate(${avatarPosition(av, idx).x}, ${avatarPosition(av, idx).y})`"
                                @click.stop="selectedAvatar = av; selectedRoom = null"
                                class="cursor-pointer">
-                                {{-- GPS Verification Pulse Ring --}}
-                                <circle cx="0" cy="4" r="22"
-                                        :fill="gpsColor(av.gps_status)"
-                                        fill-opacity="0.22"
-                                        class="animate-ping"/>
-                                <circle cx="0" cy="4" r="18"
-                                        fill="none"
-                                        :stroke="gpsColor(av.gps_status)"
-                                        stroke-width="2.5"/>
+                                <circle cx="0" cy="4" r="22" :fill="gpsColor(av.gps_status)" fill-opacity="0.22" class="animate-ping"/>
+                                <circle cx="0" cy="4" r="18" fill="none" :stroke="gpsColor(av.gps_status)" stroke-width="2.5"/>
 
-                                {{-- Living Animated Character --}}
                                 <g class="animate-avatar-bob">
-                                    {{-- Character Body --}}
                                     <path d="M-11,16 C-11,5 11,5 11,16 Z" :fill="av.role === 'staff' ? '#6366f1' : '#2563eb'" stroke="#ffffff" stroke-width="1.5"/>
-                                    {{-- Character Head / Photo Badge --}}
                                     <circle cx="0" cy="-6" r="13" fill="#ffffff" :stroke="gpsColor(av.gps_status)" stroke-width="2.5"/>
                                     <clipPath :id="'clip-av-' + av.activity_id">
                                         <circle cx="0" cy="-6" r="11"/>
                                     </clipPath>
                                     <image :href="av.avatar_url" x="-11" y="-17" width="22" height="22" :clip-path="`url(#clip-av-${av.activity_id})`" preserveAspectRatio="xMidYMid slice"/>
 
-                                    {{-- Live Timer & Name Bubble --}}
                                     <rect x="-46" y="-42" width="92" height="20" rx="10" fill="#0f172a" fill-opacity="0.92" :stroke="gpsColor(av.gps_status)" stroke-width="1"/>
                                     <text x="0" y="-29" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700"
                                           x-text="truncate(av.name, 11) + ' ' + formatTimer(av.entered_at_iso)"></text>
@@ -261,9 +302,8 @@
         </div>
     </section>
 
-    {{-- Detail Panel Avatar atau Ruangan Terpilih + Daftar Aktivitas Live --}}
+    {{-- Detail Panel Avatar / Ruangan & Daftar Aktivitas Live --}}
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {{-- Inspector Panel --}}
         <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
             <h2 class="text-sm font-extrabold text-slate-900 mb-3">Detail Lokasi &amp; Validasi GPS</h2>
 
@@ -306,11 +346,10 @@
             </template>
 
             <template x-if="!selectedAvatar && !selectedRoom">
-                <p class="text-xs text-slate-500">Pilih gedung, ruangan, atau karakter avatar pada simulasi isometrik untuk melihat informasi posisi realtime dan status GPS.</p>
+                <p class="text-xs text-slate-500">Pilih salah satu dari 8 gedung, ruangan, atau karakter avatar untuk melihat posisi realtime dan status validasi GPS.</p>
             </template>
         </div>
 
-        {{-- Daftar Guru & Staff Aktif Saat Ini --}}
         <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
             <h2 class="text-sm font-extrabold text-slate-900 mb-3">Warga Sekolah Aktif di Ruangan</h2>
             <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -325,7 +364,7 @@
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background:${gpsColor(av.gps_status)}`"></span>
                             <div class="min-w-0">
                                 <p class="font-bold text-slate-900 truncate" x-text="av.name"></p>
-                                <p class="text-slate-500 truncate" x-text="av.room_name + ' • ' + av.activity_note"></p>
+                                <p class="text-slate-500 truncate" x-text="av.room_code + ' ' + av.room_name + ' • ' + av.activity_note"></p>
                             </div>
                         </div>
                         <span class="font-mono font-bold text-slate-700 bg-white px-2 py-1 rounded-lg border border-slate-200 shrink-0"
@@ -335,6 +374,21 @@
             </div>
         </div>
     </section>
+
+    {{-- Modal Denah Referensi 2D --}}
+    @if($referenceFloorplanUrl)
+        <div x-show="showReferenceModal" x-cloak class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" @click.self="showReferenceModal = false">
+            <div class="bg-white rounded-3xl max-w-5xl w-full p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">Referensi Denah Sekolah 2026-2027 (Gedung 1 &ndash; Gedung 8)</h3>
+                    <button type="button" @click="showReferenceModal = false" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Tutup</button>
+                </div>
+                <div class="max-h-[75vh] overflow-auto rounded-2xl border border-slate-200">
+                    <img src="{{ $referenceFloorplanUrl }}" alt="Denah Sekolah 2026-2027" class="w-full h-auto">
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
 
 @push('scripts')
@@ -349,6 +403,7 @@ document.addEventListener('alpine:init', () => {
         selectedRoom: null,
         selectedAvatar: null,
         showCustomOverlay: false,
+        showReferenceModal: false,
         nowTick: Date.now(),
 
         init() {
@@ -398,10 +453,16 @@ document.addEventListener('alpine:init', () => {
             return this.buildings.find(b => b.id === this.selectedBuildingId) || null;
         },
 
+        sortedBuildings() {
+            return [...this.buildings].sort((a, b) => (a.iso_x + a.iso_y) - (b.iso_x + b.iso_y));
+        },
+
         currentFloorRooms() {
             const b = this.currentBuilding();
             if (!b) return [];
-            return b.rooms.filter(r => Number(r.floor) === Number(this.selectedFloor));
+            return b.rooms
+                .filter(r => Number(r.floor) === Number(this.selectedFloor))
+                .sort((a, b) => (a.iso_x + a.iso_y) - (b.iso_x + b.iso_y));
         },
 
         currentFloorAvatars() {
@@ -414,7 +475,53 @@ document.addEventListener('alpine:init', () => {
             return this.live.building_counts?.[buildingId] || 0;
         },
 
-        // Proyeksi koordinat 2D denah (0..500, 0..420) ke layar SVG isometrik (960x560)
+        // Proyeksi Kampus (0..660, 0..640) ke viewBox 1100x620
+        projectCampus(x, y, z = 0) {
+            const originX = 550;
+            const originY = 55;
+            const scale = 0.72;
+            const px = originX + (x - y) * 0.9 * scale;
+            const py = originY + (x + y) * 0.45 * scale - z;
+            return { x: Math.round(px * 10) / 10, y: Math.round(py * 10) / 10 };
+        },
+
+        campusFootprintPoints(x, y, w, h) {
+            const p1 = this.projectCampus(x, y, 0);
+            const p2 = this.projectCampus(x + w, y, 0);
+            const p3 = this.projectCampus(x + w, y + h, 0);
+            const p4 = this.projectCampus(x, y + h, 0);
+            return `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`;
+        },
+
+        campusRoofPoints(x, y, w, h, z) {
+            const p1 = this.projectCampus(x, y, z);
+            const p2 = this.projectCampus(x + w, y, z);
+            const p3 = this.projectCampus(x + w, y + h, z);
+            const p4 = this.projectCampus(x, y + h, z);
+            return `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`;
+        },
+
+        campusLeftWallPoints(x, y, w, h, z) {
+            const b1 = this.projectCampus(x, y + h, 0);
+            const b2 = this.projectCampus(x + w, y + h, 0);
+            const t2 = this.projectCampus(x + w, y + h, z);
+            const t1 = this.projectCampus(x, y + h, z);
+            return `${b1.x},${b1.y} ${b2.x},${b2.y} ${t2.x},${t2.y} ${t1.x},${t1.y}`;
+        },
+
+        campusRightWallPoints(x, y, w, h, z) {
+            const b1 = this.projectCampus(x + w, y, 0);
+            const b2 = this.projectCampus(x + w, y + h, 0);
+            const t2 = this.projectCampus(x + w, y + h, z);
+            const t1 = this.projectCampus(x + w, y, z);
+            return `${b1.x},${b1.y} ${b2.x},${b2.y} ${t2.x},${t2.y} ${t1.x},${t1.y}`;
+        },
+
+        campusCenter(x, y, w, h, z = 0) {
+            return this.projectCampus(x + w / 2, y + h / 2, z);
+        },
+
+        // Proyeksi Lantai Gedung (0..450, 0..420) ke viewBox 960x560
         projectIso(x, y, z = 0) {
             const originX = 480;
             const originY = 75;

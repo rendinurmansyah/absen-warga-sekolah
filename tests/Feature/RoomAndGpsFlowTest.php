@@ -106,4 +106,31 @@ class RoomAndGpsFlowTest extends TestCase
                 'action' => 'entered',
             ]);
     }
+
+    public function test_seeded_denah_creates_all_eight_buildings_and_renders_isometric_map(): void
+    {
+        $this->seed();
+
+        $this->assertDatabaseCount('buildings', 8);
+        $this->assertDatabaseHas('rooms', ['code' => 'G1.1.2', 'name' => 'Ruang Kepala Sekolah']);
+        $this->assertDatabaseHas('rooms', ['code' => 'G2.3.1', 'name' => 'X MP 1', 'floor' => 3]);
+        $this->assertDatabaseHas('rooms', ['code' => 'G4.2.2', 'name' => 'Lab. Komp. 1', 'floor' => 2]);
+        $this->assertDatabaseHas('rooms', ['code' => 'G8.2.1', 'name' => 'Kelas Jepang', 'floor' => 2]);
+
+        $admin = User::query()->where('nip', 'ADM001')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('map.index'))
+            ->assertOk()
+            ->assertSee('Gedung 1 (Pimpinan', false)
+            ->assertSee('Gedung 8 (BR', false)
+            ->assertSee('G1.1.2')
+            ->assertSee('G8.2.1')
+            ->assertSee('LAPANGAN BOLA HIJAU');
+
+        $this->actingAs($admin)
+            ->getJson(route('map.live'))
+            ->assertOk()
+            ->assertJsonPath('total_active', 4);
+    }
 }

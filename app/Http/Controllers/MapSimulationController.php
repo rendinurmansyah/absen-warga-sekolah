@@ -23,6 +23,9 @@ class MapSimulationController extends Controller
             'buildings' => $buildings,
             'schoolName' => Setting::getValue('school_name', 'SMA Negeri Nusantara 1'),
             'initialLiveData' => $this->buildLivePayload(),
+            'referenceFloorplanUrl' => file_exists(public_path('images/denah-sekolah.png'))
+                ? asset('images/denah-sekolah.png')
+                : null,
         ]);
     }
 

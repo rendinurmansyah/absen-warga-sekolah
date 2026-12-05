@@ -4,6 +4,15 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.2.0] - 2026-12-05
+### Diperbarui
+- Menerapkan denah resmi sekolah **Denah Kelas 2026-2027 (Gedung 1 – Gedung 8)** ke dalam [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php): 8 gedung terpisah (`GD-1` s/d `GD-8`) dan 57 ruangan beserta kode (`G1.1.1` – `G8.2.1`), lantai, warna per lantai (Biru Lt.1, Kuning Lt.2, Hijau Lt.3), serta koordinat isometrik & GPS.
+- Meningkatkan tampilan **Simulasi Map Sekolah Isometrik** di [map/index.blade.php](resources/views/map/index.blade.php) dan [MapSimulationController.php](app/Http/Controllers/MapSimulationController.php):
+  - Overview Kampus isometrik menampilkan seluruh 8 gedung (termasuk Gedung 2 berbentuk L), Lapangan Basket, Lapangan Tengah, Lapangan Bola Hijau, area Kantin, Gedung G Univ Djuanda, dan FILKOM.
+  - Depth sorting isometrik untuk gedung dan ruangan per lantai serta tombol modal referensi **Denah Asli 2D** ([denah-sekolah.png](public/images/denah-sekolah.png)).
+
+---
+
 ## [v1.1.1] - 2026-12-04
 ### Diperbaiki
 - Membuat command `php artisan qr:admin` lebih tangguh di server produksi/staging (aman jika ekstensi PHP `gd` belum aktif, otomatis fallback ke output SVG/HTML dan tetap mencetak payload terenkripsi).
