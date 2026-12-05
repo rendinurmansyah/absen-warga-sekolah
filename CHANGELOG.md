@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.3.1] - 2026-12-05
+### Diperbaiki
+- Memperbaiki sistem rendering label pada [iso-office-map.js](resources/js/iso-office-map.js) menjadi **2-Pass Overlay Rendering + Anti-Overlap Resolver** sehingga nama ruangan, nama gedung, dan bubble avatar selalu berada di lapisan teratas (tidak lagi tertutup dinding cutaway ruangan di depannya maupun saling bertumpuk).
+- Menambahkan area klik pada kedua sayap bangunan L-shape `GD-2`.
+
+---
+
 ## [v1.3.0] - 2026-12-05
 ### Ditambahkan
 - **AI-Office Isometric Simulator ([iso-office-map.js](resources/js/iso-office-map.js)):** Mengganti renderer map menjadi mesin Canvas Isometrik 60fps lengkap dengan pan & zoom, dinding cutaway ruangan, jendela/AC/papan tulis, dan **properti interior ruangan otomatis** (meja guru & siswa, komputer lab menyala, rak buku perpustakaan, sajadah & mimbar mushola, panggung aula, peralatan gym, mesin jahit, serta sofa ruang kepala sekolah) melalui kolom `rooms.props`.

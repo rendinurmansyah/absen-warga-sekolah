@@ -168,20 +168,28 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         }
     }
 
-    function drawPillLabel(cx, cy, line1, line2 = null, accent = '#3b82f6', active = false) {
+    function measurePillLabel(line1, line2 = null) {
         ctx.save();
         ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
         const w1 = ctx.measureText(line1).width;
         ctx.font = '600 9px "Plus Jakarta Sans", sans-serif';
         const w2 = line2 ? ctx.measureText(line2).width : 0;
-        const boxW = Math.max(w1, w2) + 18;
-        const boxH = line2 ? 32 : 20;
+        ctx.restore();
+        return {
+            boxW: Math.max(w1, w2) + 18,
+            boxH: line2 ? 32 : 20,
+        };
+    }
+
+    function drawPillLabel(cx, cy, line1, line2 = null, accent = '#3b82f6', active = false) {
+        ctx.save();
+        const { boxW, boxH } = measurePillLabel(line1, line2);
         const rx = cx - boxW / 2;
         const ry = cy - boxH / 2;
 
-        ctx.fillStyle = active ? 'rgba(15, 23, 42, 0.94)' : 'rgba(15, 23, 42, 0.85)';
-        ctx.strokeStyle = active ? accent : 'rgba(148, 163, 184, 0.45)';
-        ctx.lineWidth = active ? 1.5 : 1;
+        ctx.fillStyle = active ? 'rgba(15, 23, 42, 0.96)' : 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = active ? accent : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = active ? 1.6 : 1;
         ctx.beginPath();
         ctx.roundRect(rx, ry, boxW, boxH, 8);
         ctx.fill();
@@ -198,6 +206,46 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             ctx.fillText(line2, cx, ry + 25);
         }
         ctx.restore();
+    }
+
+    function drawOverlayLabels(labels) {
+        const placed = [];
+        labels.forEach((lbl) => {
+            const { boxW, boxH } = measurePillLabel(lbl.line1, lbl.line2);
+            const anchorX = lbl.cx;
+            const anchorY = lbl.cy;
+            let cx = anchorX;
+            let cy = anchorY;
+
+            for (let attempt = 0; attempt < 12; attempt++) {
+                const collides = placed.some(
+                    (p) =>
+                        Math.abs(cx - p.cx) < (boxW + p.boxW) * 0.5 + 4 &&
+                        Math.abs(cy - p.cy) < (boxH + p.boxH) * 0.5 + 3
+                );
+                if (!collides) break;
+                const step = Math.ceil((attempt + 1) / 2) * 24;
+                cy = anchorY + (attempt % 2 === 0 ? -step : step);
+            }
+
+            if (Math.abs(cy - anchorY) > 6) {
+                ctx.save();
+                ctx.strokeStyle = lbl.accent || 'rgba(148, 163, 184, 0.6)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(anchorX, anchorY);
+                ctx.lineTo(cx, cy);
+                ctx.stroke();
+                ctx.fillStyle = lbl.accent || '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(anchorX, anchorY, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            placed.push({ cx, cy, boxW, boxH });
+            drawPillLabel(cx, cy, lbl.line1, lbl.line2, lbl.accent, lbl.active);
+        });
     }
 
     function gpsColor(status) {
@@ -221,7 +269,7 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         return text.length > max ? `${text.slice(0, max - 1)}…` : text;
     }
 
-    function drawCharacter(worldX, worldY, worldZ, avatar, idx, timeSec, compact = false) {
+    function drawCharacter(worldX, worldY, worldZ, avatar, idx, timeSec, compact = false, bubbleQueue = null) {
         const bob = Math.sin(timeSec * 3.4 + idx * 1.4) * (compact ? 1.5 : 2.5);
         const pos = iso(worldX, worldY, worldZ);
         const color = gpsColor(avatar.gps_status);
@@ -287,7 +335,18 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
 
         if (!compact) {
             const label = `${truncate(avatar.name, 13)} • ${formatTimer(avatar.entered_at_iso)}`;
-            drawPillLabel(pos.x, headY - 22, label, truncate(avatar.activity_note, 20), color, state.selectedAvatarId === avatar.activity_id);
+            if (bubbleQueue) {
+                bubbleQueue.push({
+                    cx: pos.x,
+                    cy: headY - 24,
+                    line1: label,
+                    line2: truncate(avatar.activity_note, 20),
+                    accent: color,
+                    active: state.selectedAvatarId === avatar.activity_id,
+                });
+            } else {
+                drawPillLabel(pos.x, headY - 24, label, truncate(avatar.activity_note, 20), color, state.selectedAvatarId === avatar.activity_id);
+            }
         }
 
         return { cx: pos.x, cy: headY, r: compact ? 14 : 22 };
@@ -295,6 +354,8 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
 
     // ==================== RENDER OVERVIEW SEKOLAH ====================
     function renderSchoolOverview(timeSec) {
+        const labelQueue = [];
+
         // Landasan Sekolah (0..680, 0..660)
         drawPrism(0, 0, -10, 680, 660, 10, '#162436', '#0f172a', '#0a101d', '#334155');
         drawFlatQuad(14, 14, 0.2, 652, 632, '#1a2e28', 'rgba(51,65,85,0.45)', 1);
@@ -307,7 +368,7 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         // Landmark: GEDUNG G UNIV DJUANDA (Timur Laut)
         drawPrism(442, 42, 0, 145, 148, 26, '#64748b', '#475569', '#334155', '#94a3b8');
         const ggCenter = iso(514, 116, 26);
-        drawPillLabel(ggCenter.x, ggCenter.y, 'GEDUNG G', 'UNIV DJUANDA', '#cbd5e1');
+        labelQueue.push({ cx: ggCenter.x, cy: ggCenter.y, line1: 'GEDUNG G', line2: 'UNIV DJUANDA', accent: '#cbd5e1', active: false });
 
         // Landmark: Lapangan Basket (Cekungan L Gedung 2)
         drawFlatQuad(118, 122, 0.5, 98, 68, '#15803d', '#86efac', 1.2);
@@ -351,14 +412,14 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         drawPrism(318, 412, 0, 100, 44, 14, '#84cc16', '#65a30d', '#4d7c0f'); // Toilet Selatan
         drawPrism(532, 245, 0, 56, 165, 24, '#64748b', '#475569', '#334155', '#94a3b8'); // FILKOM
         const filCenter = iso(560, 328, 24);
-        drawPillLabel(filCenter.x, filCenter.y, 'FILKOM', null, '#cbd5e1');
+        labelQueue.push({ cx: filCenter.x, cy: filCenter.y, line1: 'FILKOM', line2: null, accent: '#cbd5e1', active: false });
 
         // Pohon Sekolah untuk Nuansa Hidup
         [[25, 25], [25, 175], [25, 360], [25, 510], [235, 35], [420, 25], [640, 200], [640, 510], [325, 565]].forEach(([tx, ty]) => {
             drawTree(tx, ty, 0.9);
         });
 
-        // Render Semua 8 Gedung secara depth-sorted
+        // Render Semua 8 Gedung secara depth-sorted (Pass 1: 3D Geometry + Mini Avatars)
         const sorted = [...state.buildings].sort((a, b) => (a.iso_x + a.iso_y) - (b.iso_x + b.iso_y));
         const zPerFloor = 16;
 
@@ -369,20 +430,18 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             const roofColor = isSelected ? shade(b.color, 20) : b.color;
 
             if (b.code === 'GD-2') {
-                // Sayap Kiri L-Shape
                 drawFlatQuad(b.iso_x + 8, b.iso_y + 8, 0.3, 62, b.iso_h, 'rgba(2,6,23,0.45)');
-                drawPrism(b.iso_x, b.iso_y, 0, 62, b.iso_h, totalH, roofColor, shade(b.color, -35), shade(b.color, -18), '#e2e8f0');
+                const leftRes = drawPrism(b.iso_x, b.iso_y, 0, 62, b.iso_h, totalH, roofColor, shade(b.color, -35), shade(b.color, -18), '#e2e8f0');
                 drawBuildingWindows(b.iso_x, b.iso_y, 62, b.iso_h, b.floors, zPerFloor, true);
 
-                // Sayap Atas L-Shape
                 drawFlatQuad(b.iso_x + 8, b.iso_y + 8, 0.3, b.iso_w, 60, 'rgba(2,6,23,0.45)');
                 const topRes = drawPrism(b.iso_x, b.iso_y, 0, b.iso_w, 60, totalH, roofColor, shade(b.color, -35), shade(b.color, -18), '#e2e8f0');
                 drawBuildingWindows(b.iso_x, b.iso_y, b.iso_w, 60, b.floors, zPerFloor, true);
                 drawBuildingWindows(b.iso_x, b.iso_y, b.iso_w, 60, b.floors, zPerFloor, false);
 
-                // Rooftop AC detail
                 drawPrism(b.iso_x + 22, b.iso_y + 18, totalH, 16, 12, 5, '#cbd5e1', '#94a3b8', '#64748b');
 
+                state.hitRegions.push({ type: 'building', id: b.id, poly: leftRes.top });
                 state.hitRegions.push({ type: 'building', id: b.id, poly: topRes.top });
             } else {
                 drawFlatQuad(b.iso_x + 8, b.iso_y + 8, 0.3, b.iso_w, b.iso_h, 'rgba(2,6,23,0.45)');
@@ -390,13 +449,11 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                 drawBuildingWindows(b.iso_x, b.iso_y, b.iso_w, b.iso_h, b.floors, zPerFloor, true);
                 drawBuildingWindows(b.iso_x, b.iso_y, b.iso_w, b.iso_h, b.floors, zPerFloor, false);
 
-                // Rooftop AC unit
                 drawPrism(b.iso_x + b.iso_w * 0.25, b.iso_y + b.iso_h * 0.25, totalH, 12, 10, 4, '#cbd5e1', '#94a3b8', '#64748b');
 
                 state.hitRegions.push({ type: 'building', id: b.id, poly: res.top });
             }
 
-            // Mini living avatars di atap gedung jika ada yang aktif
             const buildingAvatars = state.live.avatars.filter((a) => Number(a.building_id) === Number(b.id));
             buildingAvatars.slice(0, 3).forEach((av, idx) => {
                 drawCharacter(
@@ -413,17 +470,20 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             const center = iso(
                 b.iso_x + (b.code === 'GD-2' ? 88 : b.iso_w * 0.5),
                 b.iso_y + (b.code === 'GD-2' ? 34 : b.iso_h * 0.5),
-                totalH + (buildingAvatars.length > 0 ? 22 : 8)
+                totalH + (buildingAvatars.length > 0 ? 24 : 10)
             );
-            drawPillLabel(
-                center.x,
-                center.y,
-                b.code.replace('GD-', 'GEDUNG '),
-                `${count} aktif • ${b.floors} Lt`,
-                count > 0 ? '#10b981' : '#94a3b8',
-                isSelected || count > 0
-            );
+            labelQueue.push({
+                cx: center.x,
+                cy: center.y,
+                line1: b.code.replace('GD-', 'GEDUNG '),
+                line2: `${count} aktif • ${b.floors} Lt`,
+                accent: count > 0 ? '#10b981' : '#94a3b8',
+                active: isSelected || count > 0,
+            });
         });
+
+        // Pass 2: Render seluruh label gedung di lapisan paling atas tanpa bertumpuk
+        drawOverlayLabels(labelQueue);
     }
 
     // ==================== PROPERTI FURNITURE ISOMETRIK RUANGAN ====================
@@ -551,6 +611,9 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         const building = state.buildings.find((b) => Number(b.id) === Number(state.selectedBuildingId));
         if (!building) return;
 
+        const roomLabels = [];
+        const avatarLabels = [];
+
         // Base Floor Slab (0..440, 0..420)
         drawPrism(10, 10, -10, 420, 405, 10, '#1e293b', '#0f172a', '#020617', '#475569');
         drawFlatQuad(16, 16, 0.2, 408, 393, '#0f172a', 'rgba(71,85,105,0.4)', 1);
@@ -561,10 +624,10 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
 
         const wallH = 34;
 
+        // Pass 1: Gambar seluruh ruangan, dinding cutaway, properti, dan karakter
         rooms.forEach((room) => {
             const isSelected = Number(state.selectedRoomId) === Number(room.id) || (state.hoveredTarget?.type === 'room' && state.hoveredTarget.id === room.id);
 
-            // Warm interior floor tile + colored border accent
             const floorQuad = drawFlatQuad(
                 room.iso_x,
                 room.iso_y,
@@ -576,23 +639,18 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                 isSelected ? 2.4 : 1.8
             );
 
-            // Subtle interior tile grid
             drawFlatQuad(room.iso_x + 4, room.iso_y + 4, 0.6, room.iso_w - 8, room.iso_h - 8, 'rgba(241,245,249,0.06)');
 
-            // Cutaway Back Walls (Back-Left along x=iso_x, Back-Right along y=iso_y)
             drawPrism(room.iso_x, room.iso_y, 0.5, 4, room.iso_h, wallH, '#cbd5e1', '#94a3b8', '#64748b');
             drawPrism(room.iso_x, room.iso_y, 0.5, room.iso_w, 4, wallH, '#e2e8f0', '#94a3b8', '#64748b');
 
-            // Top colored floor-band strip on back walls
             drawPrism(room.iso_x, room.iso_y, wallH, 4, room.iso_h, 3, room.color, shade(room.color, -25), shade(room.color, -15), null);
             drawPrism(room.iso_x, room.iso_y, wallH, room.iso_w, 4, 3, room.color, shade(room.color, -25), shade(room.color, -15), null);
 
-            // Render furniture & props inside the room!
             drawRoomProps(room, timeSec);
 
             state.hitRegions.push({ type: 'room', id: room.id, poly: floorQuad });
 
-            // Render living characters inside this room
             const roomAvatars = state.live.avatars.filter(
                 (a) => Number(a.room_id) === Number(room.id)
             );
@@ -607,15 +665,26 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                     av,
                     idx,
                     timeSec,
-                    false
+                    false,
+                    avatarLabels
                 );
                 state.hitRegions.push({ type: 'avatar', id: av.activity_id, circle: hit, data: av });
             });
 
-            // Room tag at front edge
-            const tagPos = iso(room.iso_x + room.iso_w * 0.5, room.iso_y + room.iso_h + 6, 0);
-            drawPillLabel(tagPos.x, tagPos.y, `${room.code} • ${truncate(room.name, 16)}`, null, room.color, isSelected);
+            // Kumpulkan label ruangan untuk dirender di Pass 2 agar TIDAK PERNAH tertutup dinding ruangan di depannya
+            const tagPos = iso(room.iso_x + room.iso_w * 0.5, room.iso_y + room.iso_h * 0.82, 2);
+            roomLabels.push({
+                cx: tagPos.x,
+                cy: tagPos.y,
+                line1: `${room.code} • ${truncate(room.name, 16)}`,
+                line2: null,
+                accent: room.color,
+                active: isSelected,
+            });
         });
+
+        // Pass 2: Gambar semua nama ruangan & bubble status avatar paling atas dengan anti-overlap
+        drawOverlayLabels([...roomLabels, ...avatarLabels]);
     }
 
     function pointInPoly(px, py, poly) {
