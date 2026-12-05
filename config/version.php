@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.4.0',
+    'current' => 'v1.4.1',
     'history' => [
+        [
+            'version' => 'v1.4.1',
+            'date' => '2026-12-05',
+            'title' => 'Validasi Absensi untuk Scan Ruangan',
+            'items' => [
+                'Mewajibkan user (kecuali Admin) sudah melakukan scan absen masuk dan belum scan pulang sebelum dapat masuk ruangan.',
+            ],
+        ],
         [
             'version' => 'v1.4.0',
             'date' => '2026-12-05',

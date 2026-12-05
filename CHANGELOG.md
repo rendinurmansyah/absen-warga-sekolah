@@ -4,6 +4,15 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.4.1] - 2026-12-05
+### Diubah
+- Memperketat aturan scan masuk ruangan di [RoomActivityService.php](app/Services/RoomActivityService.php) dan tampilan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php):
+  - User yang **belum scan absen masuk** hari ini tidak dapat melakukan scan masuk ruangan.
+  - User yang **sudah scan absen pulang** tidak dapat melakukan scan masuk ruangan lagi (namun tetap dapat menutup/scan keluar ruangan bila masih ada sesi aktif).
+  - **Admin dikecualikan** agar tetap memiliki akses penuh untuk keperluan development dan pengujian.
+
+---
+
 ## [v1.4.0] - 2026-12-05
 ### Ditambahkan
 - Menampilkan versi aktif dan modal riwayat **Log Versi** di footer seluruh halaman aplikasi melalui [config/version.php](config/version.php) dan [version-footer.blade.php](resources/views/partials/version-footer.blade.php).

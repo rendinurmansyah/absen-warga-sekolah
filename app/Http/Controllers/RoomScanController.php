@@ -13,7 +13,11 @@ class RoomScanController extends Controller
 
     public function index(Request $request): View
     {
-        $user = $request->user()->load(['activeRoomActivity.room.building', 'workRoom.building']);
+        $user = $request->user()->load([
+            'activeRoomActivity.room.building',
+            'workRoom.building',
+            'todayAttendance',
+        ]);
 
         $todayActivities = $user->roomActivities()
             ->with('room.building')
@@ -24,6 +28,7 @@ class RoomScanController extends Controller
         return view('rooms.scan', [
             'user' => $user,
             'activeActivity' => $user->activeRoomActivity,
+            'todayAttendance' => $user->todayAttendance,
             'todayActivities' => $todayActivities,
         ]);
     }

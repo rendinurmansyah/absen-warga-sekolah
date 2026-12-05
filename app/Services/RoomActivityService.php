@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Attendance;
 use App\Models\LocationLog;
 use App\Models\RoomActivity;
 use App\Models\User;
@@ -96,6 +97,28 @@ class RoomActivityService
                 ),
                 'activity' => $active->fresh(['room.building']),
             ];
+        }
+
+        // Scan pertama -> validasi absensi harian (wajib sudah absen masuk & belum absen pulang, kecuali Admin)
+        if (! $active && ! $user->isAdmin()) {
+            $todayAttendance = Attendance::query()
+                ->where('user_id', $user->id)
+                ->whereDate('date', $now->toDateString())
+                ->first();
+
+            if (! $todayAttendance || ! $todayAttendance->check_in_at) {
+                return [
+                    'success' => false,
+                    'message' => 'Scan ruangan ditolak. Anda belum melakukan scan absen masuk hari ini.',
+                ];
+            }
+
+            if ($todayAttendance->check_out_at !== null || (int) $todayAttendance->scan_count >= 2) {
+                return [
+                    'success' => false,
+                    'message' => 'Scan ruangan ditolak. Anda sudah melakukan scan absen pulang hari ini.',
+                ];
+            }
         }
 
         // Scan pertama -> masuk ruangan

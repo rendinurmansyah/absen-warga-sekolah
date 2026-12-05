@@ -57,6 +57,24 @@
         </template>
     </section>
 
+    {{-- Status Aturan Absensi untuk Scan Ruangan --}}
+    @if($user->isAdmin())
+        <div class="rounded-2xl bg-blue-50 border border-blue-200 px-4 py-3 text-xs text-blue-900">
+            <strong>Mode Admin:</strong> Pengecualian aktif — Anda bebas melakukan scan masuk/keluar ruangan kapan saja untuk testing &amp; development.
+        </div>
+    @elseif(! $todayAttendance || ! $todayAttendance->check_in_at)
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Belum Absen Masuk:</strong> Anda harus melakukan scan absen masuk terlebih dahulu sebelum bisa scan masuk ruangan.</span>
+            <a href="{{ route('attendance.index') }}" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shrink-0">
+                Scan Absen Masuk
+            </a>
+        </div>
+    @elseif($todayAttendance->check_out_at !== null || (int) $todayAttendance->scan_count >= 2)
+        <div class="rounded-2xl bg-slate-100 border border-slate-300 px-4 py-3 text-xs text-slate-700">
+            <strong>Sudah Absen Pulang ({{ $todayAttendance->check_out_at?->format('H:i') }}):</strong> Sesi absensi hari ini telah selesai, Anda tidak dapat melakukan scan masuk ruangan lagi.
+        </div>
+    @endif
+
     {{-- Staff Workroom Hint --}}
     @if($user->workRoom)
         <div class="rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3 text-xs text-indigo-900">

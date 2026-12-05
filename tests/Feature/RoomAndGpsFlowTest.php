@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\GpsStatus;
+use App\Models\Attendance;
 use App\Models\Building;
 use App\Models\Room;
 use App\Models\User;
@@ -37,6 +39,23 @@ class RoomAndGpsFlowTest extends TestCase
 
         $qrA = $qrService->makeRoomPayload($roomA);
         $qrB = $qrService->makeRoomPayload($roomB);
+
+        // Guru belum absen masuk -> ditolak (422)
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrA])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Guru melakukan absen masuk hari ini
+        $attendance = Attendance::create([
+            'user_id' => $guru->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 0),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
 
         // Scan pertama masuk Room A dengan GPS valid
         $this->actingAs($guru)
@@ -100,6 +119,33 @@ class RoomAndGpsFlowTest extends TestCase
         // Sekarang boleh masuk Room B
         $this->actingAs($guru)
             ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrB])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'action' => 'entered',
+            ]);
+
+        // Keluar Room B terlebih dahulu, lalu guru scan pulang -> tidak bisa masuk ruangan lagi
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrB])
+            ->assertOk()
+            ->assertJson(['action' => 'exited']);
+
+        $attendance->update([
+            'check_out_at' => now()->setTime(15, 0),
+            'scan_count' => 2,
+            'status' => AttendanceStatus::Sah,
+            'is_valid' => true,
+        ]);
+
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrA])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Admin tetap bebas scan ruangan tanpa absen masuk/pulang untuk testing
+        $this->actingAs($admin)
+            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrA])
             ->assertOk()
             ->assertJson([
                 'success' => true,
