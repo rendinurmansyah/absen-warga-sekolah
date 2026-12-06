@@ -85,8 +85,6 @@
             <span class="text-slate-500 font-mono">/install</span>
         </div>
     </div>
-
-    @include('partials.version-footer', ['dark' => true])
 </div>
 
 <script>

@@ -53,7 +53,8 @@
         <a href="{{ route('admin.rooms') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Gedung &amp; Ruangan</a>
         <a href="{{ route('admin.map-studio') }}" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-800">Studio Konversi Denah</a>
         <a href="{{ route('assignments.index') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Jadwal &amp; Ruang Kerja</a>
-        <a href="{{ route('admin.settings') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800 col-span-2 text-center">Pengaturan Sistem</a>
+        <a href="{{ route('admin.settings') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Pengaturan Sistem</a>
+        <a href="{{ route('admin.version-log') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Log Versi ({{ config('version.current') }})</a>
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">

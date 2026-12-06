@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.5.1',
+    'current' => 'v1.5.2',
     'history' => [
+        [
+            'version' => 'v1.5.2',
+            'date' => '2026-12-06',
+            'title' => 'Pemindahan Log Versi ke Menu Admin',
+            'items' => [
+                'Menghapus footer dan badge log versi dari seluruh halaman aplikasi, serta memindahkan halaman Log Versi khusus ke menu Admin (/admin/version-log).',
+            ],
+        ],
         [
             'version' => 'v1.5.1',
             'date' => '2026-12-06',

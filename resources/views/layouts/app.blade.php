@@ -71,6 +71,9 @@
                     <a href="{{ route('admin.settings') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.settings*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
                         <span>Pengaturan Sistem</span>
                     </a>
+                    <a href="{{ route('admin.version-log') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.version-log') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                        <span>Log Versi ({{ config('version.current') }})</span>
+                    </a>
                 @endif
 
                 <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Mode Mobile</div>
@@ -145,8 +148,6 @@
             @endif
 
             @yield('content')
-
-            @include('partials.version-footer')
         </main>
     </div>
 </div>

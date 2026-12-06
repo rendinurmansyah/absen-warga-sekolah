@@ -455,4 +455,12 @@ class MasterDataController extends Controller
 
         return back()->with('success', 'Pengaturan sistem berhasil disimpan.');
     }
+
+    public function versionLog(): View
+    {
+        return view('admin.version-log', [
+            'currentVersion' => config('version.current', 'v1.5.2'),
+            'history' => config('version.history', []),
+        ]);
+    }
 }

@@ -108,4 +108,5 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/settings', [MasterDataController::class, 'settings'])->name('settings');
         Route::post('/settings', [MasterDataController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/version-log', [MasterDataController::class, 'versionLog'])->name('version-log');
     });

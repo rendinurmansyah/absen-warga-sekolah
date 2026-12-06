@@ -30,7 +30,17 @@ class ExampleTest extends TestCase
             ->get(route('home'))
             ->assertOk()
             ->assertDontSee('pwaInstallBanner')
-            ->assertSee(config('version.current'))
-            ->assertSee('Log Versi');
+            ->assertDontSee('Log Versi');
+
+        $this->actingAs($user)
+            ->get(route('admin.version-log'))
+            ->assertForbidden();
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)
+            ->get(route('admin.version-log'))
+            ->assertOk()
+            ->assertSee('Log Versi Aplikasi')
+            ->assertSee(config('version.current'));
     }
 }

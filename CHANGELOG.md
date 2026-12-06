@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.5.2] - 2026-12-06
+### Diubah
+- Menghapus footer dan badge log versi global dari [app.blade.php](resources/views/layouts/app.blade.php), [qr-login.blade.php](resources/views/auth/qr-login.blade.php), dan [install.blade.php](resources/views/install.blade.php).
+- Memindahkan tampilan catatan rilis ke menu khusus Admin `/admin/version-log` ([version-log.blade.php](resources/views/admin/version-log.blade.php)).
+
+---
+
 ## [v1.5.1] - 2026-12-06
 ### Diubah
 - Mengganti seluruh tampilan & label **NIP** menjadi **NUPTK** di [home.blade.php](resources/views/home.blade.php), [users.blade.php](resources/views/admin/users.blade.php), [qr-center.blade.php](resources/views/admin/qr-center.blade.php), [imports.blade.php](resources/views/admin/imports.blade.php), [assignments/index.blade.php](resources/views/assignments/index.blade.php), [leave/index.blade.php](resources/views/leave/index.blade.php), [ExcelExportService.php](app/Services/ExcelExportService.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), dan [GenerateAdminQrCommand.php](app/Console/Commands/GenerateAdminQrCommand.php).
