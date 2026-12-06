@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.5.2',
+    'current' => 'v1.6.0',
     'history' => [
+        [
+            'version' => 'v1.6.0',
+            'date' => '2026-12-06',
+            'title' => 'Pemisahan Cetak QR A4 & ID Card',
+            'items' => [
+                'Memisahkan tombol cetak QR per bagian pada /admin/qr-center: QR Utama dan QR Ruangan diformat ukuran A4 (1 halaman penuh per QR), sedangkan QR Login User diformat ukuran standar ID Card (85.6 x 54 mm) lengkap dengan filter gedung/role dan cetak satuan.',
+            ],
+        ],
         [
             'version' => 'v1.5.2',
             'date' => '2026-12-06',

@@ -337,16 +337,18 @@ class MasterDataController extends Controller
     public function qrCenter(): View
     {
         $gatePayload = $this->qrTokenService->makeGatePayload();
-        $gateQrSvg = $this->qrTokenService->renderSvg($gatePayload, 'w-52 h-52');
+        $gateQrSvg = $this->qrTokenService->renderSvg($gatePayload, 'w-full h-full');
 
-        $rooms = Room::query()->with('building')->where('is_active', true)->orderBy('building_id')->orderBy('code')->get()
+        $buildings = Building::query()->where('is_active', true)->orderBy('code')->get();
+
+        $rooms = Room::query()->with('building')->where('is_active', true)->orderBy('building_id')->orderBy('floor')->orderBy('code')->get()
             ->map(function (Room $room): array {
                 $payload = $this->qrTokenService->makeRoomPayload($room);
 
                 return [
                     'room' => $room,
                     'payload' => $payload,
-                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-40 h-40'),
+                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-full h-full'),
                 ];
             });
 
@@ -357,12 +359,14 @@ class MasterDataController extends Controller
                 return [
                     'user' => $user,
                     'payload' => $payload,
-                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-32 h-32'),
+                    'svg' => $this->qrTokenService->renderSvg($payload, 'w-full h-full'),
                 ];
             });
 
         return view('admin.qr-center', [
             'schoolName' => Setting::getValue('school_name', 'SMA Negeri Nusantara 1'),
+            'buildings' => $buildings,
+            'roles' => UserRole::cases(),
             'gatePayload' => $gatePayload,
             'gateQrSvg' => $gateQrSvg,
             'roomQrs' => $rooms,

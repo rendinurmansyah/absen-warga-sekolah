@@ -35,7 +35,17 @@
     .no-print {
         display: none !important;
     }
-    body {
+    html, body {
         background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .lg\:pl-64 {
+        padding-left: 0 !important;
+    }
+    main {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 }

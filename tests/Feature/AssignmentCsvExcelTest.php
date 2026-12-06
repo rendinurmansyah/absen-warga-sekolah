@@ -69,7 +69,11 @@ class AssignmentCsvExcelTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
         $this->actingAs($admin)->get(route('admin.users'))->assertOk();
         $this->actingAs($admin)->get(route('admin.rooms'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.qr-center'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.qr-center'))
+            ->assertOk()
+            ->assertSee('Cetak QR Utama (Ukuran A4)')
+            ->assertSee('Cetak QR Ruangan (Ukuran A4)')
+            ->assertSee('Cetak Kartu Login (Ukuran ID Card)');
         $this->actingAs($admin)->get(route('admin.imports'))->assertOk();
         $this->actingAs($admin)->get(route('admin.settings'))->assertOk();
         $this->actingAs($admin)->get(route('map.index'))->assertOk()->assertSee('Gedung Utama');

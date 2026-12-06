@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.6.0] - 2026-12-06
+### Diubah
+- Memisahkan tombol & mode cetak pada [qr-center.blade.php](resources/views/admin/qr-center.blade.php) dan [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php):
+  - **QR Utama & QR Ruangan:** Tombol cetak terpisah dengan layout poster penuh ukuran **A4** (`1 QR = 1 halaman A4`, QR `132 x 132 mm`), lengkap dengan filter per gedung dan tombol cetak per ruangan.
+  - **QR Login Warga Sekolah:** Tombol cetak terpisah dengan ukuran standar **ID Card CR80 (`85.6 x 54 mm`)** dalam grid 2 kolom per lembar A4, lengkap dengan foto, nama, jabatan, NUPTK, filter role, dan tombol cetak per user.
+
+---
+
 ## [v1.5.2] - 2026-12-06
 ### Diubah
 - Menghapus footer dan badge log versi global dari [app.blade.php](resources/views/layouts/app.blade.php), [qr-login.blade.php](resources/views/auth/qr-login.blade.php), dan [install.blade.php](resources/views/install.blade.php).
