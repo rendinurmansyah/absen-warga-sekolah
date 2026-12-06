@@ -31,7 +31,7 @@ class CsvImportService
                 continue;
             }
 
-            $nip = trim((string) ($row['nip'] ?? '')) ?: null;
+            $nip = trim((string) ($row['nuptk'] ?? $row['nip'] ?? '')) ?: null;
             $rawRole = strtolower(trim((string) ($row['role'] ?? 'guru')));
             $role = UserRole::tryFrom($rawRole) ?? UserRole::Guru;
 

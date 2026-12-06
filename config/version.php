@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.5.0',
+    'current' => 'v1.5.1',
     'history' => [
+        [
+            'version' => 'v1.5.1',
+            'date' => '2026-12-06',
+            'title' => 'Penggantian Label NIP Menjadi NUPTK',
+            'items' => [
+                'Mengganti seluruh label NIP menjadi NUPTK di halaman profil, master data, cetak QR, penugasan, laporan WA, export Excel, template CSV, dan perintah qr:admin (import CSV tetap mendukung kolom nuptk maupun nip).',
+            ],
+        ],
         [
             'version' => 'v1.5.0',
             'date' => '2026-12-06',

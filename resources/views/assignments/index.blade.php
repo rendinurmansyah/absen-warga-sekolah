@@ -132,7 +132,7 @@
                     @method('PUT')
                     <div>
                         <p class="text-xs font-extrabold text-slate-900">{{ $staff->name }}</p>
-                        <p class="text-[11px] text-slate-500">{{ $staff->position ?? 'Staff' }} &bull; NIP: {{ $staff->nip ?? '-' }}</p>
+                        <p class="text-[11px] text-slate-500">{{ $staff->position ?? 'Staff' }} &bull; NUPTK: {{ $staff->nip ?? '-' }}</p>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Ruangan Kerja</label>

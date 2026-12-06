@@ -60,7 +60,7 @@
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">{{ $item['user']->role->label() }}</span>
                         <p class="text-sm font-extrabold text-slate-900 truncate">{{ $item['user']->name }}</p>
                         <p class="text-[11px] text-slate-500 truncate">{{ $item['user']->position ?? '-' }}</p>
-                        <p class="text-[10px] font-mono text-slate-400">NIP: {{ $item['user']->nip ?? '-' }} &bull; v{{ $item['user']->token_version }}</p>
+                        <p class="text-[10px] font-mono text-slate-400">NUPTK: {{ $item['user']->nip ?? '-' }} &bull; v{{ $item['user']->token_version }}</p>
                         <input type="text" readonly value="{{ $item['payload'] }}" onclick="this.select()" class="no-print w-full rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[10px] font-mono text-slate-500">
                     </div>
                 </div>

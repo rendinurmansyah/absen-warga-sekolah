@@ -19,7 +19,7 @@
         {{-- Form Tambah Warga Sekolah --}}
         <form method="POST" action="{{ route('admin.users.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 border border-slate-100 rounded-2xl p-4">
             @csrf
-            <input type="text" name="nip" placeholder="NIP / ID Pegawai" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+            <input type="text" name="nip" placeholder="NUPTK / ID Pegawai" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
             <input type="text" name="name" required placeholder="Nama Lengkap *" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
             <input type="email" name="email" placeholder="Email" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
             <select name="role" required class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
@@ -63,7 +63,7 @@
             <table class="w-full text-xs text-left">
                 <thead>
                 <tr class="border-b border-slate-200 text-slate-400 uppercase">
-                    <th class="py-2 pr-3">Nama &amp; NIP</th>
+                    <th class="py-2 pr-3">Nama &amp; NUPTK</th>
                     <th class="py-2 pr-3">Role</th>
                     <th class="py-2 pr-3">Jabatan / Mapel / Ruang Kerja</th>
                     <th class="py-2 pr-3">Status</th>
@@ -160,7 +160,7 @@
         <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden" x-if="editing">
             <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <div>
-                    <p class="text-[11px] uppercase tracking-wider text-blue-300 font-bold">Edit Biodata &amp; Foto Profil</p>
+                    <p class="text-[11px] uppercase tracking-wider text-blue-300 font-bold">Edit Biodata &amp; Foto Profil (NUPTK)</p>
                     <h2 class="text-base font-extrabold" x-text="editing.name"></h2>
                 </div>
                 <button type="button" @click="editing = null" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">Tutup</button>
@@ -186,7 +186,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">NIP / ID Pegawai</label>
+                        <label class="block font-bold text-slate-700 mb-1">NUPTK / ID Pegawai</label>
                         <input type="text" name="nip" x-model="editing.nip" class="w-full rounded-xl border border-slate-200 px-3 py-2">
                     </div>
                     <div>

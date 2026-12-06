@@ -411,7 +411,7 @@ class MasterDataController extends Controller
                 ."GD-B,2,B-202,Ruang Multimedia,lab,120,140,160,110,-6.2085250,106.8459000,35\n";
             $filename = 'template-import-ruangan.csv';
         } else {
-            $csv = "nip,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
+            $csv = "nuptk,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
                 ."198901012015011009,Drs. Hendra Wijaya,guru,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
                 ."199502022020012010,Maya Sari,staff,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
             $filename = 'template-import-guru-staff.csv';

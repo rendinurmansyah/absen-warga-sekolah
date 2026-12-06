@@ -26,7 +26,7 @@
                 <div class="min-w-0 flex-1 pt-1">
                     <div class="flex flex-wrap items-center gap-2">
                         @if($user->nip)
-                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-600">NIP: {{ $user->nip }}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-600">NUPTK: {{ $user->nip }}</span>
                         @endif
                         @if($user->additional_duty)
                             <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-xs font-bold text-indigo-700">{{ $user->additional_duty }}</span>

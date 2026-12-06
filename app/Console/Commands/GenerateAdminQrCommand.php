@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class GenerateAdminQrCommand extends Command
 {
     protected $signature = 'qr:admin
-                            {--nip=ADM001 : NIP/ID Admin}
+                            {--nip=ADM001 : NUPTK/ID Admin}
                             {--name=Administrator Sekolah : Nama Admin jika akun baru dibuat}
                             {--reset : Putar ulang secret QR sehingga kartu admin lama tidak berlaku}';
 
@@ -39,7 +39,7 @@ class GenerateAdminQrCommand extends Command
                 'position' => 'Administrator Sistem',
                 'subjects' => [],
             ]);
-            $this->info("Akun Admin baru dibuat: {$admin->name} (NIP: {$admin->nip})");
+            $this->info("Akun Admin baru dibuat: {$admin->name} (NUPTK: {$admin->nip})");
         }
 
         if ($this->option('reset')) {
@@ -97,7 +97,7 @@ class GenerateAdminQrCommand extends Command
             <div style="background:#fff;padding:28px;border-radius:20px;text-align:center;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.4);">
                 <div style="font-size:12px;font-weight:700;color:#1d4ed8;text-transform:uppercase;">Kartu Login Admin</div>
                 <h2 style="margin:6px 0 4px;font-size:18px;color:#0f172a;">{$admin->name}</h2>
-                <div style="font-size:12px;color:#64748b;margin-bottom:16px;">NIP: {$admin->nip} &bull; Versi QR v{$admin->token_version}</div>
+                <div style="font-size:12px;color:#64748b;margin-bottom:16px;">NUPTK: {$admin->nip} &bull; Versi QR v{$admin->token_version}</div>
                 <div style="display:inline-block;padding:10px;border:2px solid #e2e8f0;border-radius:14px;">{$svg}</div>
                 <p style="font-size:11px;color:#64748b;margin-top:14px;">Scan QR ini di halaman /login atau tempel payload terenkripsi.</p>
             </div>
@@ -113,7 +113,7 @@ class GenerateAdminQrCommand extends Command
         }
 
         $this->newLine();
-        $this->line("Admin   : {$admin->name} (NIP: {$admin->nip}, v{$admin->token_version})");
+        $this->line("Admin   : {$admin->name} (NUPTK: {$admin->nip}, v{$admin->token_version})");
         foreach ($savedFiles as $line) {
             $this->line($line);
         }

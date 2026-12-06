@@ -60,7 +60,7 @@
             @forelse($reports as $report)
                 @php
                     $waText = "Halo Admin/Piket {$schoolName},\n"
-                        . "Saya *{$user->name}* (NIP: " . ($user->nip ?? '-') . ") mengajukan laporan tidak masuk:\n"
+                        . "Saya *{$user->name}* (NUPTK: " . ($user->nip ?? '-') . ") mengajukan laporan tidak masuk:\n"
                         . "- Tanggal: " . $report->date?->format('d/m/Y') . "\n"
                         . "- Jenis: " . $report->type->label() . "\n"
                         . "- Alasan: {$report->reason}";

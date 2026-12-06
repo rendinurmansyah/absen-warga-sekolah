@@ -22,7 +22,7 @@ class ExcelExportService
             ->get();
 
         $attendanceSheet = [
-            ['<b>Tanggal</b>', '<b>NIP</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
         ];
 
         foreach ($attendances as $row) {
@@ -74,7 +74,7 @@ class ExcelExportService
             ->get();
 
         $leaveSheet = [
-            ['<b>Tanggal</b>', '<b>NIP</b>', '<b>Nama</b>', '<b>Jenis</b>', '<b>Alasan</b>', '<b>WA Terkirim</b>'],
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Jenis</b>', '<b>Alasan</b>', '<b>WA Terkirim</b>'],
         ];
 
         foreach ($leaves as $leave) {

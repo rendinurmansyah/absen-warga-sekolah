@@ -47,6 +47,7 @@ class AssignmentCsvExcelTest extends TestCase
         $this->actingAs($guru)
             ->get(route('home'))
             ->assertOk()
+            ->assertSee('NUPTK:')
             ->assertSee('Fisika')
             ->assertSee('Kelas X-1');
 
@@ -157,7 +158,7 @@ class AssignmentCsvExcelTest extends TestCase
 
         $this->assertDatabaseHas('rooms', ['code' => 'X-101', 'building_id' => $building->id]);
 
-        $usersCsv = "nip,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
+        $usersCsv = "nuptk,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
             ."19990001,Pak Budi CSV,staff,081234567,L,Staff BK,Arsip,,X-101,Pagi,Jakarta\n";
         $userFile = UploadedFile::fake()->createWithContent('users.csv', $usersCsv);
 

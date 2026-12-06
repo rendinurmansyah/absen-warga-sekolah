@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.5.1] - 2026-12-06
+### Diubah
+- Mengganti seluruh tampilan & label **NIP** menjadi **NUPTK** di [home.blade.php](resources/views/home.blade.php), [users.blade.php](resources/views/admin/users.blade.php), [qr-center.blade.php](resources/views/admin/qr-center.blade.php), [imports.blade.php](resources/views/admin/imports.blade.php), [assignments/index.blade.php](resources/views/assignments/index.blade.php), [leave/index.blade.php](resources/views/leave/index.blade.php), [ExcelExportService.php](app/Services/ExcelExportService.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), dan [GenerateAdminQrCommand.php](app/Console/Commands/GenerateAdminQrCommand.php).
+- [CsvImportService.php](app/Services/CsvImportService.php) memprioritaskan kolom `nuptk` sambil tetap kompatibel dengan `nip`.
+
+---
+
 ## [v1.5.0] - 2026-12-06
 ### Ditambahkan
 - **Edit Data & Upload Foto di Admin ([users.blade.php](resources/views/admin/users.blade.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php)):** Tombol **Edit & Foto** beserta modal lengkap (preview foto langsung, opsi hapus foto, edit NIP, nama, email, role, jenis kelamin, telepon/WA, alamat, jabatan, tugas tambahan, mapel, ruang kerja staff, shift, dan status aktif).
