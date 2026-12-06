@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.5.0] - 2026-12-06
+### Ditambahkan
+- **Edit Data & Upload Foto di Admin ([users.blade.php](resources/views/admin/users.blade.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php)):** Tombol **Edit & Foto** beserta modal lengkap (preview foto langsung, opsi hapus foto, edit NIP, nama, email, role, jenis kelamin, telepon/WA, alamat, jabatan, tugas tambahan, mapel, ruang kerja staff, shift, dan status aktif).
+- **Edit Profil & Foto Mandiri di Halaman Guru/Staff ([home.blade.php](resources/views/home.blade.php), [HomeController.php](app/Http/Controllers/HomeController.php)):** Kartu profil diperbarui dengan banner header, foto berbingkai besar, dan modal **Edit Profil & Foto**.
+- **Fallback Penyajian Media ([web.php](routes/web.php), [User.php](app/Models/User.php)):** Menambahkan route `/media/{path}` agar foto profil tetap tampil meski server belum membuat symlink `storage:link`.
+
+---
+
 ## [v1.4.3] - 2026-12-06
 ### Diperbarui
 - Menambahkan gerakan & aktivitas spesifik pada **NPC Siswa di dalam ruangan** ([iso-office-map.js](resources/js/iso-office-map.js)):

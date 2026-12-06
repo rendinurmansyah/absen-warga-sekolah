@@ -12,6 +12,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomScanController;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
     return auth()->check()
@@ -34,6 +35,19 @@ Route::middleware(['auth', 'role'])->group(function (): void {
     Route::post('/logout', [QrLoginController::class, 'logout'])->name('logout');
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::put('/home/profile', [HomeController::class, 'updateProfile'])->name('profile.update');
+
+    Route::get('/media/{path}', function (string $path) {
+        $normalized = ltrim(str_replace('..', '', $path), '/');
+        if (! preg_match('/^(user-photos|building-maps|leave-attachments)\/[^\/]+$/', $normalized)) {
+            abort(404);
+        }
+        if (! Storage::disk('public')->exists($normalized)) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->response($normalized);
+    })->where('path', '.*')->name('media.public');
 
     Route::get('/absen', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/absen/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');

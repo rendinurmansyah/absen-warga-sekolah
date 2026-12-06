@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\LeaveType;
+use App\Enums\UserRole;
 use App\Models\Building;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AssignmentCsvExcelTest extends TestCase
@@ -71,6 +73,63 @@ class AssignmentCsvExcelTest extends TestCase
         $this->actingAs($admin)->get(route('admin.settings'))->assertOk();
         $this->actingAs($admin)->get(route('map.index'))->assertOk()->assertSee('Gedung Utama');
         $this->actingAs($admin)->get(route('reports.index'))->assertOk();
+    }
+
+    public function test_admin_and_guru_can_edit_profile_data_and_upload_photo(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->admin()->create();
+        $guru = User::factory()->create(['name' => 'Guru Lama']);
+
+        $adminPhoto = UploadedFile::fake()->image('guru-baru.jpg', 200, 200);
+
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $guru), [
+                'nip' => $guru->nip,
+                'name' => 'Guru Baru, M.Pd',
+                'email' => 'gurubaru@sekolah.sch.id',
+                'role' => UserRole::Guru->value,
+                'gender' => 'P',
+                'phone' => '081299998888',
+                'address' => 'Jl. Pendidikan No. 9',
+                'position' => 'Guru Fisika',
+                'additional_duty' => 'Wali Kelas XII',
+                'subjects_text' => 'Fisika, IPA',
+                'is_active' => '1',
+                'photo' => $adminPhoto,
+            ])
+            ->assertRedirect();
+
+        $guru->refresh();
+        $this->assertSame('Guru Baru, M.Pd', $guru->name);
+        $this->assertSame(['Fisika', 'IPA'], $guru->subjects);
+        $this->assertNotNull($guru->photo_path);
+        Storage::disk('public')->assertExists($guru->photo_path);
+
+        // Guru mengedit profil & mengganti foto sendiri dari halaman /home
+        $oldPhoto = $guru->photo_path;
+        $selfPhoto = UploadedFile::fake()->image('self-photo.png', 200, 200);
+
+        $this->actingAs($guru)
+            ->put(route('profile.update'), [
+                'name' => 'Guru Mandiri, M.Pd',
+                'email' => 'gurumandiri@sekolah.sch.id',
+                'phone' => '081277776666',
+                'gender' => 'P',
+                'address' => 'Bogor Kota',
+                'photo' => $selfPhoto,
+            ])
+            ->assertRedirect();
+
+        $guru->refresh();
+        $this->assertSame('Guru Mandiri, M.Pd', $guru->name);
+        Storage::disk('public')->assertMissing($oldPhoto);
+        Storage::disk('public')->assertExists($guru->photo_path);
+
+        $this->actingAs($guru)
+            ->get(route('media.public', ['path' => $guru->photo_path]))
+            ->assertOk();
     }
 
     public function test_guru_cannot_access_admin_or_petugas_routes(): void

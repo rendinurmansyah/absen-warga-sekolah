@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -133,8 +134,10 @@ class User extends Authenticatable
 
     public function getAvatarUrlAttribute(): string
     {
-        if ($this->photo_path && file_exists(public_path('storage/'.$this->photo_path))) {
-            return asset('storage/'.$this->photo_path);
+        if ($this->photo_path && Storage::disk('public')->exists($this->photo_path)) {
+            return file_exists(public_path('storage/'.$this->photo_path))
+                ? asset('storage/'.$this->photo_path)
+                : route('media.public', ['path' => $this->photo_path], false);
         }
 
         $initials = collect(explode(' ', trim($this->name)))

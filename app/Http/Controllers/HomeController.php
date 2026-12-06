@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Schedule;
 use App\Models\Setting;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -38,5 +41,38 @@ class HomeController extends Controller
             'schedulesByDay' => $schedulesByDay,
             'schoolName' => Setting::getValue('school_name', 'Absensi Warga Sekolah'),
         ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', Rule::in(['L', 'P'])],
+            'address' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        $photoPath = $user->photo_path;
+        if ($request->hasFile('photo')) {
+            if ($photoPath && Storage::disk('public')->exists($photoPath)) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            $photoPath = $request->file('photo')->store('user-photos', 'public');
+        }
+
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'photo_path' => $photoPath,
+        ]);
+
+        return back()->with('success', 'Profil dan foto Anda berhasil diperbarui.');
     }
 }

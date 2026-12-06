@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.4.3',
+    'current' => 'v1.5.0',
     'history' => [
+        [
+            'version' => 'v1.5.0',
+            'date' => '2026-12-06',
+            'title' => 'Edit Data & Foto Profil Guru/Staff',
+            'items' => [
+                'Menambahkan modal Edit & Upload Foto pada Master Data Admin (/admin/users) serta Edit Profil & Foto mandiri di halaman Guru/Staff (/home) dengan tampilan kartu profil modern.',
+            ],
+        ],
         [
             'version' => 'v1.4.3',
             'date' => '2026-12-06',

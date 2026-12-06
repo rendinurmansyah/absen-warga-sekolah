@@ -3,38 +3,57 @@
 @section('title', 'Profil & Jadwal - ' . $user->name)
 
 @section('content')
-<div class="space-y-4">
-    {{-- Kartu Profil Utama (Foto, Biodata, Jabatan, Tugas Tambahan) --}}
-    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
-        <div class="flex items-start gap-4">
-            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-blue-50 shrink-0">
-            <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">{{ $user->role->label() }}</span>
-                    @if($user->nip)
-                        <span class="text-xs font-mono text-slate-500">NIP: {{ $user->nip }}</span>
-                    @endif
-                </div>
-                <h1 class="text-lg font-extrabold text-slate-900 mt-1 leading-snug">{{ $user->name }}</h1>
-                <p class="text-sm font-semibold text-indigo-700">{{ $user->position ?? 'Warga Sekolah' }}</p>
-                @if($user->additional_duty)
-                    <p class="text-xs text-slate-600 mt-0.5">Tugas Tambahan: <span class="font-semibold text-slate-800">{{ $user->additional_duty }}</span></p>
-                @endif
-            </div>
+<div class="space-y-4" x-data="profileEditor({ avatarUrl: @js($user->avatar_url) })">
+    {{-- Kartu Profil Utama (Banner, Foto Berbingkai, Biodata, Jabatan, Tugas Tambahan) --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 overflow-hidden">
+        <div class="h-24 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 relative px-5 pt-4 flex items-start justify-between">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+                {{ $user->role->label() }} &bull; {{ $schoolName }}
+            </span>
+            <button type="button"
+                    @click="openModal = true"
+                    class="px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-sm transition">
+                Edit Profil &amp; Foto
+            </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100 text-xs">
-            <div>
-                <p class="text-slate-400">Jenis Kelamin</p>
-                <p class="font-semibold text-slate-800">{{ $user->gender === 'L' ? 'Laki-laki' : ($user->gender === 'P' ? 'Perempuan' : '-') }}</p>
+        <div class="px-5 pb-5">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 relative z-10">
+                <div class="relative w-24 h-24 shrink-0">
+                    <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-24 h-24 rounded-3xl object-cover ring-4 ring-white shadow-lg bg-white">
+                    <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 ring-2 ring-white" title="Akun Aktif"></span>
+                </div>
+                <div class="min-w-0 flex-1 pt-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if($user->nip)
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-600">NIP: {{ $user->nip }}</span>
+                        @endif
+                        @if($user->additional_duty)
+                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-xs font-bold text-indigo-700">{{ $user->additional_duty }}</span>
+                        @endif
+                    </div>
+                    <h1 class="text-xl font-extrabold text-slate-900 mt-1 leading-snug">{{ $user->name }}</h1>
+                    <p class="text-sm font-semibold text-blue-700">{{ $user->position ?? 'Warga Sekolah' }}</p>
+                </div>
             </div>
-            <div>
-                <p class="text-slate-400">No. Telepon / WA</p>
-                <p class="font-semibold text-slate-800">{{ $user->phone ?? '-' }}</p>
-            </div>
-            <div class="col-span-2">
-                <p class="text-slate-400">Alamat</p>
-                <p class="font-semibold text-slate-800 truncate">{{ $user->address ?? '-' }}</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 text-xs">
+                <div class="rounded-2xl bg-slate-50 p-3">
+                    <p class="text-slate-400">Jenis Kelamin</p>
+                    <p class="font-bold text-slate-800 mt-0.5">{{ $user->gender === 'L' ? 'Laki-laki' : ($user->gender === 'P' ? 'Perempuan' : '-') }}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 p-3">
+                    <p class="text-slate-400">No. Telepon / WA</p>
+                    <p class="font-bold text-slate-800 mt-0.5">{{ $user->phone ?? '-' }}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 p-3">
+                    <p class="text-slate-400">Email</p>
+                    <p class="font-bold text-slate-800 mt-0.5 truncate">{{ $user->email ?? '-' }}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 p-3">
+                    <p class="text-slate-400">Alamat</p>
+                    <p class="font-bold text-slate-800 mt-0.5 truncate">{{ $user->address ?? '-' }}</p>
+                </div>
             </div>
         </div>
     </section>
@@ -184,5 +203,92 @@
             </div>
         </section>
     @endif
+
+    {{-- Modal Edit Profil & Foto Mandiri --}}
+    <div x-show="openModal"
+         x-cloak
+         @keydown.escape.window="openModal = false"
+         @click.self="openModal = false"
+         class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-blue-300 font-bold">Profil Saya</p>
+                    <h2 class="text-base font-extrabold">Perbarui Biodata &amp; Foto</h2>
+                </div>
+                <button type="button" @click="openModal = false" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">Tutup</button>
+            </div>
+
+            <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="p-5 space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div class="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <img :src="previewPhotoUrl" alt="Preview" class="w-16 h-16 rounded-2xl object-cover ring-2 ring-white shadow">
+                    <div class="flex-1 text-xs space-y-1">
+                        <label class="block font-bold text-slate-700">Foto Profil</label>
+                        <input type="file" name="photo" accept="image/*" @change="onFileChange($event)"
+                               class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-bold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                        <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Email</label>
+                        <input type="email" name="email" value="{{ old('email', $user->email) }}" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">No. Telepon / WhatsApp</label>
+                        <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jenis Kelamin</label>
+                        <select name="gender" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                            <option value="">-- Pilih --</option>
+                            <option value="L" @selected(old('gender', $user->gender) === 'L')>Laki-laki</option>
+                            <option value="P" @selected(old('gender', $user->gender) === 'P')>Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jabatan (Info)</label>
+                        <input type="text" value="{{ $user->position ?? '-' }}" disabled class="w-full rounded-xl border border-slate-100 bg-slate-100 text-slate-500 px-3 py-2">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Alamat</label>
+                        <textarea name="address" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2">{{ old('address', $user->address) }}</textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="openModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">Simpan Profil</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('profileEditor', ({ avatarUrl }) => ({
+        openModal: false,
+        previewPhotoUrl: avatarUrl,
+        onFileChange(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.previewPhotoUrl = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        },
+    }));
+});
+</script>
+@endpush
 @endsection

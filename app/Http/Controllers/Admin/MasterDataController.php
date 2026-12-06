@@ -15,6 +15,7 @@ use App\Services\CsvImportService;
 use App\Services\QrTokenService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -144,7 +145,14 @@ class MasterDataController extends Controller
         ]);
 
         $photoPath = $user->photo_path;
+        if ($request->boolean('remove_photo') && $photoPath) {
+            Storage::disk('public')->delete($photoPath);
+            $photoPath = null;
+        }
         if ($request->hasFile('photo')) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
             $photoPath = $request->file('photo')->store('user-photos', 'public');
         }
 
