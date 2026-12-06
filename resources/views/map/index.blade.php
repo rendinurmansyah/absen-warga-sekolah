@@ -100,12 +100,17 @@
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> GPS Valid</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Sinyal Lemah</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Di Luar Radius</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-100 border border-slate-400"></span> NPC Siswa</span>
                 <span class="hidden sm:inline text-slate-600">|</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Lt. 1</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></span> Lt. 2</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Lt. 3</span>
             </div>
             <div class="flex items-center gap-1.5">
+                <button type="button" @click="toggleNpcs()" class="px-2.5 py-1 rounded-lg font-bold transition"
+                        :class="showNpcs ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'">
+                    <span x-text="showNpcs ? 'NPC Siswa: ON' : 'NPC Siswa: OFF'"></span>
+                </button>
                 <button type="button" @click="renderer?.zoomBy(1.15)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
                 <button type="button" @click="renderer?.zoomBy(0.87)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">&minus;</button>
                 <button type="button" @click="renderer?.resetView()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200">Reset</button>
@@ -220,6 +225,7 @@ document.addEventListener('alpine:init', () => {
         selectedFloor: 1,
         selectedRoom: null,
         selectedAvatar: null,
+        showNpcs: true,
         showReferenceModal: false,
         nowTick: Date.now(),
         renderer: null,
@@ -302,6 +308,11 @@ document.addEventListener('alpine:init', () => {
                 selectedRoomId: null,
                 selectedAvatarId: null,
             });
+        },
+
+        toggleNpcs() {
+            this.showNpcs = !this.showNpcs;
+            this.renderer?.setState({ showNpcs: this.showNpcs });
         },
 
         focusAvatar(av) {

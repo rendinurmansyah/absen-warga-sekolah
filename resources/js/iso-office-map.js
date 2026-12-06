@@ -11,6 +11,7 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         selectedRoomId: null,
         selectedAvatarId: null,
         hoveredTarget: null,
+        showNpcs: options.showNpcs ?? true,
         zoom: 1,
         panX: 0,
         panY: 0,
@@ -269,6 +270,196 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         return text.length > max ? `${text.slice(0, max - 1)}…` : text;
     }
 
+    // ==================== NPC SISWA (LINGKUNGAN SEKOLAH HIDUP) ====================
+    const CAMPUS_NPCS = [
+        // Koridor Tengah Vertikal (berjalan antar gedung)
+        { type: 'walk', x1: 235, y1: 55, x2: 235, y2: 210, speed: 0.22, phase: 0.2, hair: '#1e293b', bottom: '#475569', pack: '#2563eb' },
+        { type: 'walk', x1: 295, y1: 210, x2: 295, y2: 65, speed: 0.19, phase: 1.5, hair: '#451a03', bottom: '#1e3a8a', pack: '#dc2626' },
+        { type: 'walk', x1: 255, y1: 225, x2: 255, y2: 395, speed: 0.24, phase: 2.3, hair: '#0f172a', bottom: '#475569', pack: '#059669' },
+        { type: 'walk', x1: 285, y1: 410, x2: 285, y2: 560, speed: 0.2, phase: 0.9, hair: '#78350f', bottom: '#1e3a8a', pack: '#f59e0b' },
+        // Koridor Tengah Horizontal (Gedung 2 <-> Gedung 1 <-> Gedung 6)
+        { type: 'walk', x1: 55, y1: 208, x2: 230, y2: 208, speed: 0.21, phase: 1.1, hair: '#1e293b', bottom: '#475569', pack: '#3b82f6' },
+        { type: 'walk', x1: 240, y1: 212, x2: 430, y2: 212, speed: 0.18, phase: 2.8, hair: '#0f172a', bottom: '#1e3a8a', pack: '#8b5cf6' },
+        { type: 'walk', x1: 430, y1: 206, x2: 590, y2: 206, speed: 0.23, phase: 0.5, hair: '#451a03', bottom: '#475569', pack: '#10b981' },
+        // Koridor Selatan (Gedung 3 <-> Gedung 4 <-> Gedung 8)
+        { type: 'walk', x1: 60, y1: 406, x2: 290, y2: 406, speed: 0.2, phase: 3.1, hair: '#1e293b', bottom: '#1e3a8a', pack: '#ec4899' },
+        { type: 'walk', x1: 310, y1: 408, x2: 530, y2: 408, speed: 0.17, phase: 1.8, hair: '#78350f', bottom: '#475569', pack: '#0ea5e9' },
+        { type: 'walk', x1: 440, y1: 260, x2: 440, y2: 405, speed: 0.21, phase: 2.2, hair: '#0f172a', bottom: '#1e3a8a', pack: '#eab308' },
+        // Lapangan Basket (main basket)
+        { type: 'walk', x1: 140, y1: 142, x2: 192, y2: 168, speed: 0.55, phase: 0.4, hair: '#1e293b', bottom: '#1e3a8a', sport: true },
+        { type: 'walk', x1: 190, y1: 140, x2: 145, y2: 168, speed: 0.52, phase: 1.9, hair: '#451a03', bottom: '#475569', sport: true },
+        { type: 'walk', x1: 155, y1: 136, x2: 185, y2: 155, speed: 0.48, phase: 3.0, hair: '#0f172a', bottom: '#1e3a8a', sport: true },
+        { type: 'walk', x1: 165, y1: 170, x2: 165, y2: 142, speed: 0.5, phase: 2.5, hair: '#78350f', bottom: '#475569', sport: true },
+        // Lapangan Voli / Tengah
+        { type: 'walk', x1: 248, y1: 138, x2: 268, y2: 162, speed: 0.42, phase: 0.8, hair: '#1e293b', bottom: '#1e3a8a', sport: true },
+        { type: 'walk', x1: 294, y1: 160, x2: 274, y2: 138, speed: 0.45, phase: 2.1, hair: '#451a03', bottom: '#475569', sport: true },
+        // Lapangan Sepak Bola Hijau
+        { type: 'walk', x1: 118, y1: 332, x2: 178, y2: 378, speed: 0.58, phase: 0.3, hair: '#0f172a', bottom: '#1e3a8a', sport: true },
+        { type: 'walk', x1: 175, y1: 376, x2: 122, y2: 335, speed: 0.54, phase: 1.7, hair: '#1e293b', bottom: '#475569', sport: true },
+        { type: 'walk', x1: 195, y1: 330, x2: 258, y2: 378, speed: 0.6, phase: 2.9, hair: '#451a03', bottom: '#1e3a8a', sport: true },
+        { type: 'walk', x1: 256, y1: 372, x2: 202, y2: 334, speed: 0.5, phase: 0.9, hair: '#78350f', bottom: '#475569', sport: true },
+        { type: 'walk', x1: 112, y1: 355, x2: 126, y2: 355, speed: 0.35, phase: 1.2, hair: '#0f172a', bottom: '#0f172a', sport: true },
+        { type: 'walk', x1: 266, y1: 355, x2: 276, y2: 355, speed: 0.35, phase: 2.4, hair: '#1e293b', bottom: '#0f172a', sport: true },
+        // Area Kantin 1, 2, 3, 4 (nongkrong / istirahat)
+        { type: 'idle', x: 56, y: 262, phase: 0.4, hair: '#1e293b', bottom: '#475569', pack: '#f97316' },
+        { type: 'idle', x: 72, y: 264, phase: 1.3, hair: '#451a03', bottom: '#1e3a8a', pack: '#2563eb' },
+        { type: 'idle', x: 112, y: 318, phase: 2.0, hair: '#0f172a', bottom: '#475569', pack: '#10b981' },
+        { type: 'idle', x: 472, y: 236, phase: 0.7, hair: '#78350f', bottom: '#1e3a8a', pack: '#ec4899' },
+        { type: 'idle', x: 492, y: 238, phase: 2.6, hair: '#1e293b', bottom: '#475569', pack: '#6366f1' },
+        { type: 'idle', x: 438, y: 392, phase: 1.4, hair: '#0f172a', bottom: '#1e3a8a', pack: '#eab308' },
+    ];
+
+    function drawStudentNpc(worldX, worldY, worldZ, npc, timeSec, walking = true, scale = 0.66) {
+        const phase = npc.phase || 0;
+        const stride = walking ? Math.sin(timeSec * 6.5 + phase) : 0;
+        const bob = walking ? Math.abs(Math.cos(timeSec * 6.5 + phase)) * 1.6 : Math.sin(timeSec * 2.5 + phase) * 0.9;
+        const pos = iso(worldX, worldY, worldZ);
+
+        // Shadow
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(pos.x, pos.y + 1, 5.5 * scale, 2.8 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(2,6,23,0.42)';
+        ctx.fill();
+        ctx.restore();
+
+        // Legs (celana/rok seragam)
+        ctx.fillStyle = npc.bottom || '#334155';
+        ctx.fillRect(pos.x - 3.2 * scale, pos.y - 6.5 * scale + stride * 1.4, 2.6 * scale, 6.5 * scale);
+        ctx.fillRect(pos.x + 0.6 * scale, pos.y - 6.5 * scale - stride * 1.4, 2.6 * scale, 6.5 * scale);
+
+        // Backpack
+        if (npc.pack) {
+            ctx.fillStyle = npc.pack;
+            ctx.fillRect(pos.x - 6.2 * scale, pos.y - 14.5 * scale + bob, 2.5 * scale, 7 * scale);
+        }
+
+        // Torso (seragam putih / olahraga)
+        ctx.beginPath();
+        ctx.roundRect(pos.x - 5 * scale, pos.y - 16 * scale + bob, 10 * scale, 10 * scale, 2.8 * scale);
+        ctx.fillStyle = npc.sport ? '#38bdf8' : '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = npc.sport ? '#0284c7' : '#cbd5e1';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        // Head
+        const headY = pos.y - 21 * scale + bob;
+        const headR = 5.4 * scale;
+        ctx.beginPath();
+        ctx.arc(pos.x, headY, headR, 0, Math.PI * 2);
+        ctx.fillStyle = '#fed7aa';
+        ctx.fill();
+
+        // Hair cap
+        ctx.beginPath();
+        ctx.arc(pos.x, headY - 1 * scale, headR + 0.3, Math.PI, Math.PI * 2);
+        ctx.fillStyle = npc.hair || '#1e293b';
+        ctx.fill();
+    }
+
+    function drawCampusNpcsAndBalls(timeSec) {
+        if (!state.showNpcs) return;
+
+        CAMPUS_NPCS.forEach((npc) => {
+            if (npc.type === 'walk') {
+                const t = (Math.sin(timeSec * npc.speed + npc.phase) + 1) * 0.5;
+                const wx = npc.x1 + (npc.x2 - npc.x1) * t;
+                const wy = npc.y1 + (npc.y2 - npc.y1) * t;
+                drawStudentNpc(wx, wy, 0.8, npc, timeSec, true, 0.62);
+            } else {
+                drawStudentNpc(npc.x, npc.y, 0.8, npc, timeSec, false, 0.62);
+            }
+        });
+
+        // Bola Basket memantul di Lapangan Basket
+        const bx = 167 + Math.sin(timeSec * 1.8) * 18;
+        const by = 156 + Math.cos(timeSec * 1.4) * 10;
+        const bz = Math.abs(Math.sin(timeSec * 4.2)) * 8 + 1;
+        const bPos = iso(bx, by, bz);
+        ctx.beginPath();
+        ctx.arc(bPos.x, bPos.y, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fill();
+
+        // Bola Sepak bergerak di Lapangan Bola Hijau
+        const sx = 190 + Math.sin(timeSec * 1.5) * 48;
+        const sy = 355 + Math.cos(timeSec * 2.1) * 18;
+        const sPos = iso(sx, sy, 1);
+        ctx.beginPath();
+        ctx.arc(sPos.x, sPos.y, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+    }
+
+    function drawRoomStudentNpcs(room, timeSec) {
+        if (!state.showNpcs) return;
+        const rx = room.iso_x;
+        const ry = room.iso_y;
+        const rw = room.iso_w;
+        const rh = room.iso_h;
+        const preset = room.props?.preset || 'classroom';
+
+        const palette = [
+            { hair: '#1e293b', bottom: '#1e3a8a' },
+            { hair: '#451a03', bottom: '#475569' },
+            { hair: '#0f172a', bottom: '#1e3a8a' },
+            { hair: '#78350f', bottom: '#475569' },
+        ];
+
+        if (preset === 'classroom') {
+            const cols = rw > 120 ? 3 : 2;
+            const rows = 2;
+            let n = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const dx = rx + 42 + c * 24;
+                    const dy = ry + 16 + r * 26;
+                    if (dx + 16 < rx + rw - 6 && dy + 16 < ry + rh - 6 && (r + c + room.id) % 4 !== 0) {
+                        const style = palette[n % palette.length];
+                        drawStudentNpc(dx + 7, dy + 14, 3, { ...style, phase: n * 1.1 + room.id }, timeSec, false, 0.72);
+                        n++;
+                    }
+                }
+            }
+        } else if (preset === 'computer_lab') {
+            let n = 0;
+            for (let row = 0; row < 2; row++) {
+                for (let col = 0; col < 2; col++) {
+                    const px = rx + 18 + col * 36;
+                    const py = ry + 18 + row * 28;
+                    if (px + 24 < rx + rw && py + 22 < ry + rh) {
+                        const style = palette[n % palette.length];
+                        drawStudentNpc(px + 11, py + 17, 3, { ...style, phase: n * 1.3 + room.id }, timeSec, false, 0.72);
+                        n++;
+                    }
+                }
+            }
+        } else if (preset === 'library') {
+            drawStudentNpc(rx + 30, ry + rh - 18, 2, { ...palette[0], phase: 0.5 }, timeSec, false, 0.72);
+            drawStudentNpc(rx + 50, ry + rh - 18, 2, { ...palette[1], phase: 1.7 }, timeSec, false, 0.72);
+        } else if (preset === 'mushola') {
+            drawStudentNpc(rx + 34, ry + 26, 1, { ...palette[0], phase: 0.4 }, timeSec, false, 0.7);
+            drawStudentNpc(rx + 34, ry + 46, 1, { ...palette[2], phase: 1.2 }, timeSec, false, 0.7);
+        } else if (preset === 'aula') {
+            for (let c = 0; c < 4; c++) {
+                drawStudentNpc(rx + 21 + c * 22, ry + 54, 3, { ...palette[c % palette.length], phase: c * 0.9 }, timeSec, false, 0.7);
+            }
+        } else if (preset === 'gym') {
+            drawStudentNpc(rx + 28, ry + 26, 1, { ...palette[0], sport: true, phase: 0.6 }, timeSec, true, 0.72);
+            drawStudentNpc(rx + 42, ry + rh - 16, 1, { ...palette[1], sport: true, phase: 1.9 }, timeSec, true, 0.72);
+        } else if (preset === 'sewing_lab') {
+            for (let col = 0; col < 2; col++) {
+                drawStudentNpc(rx + 26 + col * 36, ry + 36, 3, { ...palette[col], phase: col * 1.4 }, timeSec, false, 0.72);
+            }
+        } else if (preset === 'office' && (room.name.toLowerCase().includes('tu') || room.name.toLowerCase().includes('jalur'))) {
+            drawStudentNpc(rx + rw * 0.45, ry + rh * 0.72, 1, { ...palette[0], pack: '#3b82f6', phase: 0.8 }, timeSec, false, 0.72);
+        }
+    }
+
     function drawCharacter(worldX, worldY, worldZ, avatar, idx, timeSec, compact = false, bubbleQueue = null) {
         const bob = Math.sin(timeSec * 3.4 + idx * 1.4) * (compact ? 1.5 : 2.5);
         const pos = iso(worldX, worldY, worldZ);
@@ -418,6 +609,9 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         [[25, 25], [25, 175], [25, 360], [25, 510], [235, 35], [420, 25], [640, 200], [640, 510], [325, 565]].forEach(([tx, ty]) => {
             drawTree(tx, ty, 0.9);
         });
+
+        // NPC Siswa mengisi lingkungan sekolah (koridor, lapangan, & kantin)
+        drawCampusNpcsAndBalls(timeSec);
 
         // Render Semua 8 Gedung secara depth-sorted (Pass 1: 3D Geometry + Mini Avatars)
         const sorted = [...state.buildings].sort((a, b) => (a.iso_x + a.iso_y) - (b.iso_x + b.iso_y));
@@ -648,6 +842,7 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             drawPrism(room.iso_x, room.iso_y, wallH, room.iso_w, 4, 3, room.color, shade(room.color, -25), shade(room.color, -15), null);
 
             drawRoomProps(room, timeSec);
+            drawRoomStudentNpcs(room, timeSec);
 
             state.hitRegions.push({ type: 'room', id: room.id, poly: floorQuad });
 

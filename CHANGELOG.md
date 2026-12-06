@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.4.2] - 2026-12-06
+### Ditambahkan
+- Menambahkan **NPC Siswa** animatif di [iso-office-map.js](resources/js/iso-office-map.js) dan kontrol toggle **NPC Siswa: ON/OFF** di [map/index.blade.php](resources/views/map/index.blade.php):
+  - **Overview Sekolah:** NPC siswa berjalan di koridor antar gedung, bermain di Lapangan Basket & Lapangan Sepak Bola (lengkap dengan animasi bola), Lapangan Voli, serta berkumpul di area Kantin 1–4.
+  - **Detail Gedung:** NPC siswa duduk/beraktivitas di bangku kelas, komputer lab, meja perpustakaan, mushola, aula, ruang gym, dan ruang mesin jahit tanpa mengganggu kejelasan avatar GPS Guru/Staff.
+
+---
+
 ## [v1.4.1] - 2026-12-05
 ### Diubah
 - Memperketat aturan scan masuk ruangan di [RoomActivityService.php](app/Services/RoomActivityService.php) dan tampilan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php):

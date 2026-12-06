@@ -169,6 +169,7 @@ class RoomAndGpsFlowTest extends TestCase
             ->get(route('map.index'))
             ->assertOk()
             ->assertSee('Overview Sekolah')
+            ->assertSee('NPC Siswa')
             ->assertDontSee('Overview Kampus')
             ->assertSee('Gedung 1 (Pimpinan', false)
             ->assertSee('Gedung 8 (BR', false)

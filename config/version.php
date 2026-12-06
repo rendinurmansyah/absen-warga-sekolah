@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.4.1',
+    'current' => 'v1.4.2',
     'history' => [
+        [
+            'version' => 'v1.4.2',
+            'date' => '2026-12-06',
+            'title' => 'NPC Siswa pada Simulasi Map Sekolah',
+            'items' => [
+                'Menambahkan NPC siswa animatif di area koridor, lapangan basket, lapangan bola, kantin, dan di dalam kelas/lab/perpus/mushola/aula beserta tombol toggle NPC Siswa.',
+            ],
+        ],
         [
             'version' => 'v1.4.1',
             'date' => '2026-12-05',
