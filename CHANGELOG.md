@@ -4,6 +4,15 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.4.3] - 2026-12-06
+### Diperbarui
+- Menambahkan gerakan & aktivitas spesifik pada **NPC Siswa di dalam ruangan** ([iso-office-map.js](resources/js/iso-office-map.js)):
+  - **Kelas:** menulis di meja, sesekali mengangkat tangan, dan 1 siswa berjalan menuju papan tulis.
+  - **Lab Komputer & Mesin Jahit:** animasi tangan mengetik/menjahit cepat + siswa berjalan mengecek area lab.
+  - **Perpustakaan, Mushola, Aula, Gym, & TU:** siswa membaca buku & berjalan di rak, gerakan ibadah di mushola, presentasi di podium aula, latihan di gym, serta berjalan mengurus administrasi di TU.
+
+---
+
 ## [v1.4.2] - 2026-12-06
 ### Ditambahkan
 - Menambahkan **NPC Siswa** animatif di [iso-office-map.js](resources/js/iso-office-map.js) dan kontrol toggle **NPC Siswa: ON/OFF** di [map/index.blade.php](resources/views/map/index.blade.php):

@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.4.2',
+    'current' => 'v1.4.3',
     'history' => [
+        [
+            'version' => 'v1.4.3',
+            'date' => '2026-12-06',
+            'title' => 'Aktivitas Animatif NPC Siswa di Dalam Ruangan',
+            'items' => [
+                'Menambahkan animasi lengan & aktivitas khusus tiap ruangan untuk NPC siswa (menulis & angkat tangan di kelas, mengetik di lab, berjalan di rak buku perpus, presentasi di aula, olahraga di gym, dan lalu-lalang di ruangan).',
+            ],
+        ],
         [
             'version' => 'v1.4.2',
             'date' => '2026-12-06',

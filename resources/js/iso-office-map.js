@@ -311,8 +311,15 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
 
     function drawStudentNpc(worldX, worldY, worldZ, npc, timeSec, walking = true, scale = 0.66) {
         const phase = npc.phase || 0;
+        const activity = npc.activity || (walking ? 'walk' : 'idle');
         const stride = walking ? Math.sin(timeSec * 6.5 + phase) : 0;
-        const bob = walking ? Math.abs(Math.cos(timeSec * 6.5 + phase)) * 1.6 : Math.sin(timeSec * 2.5 + phase) * 0.9;
+        const bob = walking
+            ? Math.abs(Math.cos(timeSec * 6.5 + phase)) * 1.8
+            : activity === 'exercise'
+                ? Math.abs(Math.sin(timeSec * 5.2 + phase)) * 2.8
+                : activity === 'pray'
+                    ? Math.sin(timeSec * 1.8 + phase) * 2.2
+                    : Math.sin(timeSec * 2.8 + phase) * 1.1;
         const pos = iso(worldX, worldY, worldZ);
 
         // Shadow
@@ -325,8 +332,8 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
 
         // Legs (celana/rok seragam)
         ctx.fillStyle = npc.bottom || '#334155';
-        ctx.fillRect(pos.x - 3.2 * scale, pos.y - 6.5 * scale + stride * 1.4, 2.6 * scale, 6.5 * scale);
-        ctx.fillRect(pos.x + 0.6 * scale, pos.y - 6.5 * scale - stride * 1.4, 2.6 * scale, 6.5 * scale);
+        ctx.fillRect(pos.x - 3.2 * scale, pos.y - 6.5 * scale + stride * 1.5, 2.6 * scale, 6.5 * scale);
+        ctx.fillRect(pos.x + 0.6 * scale, pos.y - 6.5 * scale - stride * 1.5, 2.6 * scale, 6.5 * scale);
 
         // Backpack
         if (npc.pack) {
@@ -343,6 +350,38 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         ctx.lineWidth = 0.9;
         ctx.stroke();
 
+        // Animated Arms sesuai aktivitas di ruangan
+        const armColor = npc.sport ? '#0284c7' : '#e2e8f0';
+        ctx.fillStyle = armColor;
+        if (activity === 'type') {
+            const lArm = Math.sin(timeSec * 16 + phase) * 2.2 * scale;
+            const rArm = Math.cos(timeSec * 16 + phase) * 2.2 * scale;
+            ctx.fillRect(pos.x - 7.2 * scale, pos.y - 14 * scale + bob + lArm, 2.4 * scale, 5.5 * scale);
+            ctx.fillRect(pos.x + 4.8 * scale, pos.y - 14 * scale + bob + rArm, 2.4 * scale, 5.5 * scale);
+        } else if (activity === 'write') {
+            const rWave = Math.sin(timeSec * 9 + phase) * 2 * scale;
+            const raiseHand = Math.sin(timeSec * 1.1 + phase) > 0.82;
+            ctx.fillRect(pos.x - 7.2 * scale, pos.y - 14 * scale + bob, 2.3 * scale, 5.5 * scale);
+            if (raiseHand) {
+                ctx.fillRect(pos.x + 4.8 * scale, pos.y - 21 * scale + bob, 2.3 * scale, 7.5 * scale);
+            } else {
+                ctx.fillRect(pos.x + 4.8 * scale, pos.y - 14 * scale + bob + rWave, 2.3 * scale, 5.5 * scale);
+            }
+        } else if (activity === 'speak' || activity === 'exercise') {
+            const wave = Math.sin(timeSec * 6 + phase) * 3.5 * scale;
+            ctx.fillRect(pos.x - 7.2 * scale, pos.y - 16 * scale + bob - Math.abs(wave), 2.3 * scale, 6 * scale);
+            ctx.fillRect(pos.x + 4.8 * scale, pos.y - 16 * scale + bob - Math.abs(wave * 0.8), 2.3 * scale, 6 * scale);
+        } else if (activity === 'read') {
+            ctx.fillRect(pos.x - 6.8 * scale, pos.y - 13 * scale + bob, 2.2 * scale, 5 * scale);
+            ctx.fillRect(pos.x + 4.6 * scale, pos.y - 13 * scale + bob, 2.2 * scale, 5 * scale);
+            // Open book prop in front
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(pos.x - 4 * scale, pos.y - 12 * scale + bob, 8 * scale, 3.5 * scale);
+        } else {
+            ctx.fillRect(pos.x - 7 * scale, pos.y - 14.5 * scale + bob + stride * 1.2, 2.2 * scale, 5.5 * scale);
+            ctx.fillRect(pos.x + 4.8 * scale, pos.y - 14.5 * scale + bob - stride * 1.2, 2.2 * scale, 5.5 * scale);
+        }
+
         // Head
         const headY = pos.y - 21 * scale + bob;
         const headR = 5.4 * scale;
@@ -356,6 +395,20 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         ctx.arc(pos.x, headY - 1 * scale, headR + 0.3, Math.PI, Math.PI * 2);
         ctx.fillStyle = npc.hair || '#1e293b';
         ctx.fill();
+
+        // Micro activity icon (tanya/ngobrol/ide)
+        if (activity === 'write' && Math.sin(timeSec * 1.1 + phase) > 0.82) {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(pos.x + 6 * scale, headY - 6 * scale, 2.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (activity === 'speak' && Math.sin(timeSec * 3 + phase) > 0) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(pos.x + 7 * scale, headY - 3 * scale, 3.5 * scale, -0.7, 0.7);
+            ctx.stroke();
+        }
     }
 
     function drawCampusNpcsAndBalls(timeSec) {
@@ -420,11 +473,16 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                     const dy = ry + 16 + r * 26;
                     if (dx + 16 < rx + rw - 6 && dy + 16 < ry + rh - 6 && (r + c + room.id) % 4 !== 0) {
                         const style = palette[n % palette.length];
-                        drawStudentNpc(dx + 7, dy + 14, 3, { ...style, phase: n * 1.1 + room.id }, timeSec, false, 0.72);
+                        drawStudentNpc(dx + 7, dy + 14, 3, { ...style, activity: 'write', phase: n * 1.1 + room.id }, timeSec, false, 0.72);
                         n++;
                     }
                 }
             }
+            // 1 siswa berjalan antara bangku & papan tulis
+            const wt = (Math.sin(timeSec * 0.75 + room.id) + 1) * 0.5;
+            const wx = rx + 12 + wt * Math.min(34, rw * 0.32);
+            const wy = ry + 34 + Math.sin(wt * Math.PI) * 14;
+            drawStudentNpc(wx, wy, 1, { ...palette[1], activity: 'walk', phase: room.id * 0.7 }, timeSec, true, 0.72);
         } else if (preset === 'computer_lab') {
             let n = 0;
             for (let row = 0; row < 2; row++) {
@@ -433,30 +491,43 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                     const py = ry + 18 + row * 28;
                     if (px + 24 < rx + rw && py + 22 < ry + rh) {
                         const style = palette[n % palette.length];
-                        drawStudentNpc(px + 11, py + 17, 3, { ...style, phase: n * 1.3 + room.id }, timeSec, false, 0.72);
+                        drawStudentNpc(px + 11, py + 17, 3, { ...style, activity: 'type', phase: n * 1.3 + room.id }, timeSec, false, 0.72);
                         n++;
                     }
                 }
             }
+            // 1 siswa berjalan mengecek rak server / antar meja lab
+            const lt = (Math.sin(timeSec * 0.65 + room.id) + 1) * 0.5;
+            drawStudentNpc(rx + 28 + lt * Math.max(15, rw - 52), ry + rh - 16, 1, { ...palette[2], activity: 'walk', phase: room.id }, timeSec, true, 0.72);
         } else if (preset === 'library') {
-            drawStudentNpc(rx + 30, ry + rh - 18, 2, { ...palette[0], phase: 0.5 }, timeSec, false, 0.72);
-            drawStudentNpc(rx + 50, ry + rh - 18, 2, { ...palette[1], phase: 1.7 }, timeSec, false, 0.72);
+            drawStudentNpc(rx + 30, ry + rh - 18, 2, { ...palette[0], activity: 'read', phase: 0.5 }, timeSec, false, 0.72);
+            drawStudentNpc(rx + 50, ry + rh - 18, 2, { ...palette[1], activity: 'read', phase: 1.7 }, timeSec, false, 0.72);
+            // Siswa mencari buku di antara rak buku
+            const bt = (Math.sin(timeSec * 0.7 + room.id) + 1) * 0.5;
+            drawStudentNpc(rx + 16 + bt * 50, ry + 26, 1, { ...palette[3], activity: 'walk', phase: 2.1 }, timeSec, true, 0.72);
         } else if (preset === 'mushola') {
-            drawStudentNpc(rx + 34, ry + 26, 1, { ...palette[0], phase: 0.4 }, timeSec, false, 0.7);
-            drawStudentNpc(rx + 34, ry + 46, 1, { ...palette[2], phase: 1.2 }, timeSec, false, 0.7);
+            drawStudentNpc(rx + 34, ry + 26, 1, { ...palette[0], activity: 'pray', phase: 0.4 }, timeSec, false, 0.7);
+            drawStudentNpc(rx + 34, ry + 46, 1, { ...palette[2], activity: 'pray', phase: 1.2 }, timeSec, false, 0.7);
         } else if (preset === 'aula') {
+            // 1 siswa presentasi / berbicara di podium panggung
+            drawStudentNpc(rx + rw * 0.48, ry + 28, 7, { ...palette[0], activity: 'speak', phase: 0.3 }, timeSec, false, 0.72);
             for (let c = 0; c < 4; c++) {
-                drawStudentNpc(rx + 21 + c * 22, ry + 54, 3, { ...palette[c % palette.length], phase: c * 0.9 }, timeSec, false, 0.7);
+                drawStudentNpc(rx + 21 + c * 22, ry + 54, 3, { ...palette[c % palette.length], activity: 'write', phase: c * 0.9 }, timeSec, false, 0.7);
             }
         } else if (preset === 'gym') {
-            drawStudentNpc(rx + 28, ry + 26, 1, { ...palette[0], sport: true, phase: 0.6 }, timeSec, true, 0.72);
-            drawStudentNpc(rx + 42, ry + rh - 16, 1, { ...palette[1], sport: true, phase: 1.9 }, timeSec, true, 0.72);
+            const gt1 = (Math.sin(timeSec * 1.1 + room.id) + 1) * 0.5;
+            const gt2 = (Math.cos(timeSec * 0.95 + room.id) + 1) * 0.5;
+            drawStudentNpc(rx + 20 + gt1 * Math.max(20, rw - 44), ry + 28, 1, { ...palette[0], sport: true, activity: 'walk', phase: 0.6 }, timeSec, true, 0.72);
+            drawStudentNpc(rx + 22 + gt2 * Math.max(20, rw - 46), ry + rh - 16, 1, { ...palette[1], sport: true, activity: 'exercise', phase: 1.9 }, timeSec, false, 0.72);
         } else if (preset === 'sewing_lab') {
             for (let col = 0; col < 2; col++) {
-                drawStudentNpc(rx + 26 + col * 36, ry + 36, 3, { ...palette[col], phase: col * 1.4 }, timeSec, false, 0.72);
+                drawStudentNpc(rx + 26 + col * 36, ry + 36, 3, { ...palette[col], activity: 'type', phase: col * 1.4 }, timeSec, false, 0.72);
             }
+            const st = (Math.sin(timeSec * 0.7 + room.id) + 1) * 0.5;
+            drawStudentNpc(rx + 30 + st * Math.max(15, rw - 52), ry + rh - 14, 1, { ...palette[2], activity: 'walk', phase: 1.2 }, timeSec, true, 0.72);
         } else if (preset === 'office' && (room.name.toLowerCase().includes('tu') || room.name.toLowerCase().includes('jalur'))) {
-            drawStudentNpc(rx + rw * 0.45, ry + rh * 0.72, 1, { ...palette[0], pack: '#3b82f6', phase: 0.8 }, timeSec, false, 0.72);
+            const ot = (Math.sin(timeSec * 0.8 + room.id) + 1) * 0.5;
+            drawStudentNpc(rx + 24 + ot * Math.max(18, rw * 0.45), ry + rh * 0.72, 1, { ...palette[0], pack: '#3b82f6', activity: 'walk', phase: 0.8 }, timeSec, true, 0.72);
         }
     }
 
