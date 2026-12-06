@@ -7,11 +7,52 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div>
             <h1 class="text-lg font-extrabold text-slate-900">Pengaturan Sistem &amp; Jam Absensi</h1>
-            <p class="text-xs text-slate-500">Atur rentang waktu scan masuk &amp; pulang, nomor WhatsApp tujuan laporan izin, dan koordinat sekolah.</p>
+            <p class="text-xs text-slate-500">Atur identitas &amp; ikon aplikasi, rentang waktu scan masuk &amp; pulang, nomor WhatsApp tujuan laporan izin, dan koordinat sekolah.</p>
         </div>
 
-        <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-4">
+        <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-4">
             @csrf
+
+            <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 space-y-3" x-data="{ previewUrl: @js($globalAppIconUrl ?? '/icons/icon-192.png') }">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Identitas &amp; Ikon Aplikasi</h2>
+                    <p class="text-[11px] text-slate-500">Nama dan ikon ini tampil di sidebar, halaman login, halaman install PWA, favicon browser, dan shortcut home screen.</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div class="flex items-center gap-3 shrink-0">
+                        <img :src="previewUrl" alt="Preview Ikon Aplikasi" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-white shadow-sm">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-slate-700">Ikon Aplikasi (PNG/JPG/WEBP, maks 2 MB)</label>
+                            <input
+                                type="file"
+                                name="app_icon"
+                                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                @change="if ($event.target.files?.[0]) { previewUrl = URL.createObjectURL($event.target.files[0]); }"
+                                class="block text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
+                            >
+                            @if(!empty($settings['app_icon_path']))
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700">
+                                    <input type="checkbox" name="reset_app_icon" value="1" class="rounded border-slate-300">
+                                    Kembalikan ke ikon bawaan
+                                </label>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Aplikasi</label>
+                            <input type="text" name="app_name" value="{{ old('app_name', $settings['app_name'] ?? $globalAppName ?? '') }}" placeholder="Absensi Warga Sekolah" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pendek PWA (Opsional)</label>
+                            <input type="text" name="app_short_name" value="{{ old('app_short_name', $settings['app_short_name'] ?? '') }}" placeholder="AbsenSekolah" maxlength="20" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nama Sekolah</label>

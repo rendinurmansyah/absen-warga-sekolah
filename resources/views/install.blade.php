@@ -6,21 +6,24 @@
     <meta name="theme-color" content="#1d4ed8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="AbsenSekolah">
+    <meta name="apple-mobile-web-app-title" content="{{ \App\Models\Setting::appShortName() }}">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="icon" type="image/png" href="/icons/icon-192.png">
-    <title>Install Aplikasi &mdash; {{ $schoolName }}</title>
+    <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
+    <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
+    <title>Install Aplikasi &mdash; {{ $globalAppName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 safe-top safe-bottom">
 <div class="w-full max-w-md space-y-5" x-data="pwaDedicatedInstaller()">
     <div class="text-center space-y-2.5">
-        <img src="/icons/icon-192.png" alt="Ikon Aplikasi" class="w-20 h-20 rounded-3xl mx-auto shadow-2xl ring-4 ring-blue-500/30">
+        <img src="{{ $globalAppIconUrl }}" alt="Ikon {{ $globalAppName }}" class="w-20 h-20 rounded-3xl object-cover bg-white/10 mx-auto shadow-2xl ring-4 ring-blue-500/30">
         <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
             Mobile App Shortcut (PWA)
         </span>
-        <h1 class="text-2xl font-extrabold tracking-tight text-white">{{ $schoolName }}</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">{{ $globalAppName }}</h1>
+        @if($globalAppName !== $schoolName)
+            <p class="text-xs font-semibold text-blue-300">{{ $schoolName }}</p>
+        @endif
         <p class="text-xs text-slate-400">
             Pasang pintasan aplikasi ke layar utama HP Android atau iPhone agar tampil penuh seperti aplikasi native.
         </p>

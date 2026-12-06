@@ -26,6 +26,55 @@ Route::get('/install', function () {
     ]);
 })->name('install');
 
+Route::get('/manifest.webmanifest', function () {
+    $iconUrl = Setting::appIconUrl();
+    $isCustom = $iconUrl !== '/icons/icon-192.png';
+
+    return response()->json([
+        'name' => Setting::appName(),
+        'short_name' => Setting::appShortName(),
+        'description' => 'Aplikasi absensi warga sekolah berbasis QR Code terenkripsi, GPS, dan simulasi map isometrik.',
+        'start_url' => '/home',
+        'scope' => '/',
+        'display' => 'standalone',
+        'orientation' => 'portrait',
+        'background_color' => '#0f172a',
+        'theme_color' => '#1d4ed8',
+        'icons' => $isCustom ? [
+            [
+                'src' => $iconUrl,
+                'sizes' => '192x192 512x512',
+                'purpose' => 'any maskable',
+            ],
+        ] : [
+            [
+                'src' => '/icons/icon-192.png',
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any maskable',
+            ],
+            [
+                'src' => '/icons/icon-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any maskable',
+            ],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json']);
+})->name('manifest');
+
+Route::get('/media/{path}', function (string $path) {
+    $normalized = ltrim(str_replace('..', '', $path), '/');
+    if (! preg_match('/^(user-photos|building-maps|leave-attachments|app-icons)\/[^\/]+$/', $normalized)) {
+        abort(404);
+    }
+    if (! Storage::disk('public')->exists($normalized)) {
+        abort(404);
+    }
+
+    return Storage::disk('public')->response($normalized);
+})->where('path', '.*')->name('media.public');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [QrLoginController::class, 'showLogin'])->name('login');
     Route::post('/login/qr', [QrLoginController::class, 'authenticate'])->name('login.qr');
@@ -36,18 +85,6 @@ Route::middleware(['auth', 'role'])->group(function (): void {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home');
     Route::put('/home/profile', [HomeController::class, 'updateProfile'])->name('profile.update');
-
-    Route::get('/media/{path}', function (string $path) {
-        $normalized = ltrim(str_replace('..', '', $path), '/');
-        if (! preg_match('/^(user-photos|building-maps|leave-attachments)\/[^\/]+$/', $normalized)) {
-            abort(404);
-        }
-        if (! Storage::disk('public')->exists($normalized)) {
-            abort(404);
-        }
-
-        return Storage::disk('public')->response($normalized);
-    })->where('path', '.*')->name('media.public');
 
     Route::get('/absen', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/absen/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');

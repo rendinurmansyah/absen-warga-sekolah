@@ -437,6 +437,9 @@ class MasterDataController extends Controller
     public function updateSettings(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'app_name' => ['required', 'string', 'max:80'],
+            'app_short_name' => ['nullable', 'string', 'max:20'],
+            'app_icon' => ['nullable', 'image', 'max:2048'],
             'school_name' => ['required', 'string', 'max:150'],
             'school_address' => ['nullable', 'string', 'max:300'],
             'check_in_start' => ['required', 'date_format:H:i'],
@@ -449,15 +452,27 @@ class MasterDataController extends Controller
             'school_lng' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        foreach ($validated as $key => $value) {
+        foreach (collect($validated)->except(['app_icon']) as $key => $value) {
             Setting::setValue($key, $value !== null ? (string) $value : null);
+        }
+
+        $oldIconPath = Setting::getValue('app_icon_path');
+        if ($request->boolean('reset_app_icon') && $oldIconPath) {
+            Storage::disk('public')->delete($oldIconPath);
+            Setting::setValue('app_icon_path', null);
+        } elseif ($request->hasFile('app_icon')) {
+            if ($oldIconPath && Storage::disk('public')->exists($oldIconPath)) {
+                Storage::disk('public')->delete($oldIconPath);
+            }
+            $iconPath = $request->file('app_icon')->store('app-icons', 'public');
+            Setting::setValue('app_icon_path', $iconPath);
         }
 
         if ($request->boolean('regenerate_gate_qr')) {
             Setting::setValue('attendance_qr_token', 'GATE-'.Str::upper(Str::random(16)));
         }
 
-        return back()->with('success', 'Pengaturan sistem berhasil disimpan.');
+        return back()->with('success', 'Pengaturan sistem, nama & ikon aplikasi berhasil disimpan.');
     }
 
     public function versionLog(): View

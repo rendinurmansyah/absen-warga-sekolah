@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.6.0',
+    'current' => 'v1.6.1',
     'history' => [
+        [
+            'version' => 'v1.6.1',
+            'date' => '2026-12-06',
+            'title' => 'Pengaturan Nama & Ikon Aplikasi',
+            'items' => [
+                'Menambahkan pengaturan Nama Aplikasi, Nama Pendek PWA, serta unggah/reset Ikon Aplikasi di /admin/settings.',
+                'Menjadikan /manifest.webmanifest dinamis serta menyinkronkan judul, favicon, apple-touch-icon, sidebar, halaman login, dan halaman install sesuai pengaturan aplikasi.',
+            ],
+        ],
         [
             'version' => 'v1.6.0',
             'date' => '2026-12-06',

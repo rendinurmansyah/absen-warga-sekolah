@@ -7,17 +7,22 @@
     <meta name="theme-color" content="#1d4ed8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ \App\Models\Setting::appShortName() }}">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <title>Login QR Barcode &mdash; {{ $schoolName }}</title>
+    <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
+    <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
+    <title>Login QR Barcode &mdash; {{ $globalAppName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 safe-top safe-bottom">
 <div class="w-full max-w-md space-y-4" x-data="qrLoginPage()">
     {{-- Header Branding --}}
     <div class="text-center space-y-2">
-        <img src="/icons/icon-192.png" alt="Logo Sekolah" class="w-16 h-16 rounded-2xl mx-auto shadow-lg ring-2 ring-blue-500/40">
-        <h1 class="text-xl font-extrabold tracking-tight text-white">{{ $schoolName }}</h1>
+        <img src="{{ $globalAppIconUrl }}" alt="Logo {{ $globalAppName }}" class="w-16 h-16 rounded-2xl object-cover bg-white/10 mx-auto shadow-lg ring-2 ring-blue-500/40">
+        <h1 class="text-xl font-extrabold tracking-tight text-white">{{ $globalAppName }}</h1>
+        @if($globalAppName !== $schoolName)
+            <p class="text-xs font-semibold text-blue-300">{{ $schoolName }}</p>
+        @endif
         <p class="text-xs text-slate-400">Login khusus menggunakan <strong>QR Code Terenkripsi</strong> (Guru, Staff, Petugas &amp; Admin)</p>
     </div>
 

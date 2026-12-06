@@ -6,6 +6,7 @@ use App\Enums\LeaveType;
 use App\Enums\UserRole;
 use App\Models\Building;
 use App\Models\Room;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -200,5 +201,80 @@ class AssignmentCsvExcelTest extends TestCase
             ->get(route('leave.index'))
             ->assertOk()
             ->assertSee('https://wa.me/', false);
+    }
+
+    public function test_admin_can_update_app_name_and_app_icon_in_settings(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+        $icon = UploadedFile::fake()->image('app-icon.png', 192, 192);
+
+        $this->actingAs($admin)
+            ->post(route('admin.settings.update'), [
+                'app_name' => 'SI-Hadir SMAN 1',
+                'app_short_name' => 'SIHadir',
+                'app_icon' => $icon,
+                'school_name' => 'SMAN 1 Nusantara',
+                'school_address' => 'Jl. Merdeka No. 1',
+                'check_in_start' => '06:00',
+                'check_in_end' => '09:00',
+                'late_after' => '07:15',
+                'check_out_start' => '14:00',
+                'check_out_end' => '18:00',
+                'wa_target_number' => '6281234567890',
+            ])
+            ->assertRedirect();
+
+        $iconPath = Setting::getValue('app_icon_path');
+        $this->assertNotEmpty($iconPath);
+        Storage::disk('public')->assertExists($iconPath);
+
+        $expectedIconUrl = Setting::appIconUrl();
+
+        $this->actingAs($admin)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('SI-Hadir SMAN 1')
+            ->assertSee($expectedIconUrl, false);
+
+        auth()->logout();
+        $this->flushSession();
+
+        $this->get(route('manifest'))
+            ->assertOk()
+            ->assertJson([
+                'name' => 'SI-Hadir SMAN 1',
+                'short_name' => 'SIHadir',
+            ])
+            ->assertJsonPath('icons.0.src', $expectedIconUrl);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('SI-Hadir SMAN 1')
+            ->assertSee($expectedIconUrl, false);
+
+        $this->get(route('install'))
+            ->assertOk()
+            ->assertSee('SI-Hadir SMAN 1')
+            ->assertSee($expectedIconUrl, false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.settings.update'), [
+                'app_name' => 'SI-Hadir SMAN 1',
+                'app_short_name' => 'SIHadir',
+                'reset_app_icon' => '1',
+                'school_name' => 'SMAN 1 Nusantara',
+                'school_address' => 'Jl. Merdeka No. 1',
+                'check_in_start' => '06:00',
+                'check_in_end' => '09:00',
+                'late_after' => '07:15',
+                'check_out_start' => '14:00',
+                'check_out_end' => '18:00',
+                'wa_target_number' => '6281234567890',
+            ])
+            ->assertRedirect();
+
+        Storage::disk('public')->assertMissing($iconPath);
+        $this->assertSame('/icons/icon-192.png', Setting::appIconUrl());
     }
 }

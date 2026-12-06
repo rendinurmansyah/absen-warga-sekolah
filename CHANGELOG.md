@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.6.1] - 2026-12-06
+### Ditambahkan
+- Pengaturan **Nama Aplikasi (`app_name`)**, **Nama Pendek PWA (`app_short_name`)**, dan unggah/reset **Ikon Aplikasi (`app_icon`)** pada [settings.blade.php](resources/views/admin/settings.blade.php) & [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php).
+- Route dinamis `/manifest.webmanifest` di [web.php](routes/web.php) (menggantikan file statis `public/manifest.webmanifest`) dan penyajian ikon aplikasi melalui [Setting.php](app/Models/Setting.php) & [AppServiceProvider.php](app/Providers/AppServiceProvider.php) ke sidebar, favicon, apple-touch-icon, [qr-login.blade.php](resources/views/auth/qr-login.blade.php), dan [install.blade.php](resources/views/install.blade.php).
+
+---
+
 ## [v1.6.0] - 2026-12-06
 ### Diubah
 - Memisahkan tombol & mode cetak pada [qr-center.blade.php](resources/views/admin/qr-center.blade.php) dan [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php):

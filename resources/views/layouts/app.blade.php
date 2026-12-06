@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#1d4ed8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="AbsenSekolah">
+    <meta name="apple-mobile-web-app-title" content="{{ \App\Models\Setting::appShortName() }}">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="icon" type="image/png" href="/icons/icon-192.png">
-    <title>@yield('title', $globalSchoolName ?? 'Absensi Warga Sekolah')</title>
+    <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
+    <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
+    <title>@yield('title', $globalAppName ?? $globalSchoolName ?? 'Absensi Warga Sekolah')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
@@ -25,10 +25,10 @@
     @if($isManager)
         <aside class="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-slate-900 text-slate-100">
             <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
-                <img src="/icons/icon-192.png" alt="Logo" class="w-9 h-9 rounded-xl shadow">
+                <img src="{{ $globalAppIconUrl }}" alt="Logo {{ $globalAppName }}" class="w-9 h-9 rounded-xl object-cover bg-white/10 shadow">
                 <div class="min-w-0">
-                    <p class="text-sm font-bold truncate">{{ $globalSchoolName }}</p>
-                    <p class="text-[11px] text-slate-400">{{ $authUser->role->label() }}</p>
+                    <p class="text-sm font-bold truncate">{{ $globalAppName }}</p>
+                    <p class="text-[11px] text-slate-400 truncate">{{ $authUser->role->label() }} &bull; {{ $globalSchoolName }}</p>
                 </div>
             </div>
 
