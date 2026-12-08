@@ -239,6 +239,8 @@ class RoomAndGpsFlowTest extends TestCase
             ->get(route('map.index'))
             ->assertOk()
             ->assertSee('Virtual Map Sekolah')
+            ->assertSee('Layar Penuh')
+            ->assertSee('toggleFullscreen()', false)
             ->assertDontSee('Simulasi Map Sekolah Isometrik');
     }
 

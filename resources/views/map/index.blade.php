@@ -3,7 +3,9 @@
 @section('title', 'Virtual Map Sekolah')
 
 @section('content')
-<div class="space-y-4" x-data="isometricSchoolMap({
+<div class="space-y-4"
+     @keydown.escape.window="if (isFullscreen && !nativeFullscreenActive) exitFullscreen()"
+     x-data="isometricSchoolMap({
     buildings: @js($buildings),
     initialLive: @js($initialLiveData),
     liveUrl: '{{ route('map.live', [], false) }}'
@@ -28,6 +30,10 @@
                         Denah Asli 2D
                     </button>
                 @endif
+                <button type="button" @click="toggleFullscreen()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-sm transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    <span>Layar Penuh</span>
+                </button>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                     Live &bull; <span x-text="live.updated_at"></span>
@@ -94,8 +100,9 @@
     </section>
 
     {{-- Canvas Virtual Map Sekolah --}}
-    <section class="rounded-3xl bg-[#ede7dd] border border-stone-300/80 shadow-xl overflow-hidden">
-        <div class="px-4 py-2.5 bg-white/90 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-700">
+    <section x-ref="mapStage"
+             :class="isFullscreen ? 'fixed inset-0 z-50 flex flex-col bg-[#ede7dd]' : 'rounded-3xl bg-[#ede7dd] border border-stone-300/80 shadow-xl overflow-hidden'">
+        <div class="px-4 py-2.5 bg-white/95 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-700 shrink-0">
             <div class="flex flex-wrap items-center gap-3">
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> GPS Valid</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Sinyal Lemah</span>
@@ -105,6 +112,12 @@
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Lt. 1</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></span> Lt. 2</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Lt. 3</span>
+                <template x-if="isFullscreen">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span x-text="live.total_active + ' Aktif • ' + live.updated_at"></span>
+                    </span>
+                </template>
             </div>
             <div class="flex items-center gap-1.5">
                 <button type="button" @click="toggleNpcs()" class="px-2.5 py-1 rounded-lg font-bold transition"
@@ -114,14 +127,84 @@
                 <button type="button" @click="renderer?.zoomBy(1.15)" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-bold text-stone-800">+</button>
                 <button type="button" @click="renderer?.zoomBy(0.87)" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-bold text-stone-800">&minus;</button>
                 <button type="button" @click="renderer?.resetView()" class="px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-semibold text-stone-700">Reset</button>
+                <button type="button"
+                        @click="toggleFullscreen()"
+                        :title="isFullscreen ? 'Keluar Layar Penuh (Esc)' : 'Perbesar Layar Penuh'"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold transition"
+                        :class="isFullscreen ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'">
+                    <svg x-show="!isFullscreen" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    <svg x-show="isFullscreen" x-cloak class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4H4m0 0l5 5M15 9V4h5m0 0l-5 5M9 15v5H4m0 0l5-5m6 5v-5h5m0 0l-5-5"/></svg>
+                    <span x-text="isFullscreen ? 'Keluar Fullscreen' : 'Fullscreen'"></span>
+                </button>
             </div>
         </div>
 
-        <div class="relative w-full h-[460px] sm:h-[560px]">
+        {{-- Bar Navigasi Cepat Gedung & Lantai Saat Mode Fullscreen --}}
+        <div x-show="isFullscreen" x-cloak class="px-4 py-2 bg-white/90 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button"
+                        @click="selectSchoolOverview()"
+                        class="px-2.5 py-1 rounded-lg font-bold transition"
+                        :class="viewMode === 'campus' ? 'bg-slate-900 text-white shadow-xs' : 'bg-stone-200/80 text-stone-700 hover:bg-stone-300/80'">
+                    Overview Sekolah
+                </button>
+                <template x-for="b in buildings" :key="'fs-b-' + b.id">
+                    <button type="button"
+                            @click="selectBuilding(b.id)"
+                            class="px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1"
+                            :class="viewMode === 'building' && selectedBuildingId === b.id ? 'bg-blue-600 text-white shadow-xs' : 'bg-stone-200/80 text-stone-700 hover:bg-stone-300/80'">
+                        <span x-text="b.code.replace('GD-', 'Gd. ')"></span>
+                        <span class="px-1 rounded-full text-[10px]"
+                              :class="viewMode === 'building' && selectedBuildingId === b.id ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'"
+                              x-text="buildingActiveCount(b.id)"></span>
+                    </button>
+                </template>
+            </div>
+            <template x-if="viewMode === 'building' && currentBuilding()">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-stone-700" x-text="currentBuilding().name + ':'"></span>
+                    <template x-for="fl in Array.from({ length: currentBuilding().floors }, (_, i) => i + 1)" :key="'fs-fl-' + fl">
+                        <button type="button"
+                                @click="selectFloor(fl)"
+                                class="px-2.5 py-1 rounded-lg font-bold transition"
+                                :class="selectedFloor === fl ? 'bg-slate-900 text-white shadow-xs' : 'bg-stone-200/80 text-stone-700 hover:bg-stone-300/80'"
+                                x-text="'Lt. ' + fl"></button>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <div class="relative w-full" :class="isFullscreen ? 'flex-1 min-h-0' : 'h-[460px] sm:h-[560px]'">
             <canvas x-ref="isoCanvas" class="w-full h-full block touch-none"></canvas>
             <div class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-white/90 border border-stone-200 shadow-sm text-[11px] text-stone-700 font-medium">
                 <span x-text="viewMode === 'campus' ? 'Drag untuk geser • Scroll/Pinch zoom • Klik gedung untuk masuk' : 'Drag untuk geser • Klik ruangan atau karakter guru/staff'"></span>
             </div>
+
+            {{-- Kartu Info Mini saat Avatar / Ruangan Dipilih di Fullscreen --}}
+            <template x-if="isFullscreen && (selectedAvatar || selectedRoom)">
+                <div class="absolute bottom-3 right-3 max-w-xs w-full rounded-2xl bg-white/95 backdrop-blur border border-stone-200 shadow-xl p-3 text-xs space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <template x-if="selectedAvatar">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <img :src="selectedAvatar.avatar_url" class="w-9 h-9 rounded-xl object-cover ring-1 ring-blue-200 shrink-0">
+                                <div class="min-w-0">
+                                    <p class="font-extrabold text-slate-900 truncate" x-text="selectedAvatar.name"></p>
+                                    <p class="text-[11px] text-blue-600 font-semibold truncate" x-text="selectedAvatar.room_name + ' • ' + formatTimer(selectedAvatar.entered_at_iso)"></p>
+                                    <p class="text-[11px] font-bold" :class="gpsTextClass(selectedAvatar.gps_status)" x-text="selectedAvatar.gps_label"></p>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="!selectedAvatar && selectedRoom">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-slate-900 truncate" x-text="selectedRoom.name + ' (' + selectedRoom.code + ')'"></p>
+                                <p class="text-[11px] text-slate-500" x-text="'Lt. ' + selectedRoom.floor + ' • Radius ' + selectedRoom.radius_meters + 'm'"></p>
+                                <p class="text-[11px] font-bold text-blue-700" x-text="'Penghuni aktif: ' + (live.room_counts[selectedRoom.id] || 0) + ' orang'"></p>
+                            </div>
+                        </template>
+                        <button type="button" @click="selectedAvatar = null; selectedRoom = null" class="px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold shrink-0">&times;</button>
+                    </div>
+                </div>
+            </template>
         </div>
     </section>
 
@@ -227,10 +310,27 @@ document.addEventListener('alpine:init', () => {
         selectedAvatar: null,
         showNpcs: true,
         showReferenceModal: false,
+        isFullscreen: false,
+        nativeFullscreenActive: false,
         nowTick: Date.now(),
         renderer: null,
 
         init() {
+            const syncFsState = () => {
+                const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+                if (fsEl && fsEl === this.$refs.mapStage) {
+                    this.nativeFullscreenActive = true;
+                    this.isFullscreen = true;
+                } else if (this.nativeFullscreenActive) {
+                    this.nativeFullscreenActive = false;
+                    this.isFullscreen = false;
+                }
+                document.body.classList.toggle('overflow-hidden', this.isFullscreen);
+                this.$nextTick(() => this.renderer?.resetView());
+            };
+            document.addEventListener('fullscreenchange', syncFsState);
+            document.addEventListener('webkitfullscreenchange', syncFsState);
+
             this.$nextTick(() => {
                 if (this.$refs.isoCanvas && window.createIsoOfficeRenderer) {
                     this.renderer = window.createIsoOfficeRenderer(this.$refs.isoCanvas, {
@@ -313,6 +413,48 @@ document.addEventListener('alpine:init', () => {
         toggleNpcs() {
             this.showNpcs = !this.showNpcs;
             this.renderer?.setState({ showNpcs: this.showNpcs });
+        },
+
+        async toggleFullscreen() {
+            if (this.isFullscreen) {
+                await this.exitFullscreen();
+                return;
+            }
+
+            this.isFullscreen = true;
+            document.body.classList.add('overflow-hidden');
+
+            const stage = this.$refs.mapStage;
+            try {
+                if (stage?.requestFullscreen) {
+                    await stage.requestFullscreen();
+                    this.nativeFullscreenActive = true;
+                } else if (stage?.webkitRequestFullscreen) {
+                    await stage.webkitRequestFullscreen();
+                    this.nativeFullscreenActive = true;
+                }
+            } catch (_) {
+                // Fallback CSS fullscreen tetap aktif bila browser memblokir Fullscreen API
+                this.nativeFullscreenActive = false;
+            }
+
+            this.$nextTick(() => this.renderer?.resetView());
+        },
+
+        async exitFullscreen() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            try {
+                if (fsEl && document.exitFullscreen) {
+                    await document.exitFullscreen();
+                } else if (fsEl && document.webkitExitFullscreen) {
+                    await document.webkitExitFullscreen();
+                }
+            } catch (_) {}
+
+            this.nativeFullscreenActive = false;
+            this.isFullscreen = false;
+            document.body.classList.remove('overflow-hidden');
+            this.$nextTick(() => this.renderer?.resetView());
         },
 
         focusAvatar(av) {

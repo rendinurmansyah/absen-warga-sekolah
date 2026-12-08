@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.10.0',
+    'current' => 'v1.10.1',
     'history' => [
+        [
+            'version' => 'v1.10.1',
+            'date' => '2026-12-08',
+            'title' => 'Mode Fullscreen (Layar Penuh) untuk Virtual Map Sekolah',
+            'items' => [
+                'Menambahkan tombol Layar Penuh / Fullscreen pada header dan toolbar Virtual Map Sekolah (/map) menggunakan Browser Fullscreen API dengan fallback CSS full-viewport untuk perangkat iOS/mobile.',
+                'Menambahkan bar navigasi cepat Overview Sekolah, Gedung, dan Lantai di dalam mode fullscreen beserta kartu info avatar/ruangan mengambang agar pemantauan tetap leluasa tanpa keluar dari layar penuh.',
+            ],
+        ],
         [
             'version' => 'v1.10.0',
             'date' => '2026-12-08',

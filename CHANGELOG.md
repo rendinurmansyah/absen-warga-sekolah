@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.10.1] - 2026-12-08
+### Ditambahkan
+- Menambahkan fitur **Fullscreen (Layar Penuh)** pada Virtual Map Sekolah di [map/index.blade.php](resources/views/map/index.blade.php) (`toggleFullscreen()`, dukungan Browser Fullscreen API + fallback full-viewport + tombol Esc, bar switcher Gedung/Lantai khusus saat fullscreen, dan kartu detail mini mengambang).
+- Menambahkan verifikasi rendering tombol fullscreen pada [RoomAndGpsFlowTest.php](tests/Feature/RoomAndGpsFlowTest.php).
+
+---
+
 ## [v1.10.0] - 2026-12-08
 ### Ditambahkan
 - Menambahkan halaman **Dokumentasi & Panduan Lengkap Aplikasi** ([docs/index.blade.php](resources/views/docs/index.blade.php), route `/dokumentasi`) khusus untuk **Admin** dan **Staf Kepegawaian (`petugas`)** pada [routes/web.php](routes/web.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), [layouts/app.blade.php](resources/views/layouts/app.blade.php), [admin/dashboard.blade.php](resources/views/admin/dashboard.blade.php), dan [home.blade.php](resources/views/home.blade.php).
