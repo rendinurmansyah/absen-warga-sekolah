@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.10.0] - 2026-12-08
+### Ditambahkan
+- Menambahkan halaman **Dokumentasi & Panduan Lengkap Aplikasi** ([docs/index.blade.php](resources/views/docs/index.blade.php), route `/dokumentasi`) khusus untuk **Admin** dan **Staf Kepegawaian (`petugas`)** pada [routes/web.php](routes/web.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), [layouts/app.blade.php](resources/views/layouts/app.blade.php), [admin/dashboard.blade.php](resources/views/admin/dashboard.blade.php), dan [home.blade.php](resources/views/home.blade.php).
+- Dilengkapi dengan 14 **screenshot asli aplikasi** di `public/docs/screenshots/`, matriks peran & hak akses, tutorial kalibrasi GPS lapangan, pencarian kata kunci, filter kategori, modal perbesar screenshot (*lightbox*), serta tombol cetak PDF.
+- Menambahkan pengujian pembatasan akses role pada [AssignmentCsvExcelTest.php](tests/Feature/AssignmentCsvExcelTest.php).
+
+---
+
 ## [v1.9.3] - 2026-12-08
 ### Diubah (Redesign Warna UI Soft & Estetik)
 - Memperbarui token warna dasar Tailwind CSS di [app.css](resources/css/app.css) ke palet soft warm editorial (`#f6f3ed` warm linen canvas, muted slate/stone, dusty blue, sage green, warm amber, dan dusty rose).

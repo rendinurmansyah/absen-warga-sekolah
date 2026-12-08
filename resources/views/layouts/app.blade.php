@@ -65,6 +65,9 @@
                     <a href="{{ route('admin.users') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('admin.users*') ? 'bg-[#eaf0f7] text-[#35537a] border border-[#d6e2ef] font-semibold shadow-xs' : 'text-[#5b616b] hover:bg-[#f2ede4] hover:text-[#2e343d]' }}">
                         <span>Data Guru &amp; Pegawai</span>
                     </a>
+                    <a href="{{ route('docs.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('docs.*') ? 'bg-[#eaf0f7] text-[#35537a] border border-[#d6e2ef] font-semibold shadow-xs' : 'text-[#5b616b] hover:bg-[#f2ede4] hover:text-[#2e343d]' }}">
+                        <span>Dokumentasi Aplikasi</span>
+                    </a>
                 @endif
 
                 @if($authUser->isAdmin())

@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.9.3',
+    'current' => 'v1.10.0',
     'history' => [
+        [
+            'version' => 'v1.10.0',
+            'date' => '2026-12-08',
+            'title' => 'Halaman Dokumentasi Lengkap & Screenshot Khusus Admin & Staf Kepegawaian',
+            'items' => [
+                'Menambahkan halaman Dokumentasi & Panduan Lengkap (/dokumentasi) yang secara khusus hanya dapat diakses oleh role Admin dan Staf Kepegawaian.',
+                'Menyediakan panduan operasional seluruh 14 modul (Login QR, Home, Scan Absen & Izin Keluar, Scan Ruangan & GPS, Lapor Izin & Multi WhatsApp, Virtual Map, Laporan & Export Excel, Manajemen Pegawai, Penjadwalan, Kalibrasi GPS Ruangan, Studio Denah, Cetak QR, dan Pengaturan Sistem) lengkap dengan screenshot asli antarmuka, matriks hak akses, pencarian, filter kategori, lightbox zoom, dan cetak PDF.',
+            ],
+        ],
         [
             'version' => 'v1.9.3',
             'date' => '2026-12-08',

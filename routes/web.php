@@ -118,6 +118,8 @@ Route::middleware(['auth', 'role:admin,kurikulum'])->group(function (): void {
 Route::middleware(['auth', 'role:admin,petugas'])->group(function (): void {
     Route::put('/penugasan/staff/{user}', [AcademicAssignmentController::class, 'updateStaffWorkroom'])->name('assignments.staff.update');
 
+    Route::get('/dokumentasi', [MasterDataController::class, 'documentation'])->name('docs.index');
+
     Route::get('/admin/users', [MasterDataController::class, 'users'])->name('admin.users');
     Route::post('/admin/users', [MasterDataController::class, 'storeUser'])->name('admin.users.store');
     Route::put('/admin/users/{user}', [MasterDataController::class, 'updateUser'])->name('admin.users.update');

@@ -558,4 +558,15 @@ class MasterDataController extends Controller
             'history' => config('version.history', []),
         ]);
     }
+
+    /**
+     * Tampilkan halaman dokumentasi & panduan aplikasi khusus Admin dan Staf Kepegawaian.
+     */
+    public function documentation(): View
+    {
+        return view('docs.index', [
+            'currentVersion' => config('version.current', 'v1.10.0'),
+            'schoolName' => Setting::getValue('school_name', 'SMAN 1 Contoh'),
+        ]);
+    }
 }

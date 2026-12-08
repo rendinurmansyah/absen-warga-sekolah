@@ -45,6 +45,10 @@
             <p class="text-amber-600 text-sm">Laporan &amp; Excel</p>
             <p class="text-slate-500 font-normal mt-1">Dashboard chart &amp; export rekap .xlsx</p>
         </a>
+        <a href="{{ route('docs.index') }}" class="rounded-2xl bg-white border border-slate-200 hover:border-blue-400 p-4 shadow-sm sm:col-span-4">
+            <p class="text-slate-800 text-sm">Dokumentasi &amp; Panduan Lengkap Aplikasi</p>
+            <p class="text-slate-500 font-normal mt-1">Panduan operasional seluruh modul lengkap dengan screenshot antarmuka terbaru ({{ config('version.current') }})</p>
+        </a>
     </section>
 
     {{-- Mobile Admin Menu Grid --}}
@@ -54,7 +58,8 @@
         <a href="{{ route('admin.map-studio') }}" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-800">Studio Konversi Denah</a>
         <a href="{{ route('assignments.index') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Jadwal &amp; Ruang Kerja</a>
         <a href="{{ route('admin.settings') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Pengaturan Sistem</a>
-        <a href="{{ route('admin.version-log') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Log Versi ({{ config('version.current') }})</a>
+        <a href="{{ route('docs.index') }}" class="px-3 py-2.5 rounded-xl bg-blue-50 text-blue-800">Dokumentasi Aplikasi</a>
+        <a href="{{ route('admin.version-log') }}" class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Log Versi ({{ config('version.current') }})</a>
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">

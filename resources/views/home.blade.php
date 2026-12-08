@@ -125,6 +125,7 @@
                 </a>
                 @if($user->canManageUsers())
                     <a href="{{ route('admin.users') }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold">Data Pegawai</a>
+                    <a href="{{ route('docs.index') }}" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold">Dokumentasi</a>
                 @endif
                 <a href="{{ route('reports.index') }}" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Laporan</a>
             </div>

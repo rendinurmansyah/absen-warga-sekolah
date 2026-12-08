@@ -453,4 +453,47 @@ class AssignmentCsvExcelTest extends TestCase
         $this->assertStringStartsWith('PK', $exportResponse->getContent());
         $this->assertStringContainsString('guru-alpha', (string) $exportResponse->headers->get('Content-Disposition'));
     }
+
+    public function test_documentation_page_is_only_accessible_by_admin_and_staf_kepegawaian(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kepegawaian = User::factory()->petugas()->create();
+        $kepsek = User::factory()->kepsek()->create();
+        $kurikulum = User::factory()->kurikulum()->create();
+        $guru = User::factory()->create();
+        $staff = User::factory()->staff()->create();
+
+        $this->actingAs($admin)
+            ->get(route('docs.index'))
+            ->assertOk()
+            ->assertSee('Dokumentasi Lengkap Aplikasi')
+            ->assertSee('docs/screenshots/01-login-qr.png', false)
+            ->assertSee('docs/screenshots/10-gedung-ruangan-gps.png', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee(route('docs.index'), false);
+
+        $this->actingAs($kepegawaian)
+            ->get(route('docs.index'))
+            ->assertOk()
+            ->assertSee('Dokumentasi Lengkap Aplikasi');
+
+        $this->actingAs($kepegawaian)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee(route('docs.index'), false);
+
+        foreach ([$kepsek, $kurikulum, $guru, $staff] as $user) {
+            $this->actingAs($user)
+                ->get(route('docs.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->get(route('home'))
+                ->assertOk()
+                ->assertDontSee(route('docs.index'), false);
+        }
+    }
 }
