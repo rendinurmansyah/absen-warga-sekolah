@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Studio & Konversi Denah ke Simulasi Isometrik')
+@section('title', 'Studio & Konversi Denah ke Virtual Map Sekolah')
 
 @section('content')
 <div class="space-y-4" x-data="mapConverterStudio({
@@ -19,13 +19,13 @@
     {{-- Header Studio --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-lg font-extrabold text-slate-900">Studio Konversi Gambar Denah &rarr; Map Isometrik</h1>
+            <h1 class="text-lg font-extrabold text-slate-900">Studio Konversi Gambar Denah &rarr; Virtual Map Sekolah</h1>
             <p class="text-xs text-slate-500">
-                Upload gambar denah sekolah/gedung, deteksi otomatis blok ruangan (atau gambar manual di atas denah), pilih properti ruangan, lalu simpan ke simulasi AI-Office.
+                Upload gambar denah sekolah/gedung, deteksi otomatis blok ruangan (atau gambar manual di atas denah), pilih properti ruangan, lalu simpan ke Virtual Map Sekolah.
             </p>
         </div>
         <a href="{{ route('map.index') }}" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
-            Buka Simulasi Map
+            Buka Virtual Map Sekolah
         </a>
     </section>
 
@@ -76,7 +76,7 @@
 
             <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-slate-700">Preview Langsung Simulasi Isometrik + Properti</span>
+                    <span class="font-bold text-slate-700">Preview Langsung Virtual Map Sekolah + Properti</span>
                     <div class="flex items-center gap-1">
                         <template x-for="fl in [1, 2, 3]" :key="'prev-fl-' + fl">
                             <button type="button" @click="previewFloor = fl; syncPreview()"
@@ -86,7 +86,7 @@
                         </template>
                     </div>
                 </div>
-                <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden h-[360px]">
+                <div class="rounded-2xl border border-stone-300 bg-[#ede7dd] overflow-hidden h-[360px]">
                     <canvas x-ref="previewCanvas" class="w-full h-full block touch-none"></canvas>
                 </div>
             </div>
@@ -185,7 +185,7 @@
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button type="button" @click="saveToSystem()" :disabled="saving || rooms.length === 0"
                     class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow disabled:opacity-40">
-                <span x-text="saving ? 'Menyimpan...' : 'Simpan & Konversi ke Simulasi Map'"></span>
+                <span x-text="saving ? 'Menyimpan...' : 'Simpan & Konversi ke Virtual Map Sekolah'"></span>
             </button>
         </div>
     </section>
@@ -577,7 +577,7 @@ document.addEventListener('alpine:init', () => {
                     this.isError = true;
                     this.feedback = data.message || 'Gagal menyimpan hasil konversi denah.';
                 } else {
-                    this.feedback = data.message + ' Mengarahkan ke Simulasi Map...';
+                    this.feedback = data.message + ' Mengarahkan ke Virtual Map Sekolah...';
                     setTimeout(() => {
                         window.location.href = mapUrl;
                     }, 1200);

@@ -101,10 +101,10 @@
         <section class="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <p class="text-xs text-slate-300">Akses {{ $user->role->label() }}</p>
-                <p class="text-sm font-bold">Pantau Simulasi Map Sekolah, Jadwal Guru, Ruang Kerja Staff &amp; Rekap</p>
+                <p class="text-sm font-bold">Pantau Virtual Map Sekolah, Jadwal Guru, Ruang Kerja Staff &amp; Rekap</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('map.index') }}" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold">Map Isometrik</a>
+                <a href="{{ route('map.index') }}" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold">Virtual Map</a>
                 <a href="{{ route('assignments.index') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">Jadwal &amp; Ruang Kerja</a>
                 <a href="{{ route('reports.index') }}" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Laporan</a>
             </div>

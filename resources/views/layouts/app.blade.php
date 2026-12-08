@@ -40,7 +40,7 @@
                 @endif
 
                 <a href="{{ route('map.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('map.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
-                    <span>Simulasi Map Sekolah</span>
+                    <span>Virtual Map Sekolah</span>
                 </a>
 
                 <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('reports.*', 'petugas.monitoring') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">

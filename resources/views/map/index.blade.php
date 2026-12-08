@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Simulasi Map Sekolah Isometrik')
+@section('title', 'Virtual Map Sekolah')
 
 @section('content')
 <div class="space-y-4" x-data="isometricSchoolMap({
@@ -12,9 +12,9 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-lg font-extrabold text-slate-900">Simulasi Map Sekolah Isometrik</h1>
+                <h1 class="text-lg font-extrabold text-slate-900">Virtual Map Sekolah</h1>
                 <p class="text-xs text-slate-500">
-                    Simulasi AI-Office sekolah lengkap dengan properti ruangan, avatar hidup, &amp; validasi GPS realtime.
+                    Virtual map arsitektural 3D sekolah lengkap dengan interior ruangan, avatar warga sekolah hidup, &amp; validasi GPS realtime.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -93,34 +93,34 @@
         </template>
     </section>
 
-    {{-- Canvas Simulasi AI-Office Isometrik --}}
-    <section class="rounded-3xl bg-slate-950 border border-slate-800 shadow-xl overflow-hidden">
-        <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+    {{-- Canvas Virtual Map Sekolah --}}
+    <section class="rounded-3xl bg-[#ede7dd] border border-stone-300/80 shadow-xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-white/90 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-700">
             <div class="flex flex-wrap items-center gap-3">
-                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> GPS Valid</span>
-                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Sinyal Lemah</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> GPS Valid</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Sinyal Lemah</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Di Luar Radius</span>
-                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-100 border border-slate-400"></span> NPC Siswa</span>
-                <span class="hidden sm:inline text-slate-600">|</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white border border-stone-400"></span> NPC Siswa</span>
+                <span class="hidden sm:inline text-stone-300">|</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Lt. 1</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-400"></span> Lt. 2</span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Lt. 3</span>
             </div>
             <div class="flex items-center gap-1.5">
                 <button type="button" @click="toggleNpcs()" class="px-2.5 py-1 rounded-lg font-bold transition"
-                        :class="showNpcs ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'">
+                        :class="showNpcs ? 'bg-emerald-600 text-white shadow-sm' : 'bg-stone-200 text-stone-600'">
                     <span x-text="showNpcs ? 'NPC Siswa: ON' : 'NPC Siswa: OFF'"></span>
                 </button>
-                <button type="button" @click="renderer?.zoomBy(1.15)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
-                <button type="button" @click="renderer?.zoomBy(0.87)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white">&minus;</button>
-                <button type="button" @click="renderer?.resetView()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-semibold text-slate-200">Reset</button>
+                <button type="button" @click="renderer?.zoomBy(1.15)" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-bold text-stone-800">+</button>
+                <button type="button" @click="renderer?.zoomBy(0.87)" class="px-2 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-bold text-stone-800">&minus;</button>
+                <button type="button" @click="renderer?.resetView()" class="px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 font-semibold text-stone-700">Reset</button>
             </div>
         </div>
 
         <div class="relative w-full h-[460px] sm:h-[560px]">
             <canvas x-ref="isoCanvas" class="w-full h-full block touch-none"></canvas>
-            <div class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700 text-[11px] text-slate-300">
-                <span x-text="viewMode === 'campus' ? 'Drag untuk geser • Scroll/Pinch zoom • Klik gedung untuk masuk' : 'Drag untuk geser • Klik ruangan atau karakter guru/staff'"></span>
+            <div class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-white/90 border border-stone-200 shadow-sm text-[11px] text-stone-700 font-medium">
+                <span x-text="viewMode === 'campus' ? 'Drag untuk geser • Scroll/Pinch zoom • Klik gedung untuk masuk ke interior 3D' : 'Drag untuk geser • Klik ruangan atau karakter guru/staff'"></span>
             </div>
         </div>
     </section>

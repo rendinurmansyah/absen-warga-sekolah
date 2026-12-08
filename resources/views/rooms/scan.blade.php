@@ -51,7 +51,7 @@
             <div>
                 <h1 class="text-lg font-extrabold text-slate-900">Masuk / Keluar Ruangan</h1>
                 <p class="text-xs text-slate-500 mt-1">
-                    Scan QR Code ruangan saat Anda mulai mengajar atau bertugas di ruangan tersebut. Avatar Anda akan langsung tampil pada simulasi map sekolah.
+                    Scan QR Code ruangan saat Anda mulai mengajar atau bertugas di ruangan tersebut. Avatar Anda akan langsung tampil pada Virtual Map Sekolah.
                 </p>
             </div>
         </template>

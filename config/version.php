@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.6.1',
+    'current' => 'v1.7.0',
     'history' => [
+        [
+            'version' => 'v1.7.0',
+            'date' => '2026-12-08',
+            'title' => 'Redesign Virtual Map Sekolah Bergaya Diorama 3D',
+            'items' => [
+                'Mengubah seluruh penamaan Simulasi Map menjadi Virtual Map Sekolah pada menu, dashboard, dan studio denah.',
+                'Mendesain ulang tampilan interior bangunan menjadi diorama cutaway arsitektural 3D bergaya modern (lantai kayu herringbone, partisi kaca hitam transparan, jendela panorama skyline, pohon dalam planter bertingkat, area lounge, serta gelembung status putih yang bersih).',
+            ],
+        ],
         [
             'version' => 'v1.6.1',
             'date' => '2026-12-06',

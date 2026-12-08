@@ -6,7 +6,7 @@
 <div class="space-y-4">
     <section class="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-5 shadow-lg">
         <h1 class="text-xl font-extrabold">Dashboard Administrator</h1>
-        <p class="text-xs text-blue-200 mt-1">Kelola warga sekolah, simulasi map isometrik multi-gedung, barcode QR terenkripsi, import CSV, dan laporan Excel.</p>
+        <p class="text-xs text-blue-200 mt-1">Kelola warga sekolah, virtual map sekolah multi-gedung, barcode QR terenkripsi, import CSV, dan laporan Excel.</p>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             <div class="rounded-2xl bg-white/10 p-3">
@@ -30,8 +30,8 @@
 
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold">
         <a href="{{ route('map.index') }}" class="rounded-2xl bg-white border border-slate-200 hover:border-blue-400 p-4 shadow-sm">
-            <p class="text-blue-600 text-sm">Simulasi Map</p>
-            <p class="text-slate-500 font-normal mt-1">Pantau avatar guru/staff di peta isometrik</p>
+            <p class="text-blue-600 text-sm">Virtual Map Sekolah</p>
+            <p class="text-slate-500 font-normal mt-1">Pantau avatar guru/staff di peta virtual 3D</p>
         </a>
         <a href="{{ route('admin.qr-center') }}" class="rounded-2xl bg-white border border-slate-200 hover:border-blue-400 p-4 shadow-sm">
             <p class="text-indigo-600 text-sm">Cetak QR Code</p>

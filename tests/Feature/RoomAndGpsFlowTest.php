@@ -215,5 +215,11 @@ class RoomAndGpsFlowTest extends TestCase
 
         $room = Room::query()->where('code', 'G9.1.1')->firstOrFail();
         $this->assertSame(['preset' => 'computer_lab'], $room->props);
+
+        $this->actingAs($admin)
+            ->get(route('map.index'))
+            ->assertOk()
+            ->assertSee('Virtual Map Sekolah')
+            ->assertDontSee('Simulasi Map Sekolah Isometrik');
     }
 }

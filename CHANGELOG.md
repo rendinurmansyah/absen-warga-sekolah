@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.7.0] - 2026-12-08
+### Diubah
+- Mengubah penamaan **Simulasi Map / Map Isometrik** menjadi **Virtual Map Sekolah** pada [app.blade.php](resources/views/layouts/app.blade.php), [map/index.blade.php](resources/views/map/index.blade.php), [home.blade.php](resources/views/home.blade.php), [admin/dashboard.blade.php](resources/views/admin/dashboard.blade.php), [admin/map-studio.blade.php](resources/views/admin/map-studio.blade.php), [rooms/scan.blade.php](resources/views/rooms/scan.blade.php), dan [web.php](routes/web.php).
+- Mendesain ulang renderer [iso-office-map.js](resources/js/iso-office-map.js) dengan gaya **Diorama Arsitektural 3D Cutaway** bernuansa hangat (lantai parquet kayu herringbone, partisi kaca berbingkai hitam, jendela panorama pemandangan kota, pohon planter melingkar di tengah lobi, sofa & area lounge, serta badge/speech bubble putih modern).
+
+---
+
 ## [v1.6.1] - 2026-12-06
 ### Ditambahkan
 - Pengaturan **Nama Aplikasi (`app_name`)**, **Nama Pendek PWA (`app_short_name`)**, dan unggah/reset **Ikon Aplikasi (`app_icon`)** pada [settings.blade.php](resources/views/admin/settings.blade.php) & [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php).

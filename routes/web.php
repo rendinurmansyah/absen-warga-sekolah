@@ -33,7 +33,7 @@ Route::get('/manifest.webmanifest', function () {
     return response()->json([
         'name' => Setting::appName(),
         'short_name' => Setting::appShortName(),
-        'description' => 'Aplikasi absensi warga sekolah berbasis QR Code terenkripsi, GPS, dan simulasi map isometrik.',
+        'description' => 'Aplikasi absensi warga sekolah berbasis QR Code terenkripsi, GPS, dan Virtual Map Sekolah.',
         'start_url' => '/home',
         'scope' => '/',
         'display' => 'standalone',

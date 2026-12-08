@@ -237,7 +237,7 @@ class MasterDataController extends Controller
             'map_image' => $mapImage,
         ]);
 
-        return back()->with('success', 'Gedung baru berhasil ditambahkan ke simulasi map.');
+        return back()->with('success', 'Gedung baru berhasil ditambahkan ke Virtual Map Sekolah.');
     }
 
     public function updateBuilding(Request $request, Building $building): RedirectResponse
