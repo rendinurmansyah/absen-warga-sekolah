@@ -201,7 +201,8 @@ document.addEventListener('alpine:init', () => {
                 this.isError = !res.ok || !data.success;
                 this.feedback = data.message || 'Gagal memproses QR ruangan.';
 
-                if (data.success) {
+                if (res.ok && data.success) {
+                    window.playScanSuccessSound?.('room');
                     this.manualQr = '';
                     await this.scanner.stopCamera();
 

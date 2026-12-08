@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.8.1] - 2026-12-08
+### Ditambahkan
+- Efek suara konfirmasi (`window.playScanSuccessSound`) menggunakan Web Audio API di [app.js](resources/js/app.js) yang diputar otomatis setiap kali scan berhasil pada [qr-login.blade.php](resources/views/auth/qr-login.blade.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php).
+
+---
+
 ## [v1.8.0] - 2026-12-08
 ### Ditambahkan
 - Model & tabel `out_of_school_permits` ([OutOfSchoolPermit.php](app/Models/OutOfSchoolPermit.php)) beserta QR statis `out_permit` di [QrTokenService.php](app/Services/QrTokenService.php) & poster cetak A4 khusus **Izin Keluar & Pembelajaran di Luar Sekolah (Bukan Scan Pulang)** di [qr-center.blade.php](resources/views/admin/qr-center.blade.php).

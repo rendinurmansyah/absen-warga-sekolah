@@ -8,6 +8,73 @@ window.Chart = Chart;
 window.Html5Qrcode = Html5Qrcode;
 window.createIsoOfficeRenderer = createIsoOfficeRenderer;
 
+// Web Audio API Scan Success Chime (tanpa dependensi file audio eksternal)
+let sharedAudioCtx = null;
+
+function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new AudioCtx();
+    }
+    return sharedAudioCtx;
+}
+
+window.unlockScanAudio = function () {
+    try {
+        const ctx = getAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+    } catch (_) {}
+};
+
+document.addEventListener('pointerdown', () => window.unlockScanAudio(), { passive: true });
+document.addEventListener('keydown', () => window.unlockScanAudio(), { passive: true });
+
+window.playScanSuccessSound = function (variant = 'default') {
+    try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+        }
+
+        const tones = variant === 'login'
+            ? [
+                { freq: 783.99, offset: 0, duration: 0.11 },
+                { freq: 1046.5, offset: 0.09, duration: 0.12 },
+                { freq: 1318.51, offset: 0.18, duration: 0.18 },
+            ]
+            : variant === 'room'
+                ? [
+                    { freq: 880, offset: 0, duration: 0.1 },
+                    { freq: 1174.66, offset: 0.085, duration: 0.17 },
+                ]
+                : [
+                    { freq: 880, offset: 0, duration: 0.1 },
+                    { freq: 1318.51, offset: 0.085, duration: 0.18 },
+                ];
+
+        const baseTime = ctx.currentTime + 0.01;
+        tones.forEach(({ freq, offset, duration }) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, baseTime + offset);
+
+            gain.gain.setValueAtTime(0.0001, baseTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.22, baseTime + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, baseTime + offset + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(baseTime + offset);
+            osc.stop(baseTime + offset + duration + 0.02);
+        });
+    } catch (_) {}
+};
+
 // Global helper for acquiring current GPS coordinates
 window.getCurrentGps = function (timeoutMs = 7000) {
     return new Promise((resolve) => {
@@ -45,6 +112,7 @@ window.createQrScanner = function (elementId, onDecoded, onError) {
 
     return {
         async startCamera() {
+            window.unlockScanAudio();
             if (running) return;
             html5Qr = new Html5Qrcode(elementId);
             const config = { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1.0 };
@@ -92,6 +160,7 @@ window.createQrScanner = function (elementId, onDecoded, onError) {
             }
         },
         async scanFile(file) {
+            window.unlockScanAudio();
             if (!file) return;
             await this.stopCamera();
             const fileScanner = new Html5Qrcode(elementId);

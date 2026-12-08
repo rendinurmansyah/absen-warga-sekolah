@@ -158,8 +158,11 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 this.statusMessage = data.message;
+                window.playScanSuccessSound?.('login');
                 await this.scanner.stopCamera();
-                window.location.href = data.redirect;
+                setTimeout(() => {
+                    window.location.href = data.redirect;
+                }, 260);
             } catch (_) {
                 this.isError = true;
                 this.statusMessage = 'Terjadi kesalahan jaringan saat memverifikasi QR.';

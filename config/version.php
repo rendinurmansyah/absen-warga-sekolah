@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.8.0',
+    'current' => 'v1.8.1',
     'history' => [
+        [
+            'version' => 'v1.8.1',
+            'date' => '2026-12-08',
+            'title' => 'Efek Suara Saat Scan Barcode Berhasil',
+            'items' => [
+                'Menambahkan efek suara (chime konfirmasi via Web Audio API) pada setiap pemindaian QR berhasil untuk Login QR, Absen Masuk/Pulang, Izin Keluar Sekolah, dan Masuk/Keluar Ruangan.',
+            ],
+        ],
         [
             'version' => 'v1.8.0',
             'date' => '2026-12-08',

@@ -231,7 +231,8 @@ document.addEventListener('alpine:init', () => {
                         this.permitNote = '';
                     }
                 }
-                if (data.success) {
+                if (res.ok && data.success) {
+                    window.playScanSuccessSound?.('attendance');
                     this.manualQr = '';
                     await this.scanner.stopCamera();
                 }
