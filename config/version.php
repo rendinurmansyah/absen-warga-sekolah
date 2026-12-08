@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.10.2',
+    'current' => 'v1.10.3',
     'history' => [
+        [
+            'version' => 'v1.10.3',
+            'date' => '2026-12-08',
+            'title' => 'Overview Virtual Map Menampilkan List Nama & Avatar Khusus Dalam Ruangan',
+            'items' => [
+                'Menampilkan avatar guru dan staff hanya saat melihat interior ruangan (pilihan Gedung & Lantai) agar tampilan Virtual Map tetap bersih dan proporsional.',
+                'Mengubah indikator penghuni aktif pada mode Overview Sekolah menjadi daftar nama pegawai beserta kode ruangan langsung di dalam kartu label tiap gedung.',
+            ],
+        ],
         [
             'version' => 'v1.10.2',
             'date' => '2026-12-08',

@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.10.3] - 2026-12-08
+### Diubah
+- Memfokuskan render avatar karakter guru/staff aktif hanya di dalam ruangan ([iso-office-map.js](resources/js/iso-office-map.js) `renderBuildingFloor()`), sedangkan mode **Overview Sekolah** (`renderSchoolOverview()`) menampilkan **daftar nama pegawai + kode ruangan** secara rapi langsung pada label pill setiap gedung (`measurePillLabel()` / `drawPillLabel()`).
+
+---
+
 ## [v1.10.2] - 2026-12-08
 ### Diperbaiki
 - Memperbaiki posisi avatar guru/staff aktif di mode **Overview Sekolah** pada [iso-office-map.js](resources/js/iso-office-map.js) (`getOverviewEntranceAnchor()`, `z = 0.8`) agar tampil di permukaan pelataran / area pintu masuk gedung, tidak lagi muncul di atas atap gedung.

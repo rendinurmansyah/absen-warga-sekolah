@@ -300,22 +300,30 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         }
     }
 
-    function measurePillLabel(line1, line2 = null) {
+    function measurePillLabel(line1, line2 = null, extraLines = []) {
         ctx.save();
         ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
         const w1 = ctx.measureText(line1).width;
         ctx.font = '600 9px "Plus Jakarta Sans", sans-serif';
         const w2 = line2 ? ctx.measureText(line2).width : 0;
+        let maxExtra = 0;
+        if (Array.isArray(extraLines) && extraLines.length > 0) {
+            ctx.font = '600 8.5px "Plus Jakarta Sans", sans-serif';
+            extraLines.forEach((txt) => {
+                maxExtra = Math.max(maxExtra, ctx.measureText(txt).width);
+            });
+        }
         ctx.restore();
+        const extraH = Array.isArray(extraLines) && extraLines.length > 0 ? extraLines.length * 11 + 5 : 0;
         return {
-            boxW: Math.max(w1, w2) + 26,
-            boxH: line2 ? 32 : 21,
+            boxW: Math.max(w1, w2, maxExtra) + 26,
+            boxH: (line2 ? 32 : 21) + extraH,
         };
     }
 
-    function drawPillLabel(cx, cy, line1, line2 = null, accent = '#10b981', active = false) {
+    function drawPillLabel(cx, cy, line1, line2 = null, accent = '#10b981', active = false, extraLines = []) {
         ctx.save();
-        const { boxW, boxH } = measurePillLabel(line1, line2);
+        const { boxW, boxH } = measurePillLabel(line1, line2, extraLines);
         const rx = cx - boxW / 2;
         const ry = cy - boxH / 2;
 
@@ -358,13 +366,30 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             ctx.font = '600 9px "Plus Jakarta Sans", sans-serif';
             ctx.fillText(line2, rx + 16, ry + 25);
         }
+
+        if (Array.isArray(extraLines) && extraLines.length > 0) {
+            const listTop = ry + (line2 ? 30 : 20);
+            ctx.strokeStyle = 'rgba(203, 194, 181, 0.65)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(rx + 8, listTop);
+            ctx.lineTo(rx + boxW - 8, listTop);
+            ctx.stroke();
+
+            ctx.font = '600 8.5px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#334155';
+            extraLines.forEach((txt, i) => {
+                ctx.fillText(txt, rx + 10, listTop + 10 + i * 11);
+            });
+        }
         ctx.restore();
     }
 
     function drawOverlayLabels(labels) {
         const placed = [];
         labels.forEach((lbl) => {
-            const { boxW, boxH } = measurePillLabel(lbl.line1, lbl.line2);
+            const extraLines = Array.isArray(lbl.extraLines) ? lbl.extraLines : [];
+            const { boxW, boxH } = measurePillLabel(lbl.line1, lbl.line2, extraLines);
             const anchorX = lbl.cx;
             const anchorY = lbl.cy;
             let cx = anchorX;
@@ -397,7 +422,7 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             }
 
             placed.push({ cx, cy, boxW, boxH });
-            drawPillLabel(cx, cy, lbl.line1, lbl.line2, lbl.accent, lbl.active);
+            drawPillLabel(cx, cy, lbl.line1, lbl.line2, lbl.accent, lbl.active, extraLines);
         });
     }
 
@@ -765,25 +790,8 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
     }
 
     // ==================== RENDER OVERVIEW SEKOLAH (TATA LETAK PERSIS DENAH, GAYA DIORAMA) ====================
-    function getOverviewEntranceAnchor(building) {
-        const bx = Number(building.iso_x || 0);
-        const by = Number(building.iso_y || 0);
-        const bw = Number(building.iso_w || 100);
-        const bh = Number(building.iso_h || 80);
-
-        switch (building.code) {
-            case 'GD-2':
-                return { x: bx + 85, y: by + 68, dx: 20, dy: 0 };
-            case 'GD-3':
-                return { x: bx + 135, y: by + bh + 10, dx: 20, dy: 0 };
-            default:
-                return { x: bx + Math.min(20, bw * 0.25), y: by + bh + 10, dx: 20, dy: 0 };
-        }
-    }
-
     function renderSchoolOverview(timeSec) {
         const labelQueue = [];
-        const overviewAvatars = [];
 
         // Soft studio shadow under campus slab
         drawFlatQuad(10, 12, -11, 686, 666, 'rgba(68, 52, 34, 0.13)');
@@ -894,15 +902,13 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             }
 
             const buildingAvatars = state.live.avatars.filter((a) => Number(a.building_id) === Number(b.id));
-            const anchor = getOverviewEntranceAnchor(b);
-            buildingAvatars.slice(0, 3).forEach((av, idx) => {
-                overviewAvatars.push({
-                    x: anchor.x + idx * anchor.dx,
-                    y: anchor.y + idx * anchor.dy,
-                    av,
-                    idx,
-                });
-            });
+            const maxListedNames = 3;
+            const extraLines = buildingAvatars
+                .slice(0, maxListedNames)
+                .map((av) => `• ${truncate(av.name, 14)} (${av.room_code})`);
+            if (buildingAvatars.length > maxListedNames) {
+                extraLines.push(`+${buildingAvatars.length - maxListedNames} lainnya`);
+            }
 
             const center = iso(
                 b.iso_x + (b.code === 'GD-2' ? 88 : b.iso_w * 0.5),
@@ -914,17 +920,11 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                 cy: center.y,
                 line1: b.code.replace('GD-', 'GEDUNG '),
                 line2: `${count} aktif • ${b.floors} Lt`,
+                extraLines,
                 accent: count > 0 ? '#10b981' : '#3b82f6',
                 active: isSelected || count > 0,
             });
         });
-
-        overviewAvatars
-            .sort((a, b) => (a.x + a.y) - (b.x + b.y))
-            .forEach(({ x, y, av, idx }) => {
-                const hit = drawCharacter(x, y, 0.8, av, idx, timeSec, true);
-                state.hitRegions.push({ type: 'avatar', id: av.activity_id, circle: hit, data: av });
-            });
 
         drawOverlayLabels(labelQueue);
     }
