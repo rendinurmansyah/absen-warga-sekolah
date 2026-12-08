@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-4">
-    <section class="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-5 shadow-lg">
+    <section class="rounded-3xl bg-gradient-to-br from-[#4f6885] via-[#5e7894] to-[#6e7e99] text-white p-5 shadow-md">
         <h1 class="text-xl font-extrabold">Dashboard Administrator</h1>
         <p class="text-xs text-blue-200 mt-1">Kelola warga sekolah, virtual map sekolah multi-gedung, barcode QR terenkripsi, import CSV, dan laporan Excel.</p>
 

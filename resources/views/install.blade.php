@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#1d4ed8">
+    <meta name="theme-color" content="#f6f3ed">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ \App\Models\Setting::appShortName() }}">
@@ -13,29 +13,29 @@
     <title>Install Aplikasi &mdash; {{ $globalAppName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 safe-top safe-bottom">
+<body class="min-h-screen bg-gradient-to-br from-[#f6f3ed] via-[#f0ece3] to-[#eae5db] text-[#333942] flex flex-col items-center justify-center p-4 safe-top safe-bottom">
 <div class="w-full max-w-md space-y-5" x-data="pwaDedicatedInstaller()">
     <div class="text-center space-y-2.5">
-        <img src="{{ $globalAppIconUrl }}" alt="Ikon {{ $globalAppName }}" class="w-20 h-20 rounded-3xl object-cover bg-white/10 mx-auto shadow-2xl ring-4 ring-blue-500/30">
-        <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+        <img src="{{ $globalAppIconUrl }}" alt="Ikon {{ $globalAppName }}" class="w-20 h-20 rounded-3xl object-cover bg-white mx-auto shadow-md ring-4 ring-[#dce4ee] border border-[#e4ddd1] p-1">
+        <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-[#eaf0f7] text-[#3c5e88] border border-[#d4e0ed]">
             Mobile App Shortcut (PWA)
         </span>
-        <h1 class="text-2xl font-extrabold tracking-tight text-white">{{ $globalAppName }}</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-[#2b313a]">{{ $globalAppName }}</h1>
         @if($globalAppName !== $schoolName)
-            <p class="text-xs font-semibold text-blue-300">{{ $schoolName }}</p>
+            <p class="text-xs font-semibold text-[#52739a]">{{ $schoolName }}</p>
         @endif
-        <p class="text-xs text-slate-400">
+        <p class="text-xs text-[#6f6b64]">
             Pasang pintasan aplikasi ke layar utama HP Android atau iPhone agar tampil penuh seperti aplikasi native.
         </p>
     </div>
 
-    <div class="rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-5 space-y-4">
+    <div class="rounded-3xl bg-white/95 border border-[#e4ddd1] shadow-[0_14px_40px_-14px_rgba(48,42,34,0.12)] p-5 space-y-4">
         {{-- Status Sudah Terpasang --}}
         <template x-if="isStandalone">
-            <div class="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-4 text-center space-y-2">
-                <p class="text-sm font-extrabold text-emerald-300">Aplikasi Sudah Terpasang!</p>
-                <p class="text-xs text-slate-300">Anda saat ini membuka aplikasi langsung dari mode layar penuh / Home Screen.</p>
-                <a href="{{ auth()->check() ? route('home') : route('login') }}" class="inline-block mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+            <div class="rounded-2xl bg-[#eef6f1] border border-[#cce2d4] p-4 text-center space-y-2">
+                <p class="text-sm font-extrabold text-[#396b56]">Aplikasi Sudah Terpasang!</p>
+                <p class="text-xs text-[#547566]">Anda saat ini membuka aplikasi langsung dari mode layar penuh / Home Screen.</p>
+                <a href="{{ auth()->check() ? route('home') : route('login') }}" class="inline-block mt-2 px-5 py-2.5 rounded-xl bg-[#558470] hover:bg-[#47715f] text-xs font-bold text-white transition">
                     Buka Aplikasi Sekarang
                 </a>
             </div>
@@ -49,13 +49,13 @@
                     <button type="button"
                             @click="triggerInstall()"
                             x-show="canPrompt"
-                            class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-sm font-extrabold text-white shadow-lg transition">
+                            class="w-full py-3.5 px-4 rounded-2xl bg-[#52739a] hover:bg-[#446285] text-sm font-extrabold text-white shadow-md transition">
                         Install &amp; Tambahkan ke Layar Utama
                     </button>
 
-                    <div x-show="!canPrompt" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-2">
-                        <p class="text-xs font-bold text-blue-300">Cara Install di Google Chrome (Android):</p>
-                        <ol class="text-xs text-slate-300 list-decimal list-inside space-y-1.5 leading-relaxed">
+                    <div x-show="!canPrompt" class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
+                        <p class="text-xs font-bold text-[#35537a]">Cara Install di Google Chrome (Android):</p>
+                        <ol class="text-xs text-[#5a5f68] list-decimal list-inside space-y-1.5 leading-relaxed">
                             <li>Buka halaman ini menggunakan <strong>Google Chrome</strong> (pastikan koneksi HTTPS).</li>
                             <li>Ketuk ikon menu <strong>titik tiga (⋮)</strong> di pojok kanan atas browser.</li>
                             <li>Pilih <strong>Tambahkan ke layar utama</strong> / <strong>Install App</strong>.</li>
@@ -65,9 +65,9 @@
                 </div>
 
                 {{-- Panduan Khusus iPhone / iPad (iOS) --}}
-                <div x-show="isIos" class="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-2">
-                    <p class="text-xs font-bold text-indigo-300">Cara Pasang Shortcut di iPhone / iPad (iOS):</p>
-                    <ol class="text-xs text-slate-300 list-decimal list-inside space-y-1.5 leading-relaxed">
+                <div x-show="isIos" class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
+                    <p class="text-xs font-bold text-[#4e6785]">Cara Pasang Shortcut di iPhone / iPad (iOS):</p>
+                    <ol class="text-xs text-[#5a5f68] list-decimal list-inside space-y-1.5 leading-relaxed">
                         <li>Buka halaman ini melalui browser <strong>Safari</strong> atau <strong>Google Chrome</strong> di iPhone.</li>
                         <li>Ketuk tombol <strong>Share</strong> (ikon kotak dengan panah ke atas).</li>
                         <li>Gulir ke bawah lalu pilih <strong>Add to Home Screen</strong> (Tambah ke Layar Utama).</li>
@@ -76,16 +76,16 @@
                 </div>
 
                 <template x-if="statusText">
-                    <p class="text-xs text-center text-emerald-300 font-semibold" x-text="statusText"></p>
+                    <p class="text-xs text-center text-[#396b56] font-semibold" x-text="statusText"></p>
                 </template>
             </div>
         </template>
 
-        <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-            <a href="{{ auth()->check() ? route('home') : route('login') }}" class="text-blue-400 hover:text-blue-300 font-semibold">
+        <div class="pt-3 border-t border-[#efe9de] flex items-center justify-between text-xs">
+            <a href="{{ auth()->check() ? route('home') : route('login') }}" class="text-[#52739a] hover:text-[#415f82] font-semibold">
                 &larr; {{ auth()->check() ? 'Kembali ke Aplikasi' : 'Masuk ke Login QR' }}
             </a>
-            <span class="text-slate-500 font-mono">/install</span>
+            <span class="text-[#969086] font-mono">/install</span>
         </div>
     </div>
 </div>

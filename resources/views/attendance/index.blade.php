@@ -97,7 +97,7 @@
             </div>
         </template>
 
-        <div id="attendance-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200"></div>
+        <div id="attendance-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-[#efeae0] border border-[#ddd5c7]"></div>
 
         <button type="button" @click="startScanner()" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">
             Buka Kamera

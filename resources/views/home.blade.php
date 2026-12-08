@@ -6,7 +6,7 @@
 <div class="space-y-4" x-data="profileEditor({ avatarUrl: @js($user->avatar_url) })">
     {{-- Kartu Profil Utama (Banner, Foto Berbingkai, Biodata, Jabatan, Tugas Tambahan) --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 overflow-hidden">
-        <div class="h-24 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 relative px-5 pt-4 flex items-start justify-between">
+        <div class="h-24 bg-gradient-to-r from-[#587699] via-[#6b86a4] to-[#566b7d] relative px-5 pt-4 flex items-start justify-between">
             <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
                 {{ $user->role->label() }} &bull; {{ $schoolName }}
             </span>
@@ -103,7 +103,7 @@
 
     {{-- Akses Cepat Pimpinan / Pengelola / Admin --}}
     @if($user->canManageAcademicAndWorkrooms())
-        <section class="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 flex flex-wrap items-center justify-between gap-3">
+        <section class="rounded-3xl bg-gradient-to-r from-[#4b5d6d] to-[#5f7486] text-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div>
                 <p class="text-xs text-slate-300">Akses {{ $user->role->label() }}</p>
                 <p class="text-sm font-bold">

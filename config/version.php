@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.9.2',
+    'current' => 'v1.9.3',
     'history' => [
+        [
+            'version' => 'v1.9.3',
+            'date' => '2026-12-08',
+            'title' => 'Redesign Palet Warna UI Soft & Estetik',
+            'items' => [
+                'Menyelaraskan seluruh tema warna antarmuka dengan palet soft warm editorial (kanvas linen #f6f3ed, panel ivory hangat #fdfbf7, aksen dusty steel-blue, sage green, warm honey, dan dusty rose).',
+                'Meredesign halaman Login QR, Install PWA, Sidebar Desktop, Header Frosted Mobile, Banner Profil & Admin Dashboard, kartu status ruangan aktif, serta palet grafik Chart.js Laporan agar lebih lembut, nyaman di mata, dan selaras dengan Virtual Map Sekolah.',
+            ],
+        ],
         [
             'version' => 'v1.9.2',
             'date' => '2026-12-08',

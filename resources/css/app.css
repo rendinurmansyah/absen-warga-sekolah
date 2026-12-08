@@ -5,13 +5,81 @@
 
 @theme {
     --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* Soft Warm Editorial Palette */
+    --color-slate-50: #fbf9f5;
+    --color-slate-100: #f3efe7;
+    --color-slate-200: #e6dfd3;
+    --color-slate-300: #d5cdc0;
+    --color-slate-400: #9f988d;
+    --color-slate-500: #757068;
+    --color-slate-600: #555961;
+    --color-slate-700: #3f4650;
+    --color-slate-800: #333a44;
+    --color-slate-900: #2e3742;
+    --color-slate-950: #232b34;
+
+    --color-blue-50: #eff4f9;
+    --color-blue-100: #dfe9f3;
+    --color-blue-200: #c7d8ea;
+    --color-blue-300: #9db8d6;
+    --color-blue-400: #7396bc;
+    --color-blue-500: #5d80a7;
+    --color-blue-600: #507197;
+    --color-blue-700: #415e81;
+
+    --color-indigo-50: #f2f1f8;
+    --color-indigo-100: #e4e2f2;
+    --color-indigo-500: #7879a8;
+    --color-indigo-600: #666898;
+    --color-indigo-700: #535580;
+
+    --color-emerald-50: #eef6f1;
+    --color-emerald-100: #d9ece1;
+    --color-emerald-200: #bcdcc9;
+    --color-emerald-300: #94c5aa;
+    --color-emerald-500: #5d9b82;
+    --color-emerald-600: #4c866f;
+    --color-emerald-700: #3b6b58;
+
+    --color-amber-50: #fcf6ea;
+    --color-amber-100: #f7e9cd;
+    --color-amber-200: #edd4a6;
+    --color-amber-500: #d3984c;
+    --color-amber-600: #bb8038;
+    --color-amber-700: #936226;
+
+    --color-rose-50: #fdf1f2;
+    --color-rose-100: #fae0e3;
+    --color-rose-200: #f2c4c9;
+    --color-rose-500: #cf6e78;
+    --color-rose-600: #bc5b66;
+    --color-rose-700: #97434d;
 }
 
 @layer base {
     html, body {
         -webkit-tap-highlight-color: transparent;
         overscroll-behavior-y: contain;
+        background-color: #f6f3ed;
+        color: #333942;
     }
+
+    ::selection {
+        background-color: #d7e3ef;
+        color: #263950;
+    }
+
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(90, 122, 159, 0.16);
+    }
+}
+
+.soft-card {
+    background-color: rgba(255, 255, 255, 0.94);
+    border-color: rgba(226, 219, 208, 0.85);
+    box-shadow: 0 6px 24px -8px rgba(45, 40, 34, 0.08);
 }
 
 .safe-bottom {

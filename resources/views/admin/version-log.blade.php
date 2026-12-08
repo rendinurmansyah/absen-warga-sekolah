@@ -4,13 +4,13 @@
 
 @section('content')
 <div class="space-y-4">
-    <section class="rounded-3xl bg-gradient-to-r from-slate-900 to-blue-950 text-white p-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+    <section class="rounded-3xl bg-gradient-to-r from-[#4f6885] to-[#637c96] text-white p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
         <div>
-            <p class="text-[11px] uppercase tracking-wider text-blue-300 font-bold">Catatan Rilis Sistem</p>
+            <p class="text-[11px] uppercase tracking-wider text-[#d9e5f2] font-bold">Catatan Rilis Sistem</p>
             <h1 class="text-xl font-extrabold mt-0.5">Log Versi Aplikasi</h1>
-            <p class="text-xs text-slate-300 mt-0.5">Riwayat pembaruan fitur, perbaikan, dan sinkronisasi sistem.</p>
+            <p class="text-xs text-[#e5ebf2] mt-0.5">Riwayat pembaruan fitur, perbaikan, dan sinkronisasi sistem.</p>
         </div>
-        <span class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-mono text-sm font-extrabold">
+        <span class="px-4 py-2 rounded-2xl bg-white/15 border border-white/25 text-[#eef7f2] font-mono text-sm font-extrabold">
             Versi Aktif: {{ $currentVersion }}
         </span>
     </section>

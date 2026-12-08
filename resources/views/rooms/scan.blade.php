@@ -22,27 +22,27 @@
 })">
     {{-- Status Sesi Ruangan Saat Ini --}}
     <section class="rounded-3xl p-5 shadow-sm border"
-             :class="active ? 'bg-emerald-950 text-white border-emerald-800' : 'bg-white text-slate-900 border-slate-200'">
+             :class="active ? 'bg-gradient-to-br from-[#eaf4ef] to-[#f4f9f6] text-[#28483c] border-[#c4dfd1]' : 'bg-white text-slate-900 border-slate-200'">
         <template x-if="active">
             <div class="space-y-3">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d4ebdf] text-[#2c624d] border border-[#b7dac7]">
                             Sedang Berada di Ruangan
                         </span>
-                        <h1 class="text-xl font-extrabold mt-2" x-text="active.room_name + ' (' + active.room_code + ')'"></h1>
-                        <p class="text-xs text-emerald-200" x-text="active.building_name + ' • Lantai ' + active.floor"></p>
+                        <h1 class="text-xl font-extrabold mt-2 text-[#1f3d32]" x-text="active.room_name + ' (' + active.room_code + ')'"></h1>
+                        <p class="text-xs text-[#4b7263]" x-text="active.building_name + ' • Lantai ' + active.floor"></p>
                     </div>
                     <div class="text-right">
-                        <p class="text-[11px] text-emerald-300">Masuk Pukul</p>
-                        <p class="font-mono text-sm font-bold" x-text="active.entered_at_human"></p>
+                        <p class="text-[11px] text-[#4b7263]">Masuk Pukul</p>
+                        <p class="font-mono text-sm font-bold text-[#1f3d32]" x-text="active.entered_at_human"></p>
                     </div>
                 </div>
-                <div class="rounded-2xl bg-black/25 px-3.5 py-2.5 text-xs flex items-center justify-between">
+                <div class="rounded-2xl bg-white/75 border border-[#cce2d6] px-3.5 py-2.5 text-xs flex items-center justify-between text-[#35564a]">
                     <span>GPS memantau lokasi secara berkala</span>
-                    <span class="font-semibold text-emerald-300" x-text="active.gps_label"></span>
+                    <span class="font-semibold text-[#316b55]" x-text="active.gps_label"></span>
                 </div>
-                <p class="text-xs text-emerald-100/90">
+                <p class="text-xs text-[#3e6456]">
                     Scan <strong>QR Ruangan yang sama</strong> untuk mengakhiri sesi (menghentikan timer &amp; GPS) sebelum pindah ke ruangan lain.
                 </p>
             </div>
@@ -99,7 +99,7 @@
             </div>
         </template>
 
-        <div id="room-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200"></div>
+        <div id="room-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-[#efeae0] border border-[#ddd5c7]"></div>
 
         <button type="button" @click="startScanner()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
             Buka Kamera

@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.9.3] - 2026-12-08
+### Diubah (Redesign Warna UI Soft & Estetik)
+- Memperbarui token warna dasar Tailwind CSS di [app.css](resources/css/app.css) ke palet soft warm editorial (`#f6f3ed` warm linen canvas, muted slate/stone, dusty blue, sage green, warm amber, dan dusty rose).
+- Meredesign tampilan utama pada [layouts/app.blade.php](resources/views/layouts/app.blade.php) (sidebar ivory hangat & header frosted glass), [qr-login.blade.php](resources/views/auth/qr-login.blade.php), [install.blade.php](resources/views/install.blade.php), [home.blade.php](resources/views/home.blade.php), [admin/dashboard.blade.php](resources/views/admin/dashboard.blade.php), [admin/version-log.blade.php](resources/views/admin/version-log.blade.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), [rooms/scan.blade.php](resources/views/rooms/scan.blade.php), serta palet grafik pastel di [reports/index.blade.php](resources/views/reports/index.blade.php).
+
+---
+
 ## [v1.9.2] - 2026-12-08
 ### Ditingkatkan (Audit & Akurasi Ketat GPS)
 - Memperketat [GpsService.php](app/Services/GpsService.php), [AttendanceService.php](app/Services/AttendanceService.php), dan [RoomActivityService.php](app/Services/RoomActivityService.php): menghapus kelonggaran `+60m` pada sinyal lemah, menambahkan batas akurasi maksimal (`gps_max_accuracy_meters`, default `35m`), mewajibkan kesesuaian radius area sekolah (`school_radius_meters`, default `50m`), serta memblokir scan masuk/keluar ruangan di luar radius ruangan (`gps_strict_margin_meters`, default `2m`).

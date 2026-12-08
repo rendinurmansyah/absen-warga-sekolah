@@ -281,9 +281,9 @@ document.addEventListener('DOMContentLoaded', () => {
             data: {
                 labels: dailyData.labels,
                 datasets: [
-                    { label: 'Total Hadir', data: dailyData.present, backgroundColor: '#3b82f6', borderRadius: 6 },
-                    { label: 'Absen Sah (2x)', data: dailyData.valid, backgroundColor: '#10b981', borderRadius: 6 },
-                    { label: 'Terlambat', data: dailyData.late, backgroundColor: '#f59e0b', borderRadius: 6 },
+                    { label: 'Total Hadir', data: dailyData.present, backgroundColor: '#6b8cb3', borderRadius: 6 },
+                    { label: 'Absen Sah (2x)', data: dailyData.valid, backgroundColor: '#6ca88f', borderRadius: 6 },
+                    { label: 'Terlambat', data: dailyData.late, backgroundColor: '#dfa960', borderRadius: 6 },
                 ],
             },
             options: {
@@ -302,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels: roomData.labels.length ? roomData.labels : ['Belum ada data'],
                 datasets: [{
                     data: roomData.counts.length ? roomData.counts : [1],
-                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6'],
+                    backgroundColor: ['#6b8cb3', '#6ca88f', '#dfa960', '#8d89b8', '#cf899a', '#68aba6'],
                 }],
             },
             options: {
