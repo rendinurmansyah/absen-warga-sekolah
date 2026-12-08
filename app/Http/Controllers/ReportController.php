@@ -22,6 +22,13 @@ class ReportController extends Controller
     {
         $startDate = $request->string('start_date')->toString() ?: today()->subDays(6)->toDateString();
         $endDate = $request->string('end_date')->toString() ?: today()->toDateString();
+        $userId = $request->integer('user_id') ?: null;
+
+        $users = User::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'role']);
+        $selectedUser = $userId ? $users->firstWhere('id', $userId) : null;
 
         $totalGuruStaff = User::query()
             ->whereIn('role', [UserRole::Guru->value, UserRole::Staff->value])
@@ -35,11 +42,13 @@ class ReportController extends Controller
         $todayLeave = LeaveReport::query()->whereDate('date', today())->count();
         $activeInRooms = RoomActivity::query()->where('status', 'active')->count();
 
-        // Chart 1: Kehadiran 7 hari terakhir
+        // Chart 1: Kehadiran 7 hari terakhir (mengikuti filter user bila dipilih)
         $chartDates = collect(range(6, 0))->map(fn (int $days): string => today()->subDays($days)->toDateString());
         $dailyCounts = Attendance::query()
             ->select('date', DB::raw('COUNT(*) as total'), DB::raw('SUM(CASE WHEN is_late = 1 THEN 1 ELSE 0 END) as late_total'), DB::raw('SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) as valid_total'))
-            ->whereBetween('date', [$chartDates->first(), $chartDates->last()])
+            ->whereDate('date', '>=', $chartDates->first())
+            ->whereDate('date', '<=', $chartDates->last())
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->groupBy('date')
             ->get()
             ->keyBy(fn ($r) => $r->date->toDateString());
@@ -56,6 +65,7 @@ class ReportController extends Controller
             ->select('room_id', DB::raw('COUNT(*) as visit_count'))
             ->with('room')
             ->whereBetween('entered_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->groupBy('room_id')
             ->orderByDesc('visit_count')
             ->limit(6)
@@ -68,7 +78,9 @@ class ReportController extends Controller
 
         $attendances = Attendance::query()
             ->with('user')
-            ->whereBetween('date', [$startDate, $endDate])
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('date')
             ->orderByDesc('check_in_at')
             ->limit(100)
@@ -77,13 +89,16 @@ class ReportController extends Controller
         $roomActivities = RoomActivity::query()
             ->with(['user', 'room.building'])
             ->whereBetween('entered_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('entered_at')
             ->limit(100)
             ->get();
 
         $leaveReports = LeaveReport::query()
             ->with('user')
-            ->whereBetween('date', [$startDate, $endDate])
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('date')
             ->limit(50)
             ->get();
@@ -91,6 +106,16 @@ class ReportController extends Controller
         return view('reports.index', [
             'startDate' => $startDate,
             'endDate' => $endDate,
+            'userId' => $userId,
+            'users' => $users,
+            'selectedUser' => $selectedUser,
+            'filteredSummary' => [
+                'present' => $attendances->count(),
+                'valid' => $attendances->where('is_valid', true)->count(),
+                'late' => $attendances->where('is_late', true)->count(),
+                'room_sessions' => $roomActivities->count(),
+                'leaves' => $leaveReports->count(),
+            ],
             'stats' => [
                 'total_guru_staff' => $totalGuruStaff,
                 'today_present' => $todayPresent,
@@ -113,7 +138,8 @@ class ReportController extends Controller
     {
         $startDate = $request->string('start_date')->toString() ?: today()->startOfMonth()->toDateString();
         $endDate = $request->string('end_date')->toString() ?: today()->toDateString();
+        $userId = $request->integer('user_id') ?: null;
 
-        return $this->excelExportService->downloadRecap($startDate, $endDate);
+        return $this->excelExportService->downloadRecap($startDate, $endDate, $userId);
     }
 }

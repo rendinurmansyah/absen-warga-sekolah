@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.7.3] - 2026-12-08
+### Ditambahkan
+- Filter laporan **per user (`user_id`)** pada [ReportController.php](app/Http/Controllers/ReportController.php), [reports/index.blade.php](resources/views/reports/index.blade.php), dan [ExcelExportService.php](app/Services/ExcelExportService.php) untuk menyaring grafik kehadiran, grafik ruangan, tabel absensi masuk/pulang, log aktivitas ruangan, laporan izin, serta file unduhan `.xlsx`.
+- Banner ringkasan khusus per user saat filter aktif serta tautan klik nama user langsung di tabel laporan.
+
+---
+
 ## [v1.7.2] - 2026-12-08
 ### Ditambahkan
 - Pengelolaan multi-kontak **Chat WhatsApp Tujuan** (`wa_contacts`) di [settings.blade.php](resources/views/admin/settings.blade.php) & [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php): admin dapat menambah banyak nomor kontak beserta nama/jabatan dan keterangan, mengubah urutan kontak utama, atau menghapus kontak.

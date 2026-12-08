@@ -5,19 +5,24 @@ namespace App\Services;
 use App\Models\Attendance;
 use App\Models\LeaveReport;
 use App\Models\RoomActivity;
+use App\Models\User;
+use Illuminate\Support\Str;
 use Shuchkin\SimpleXLSXGen;
 use Symfony\Component\HttpFoundation\Response;
 
 class ExcelExportService
 {
-    public function downloadRecap(?string $startDate = null, ?string $endDate = null): Response
+    public function downloadRecap(?string $startDate = null, ?string $endDate = null, ?int $userId = null): Response
     {
         $start = $startDate ?: today()->startOfMonth()->toDateString();
         $end = $endDate ?: today()->toDateString();
+        $selectedUser = $userId ? User::query()->find($userId) : null;
 
         $attendances = Attendance::query()
             ->with('user')
-            ->whereBetween('date', [$start, $end])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('date')
             ->get();
 
@@ -42,6 +47,7 @@ class ExcelExportService
         $activities = RoomActivity::query()
             ->with(['user', 'room.building'])
             ->whereBetween('entered_at', [$start.' 00:00:00', $end.' 23:59:59'])
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('entered_at')
             ->get();
 
@@ -69,7 +75,9 @@ class ExcelExportService
 
         $leaves = LeaveReport::query()
             ->with('user')
-            ->whereBetween('date', [$start, $end])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('date')
             ->get();
 
@@ -92,7 +100,8 @@ class ExcelExportService
         $xlsx->addSheet($roomSheet, 'Aktivitas Ruangan');
         $xlsx->addSheet($leaveSheet, 'Laporan Izin');
 
-        $filename = "rekap-absensi-{$start}-sd-{$end}.xlsx";
+        $userSlug = $selectedUser ? '-'.Str::slug($selectedUser->name) : '';
+        $filename = "rekap-absensi{$userSlug}-{$start}-sd-{$end}.xlsx";
         $binary = $xlsx->__toString();
 
         return response($binary, 200, [

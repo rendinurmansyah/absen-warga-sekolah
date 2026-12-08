@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\LeaveType;
 use App\Enums\UserRole;
+use App\Models\Attendance;
 use App\Models\Building;
+use App\Models\LeaveReport;
 use App\Models\Room;
+use App\Models\RoomActivity;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -319,5 +323,89 @@ class AssignmentCsvExcelTest extends TestCase
             ->assertSee('Piket Kurikulum')
             ->assertSee('Tata Usaha')
             ->assertSee('https://wa.me/628111111111', false);
+    }
+
+    public function test_reports_and_excel_export_can_filter_by_user(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $guruA = User::factory()->create(['name' => 'Guru Alpha']);
+        $guruB = User::factory()->create(['name' => 'Guru Beta']);
+
+        $building = Building::factory()->create(['name' => 'Gedung Uji']);
+        $roomA = Room::factory()->create(['building_id' => $building->id, 'name' => 'Ruang Alpha 101']);
+        $roomB = Room::factory()->create(['building_id' => $building->id, 'name' => 'Ruang Beta 102']);
+
+        Attendance::create([
+            'user_id' => $guruA->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 0),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        Attendance::create([
+            'user_id' => $guruB->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 5),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        RoomActivity::create([
+            'user_id' => $guruA->id,
+            'room_id' => $roomA->id,
+            'entered_at' => now()->subMinutes(20),
+            'status' => 'active',
+        ]);
+
+        RoomActivity::create([
+            'user_id' => $guruB->id,
+            'room_id' => $roomB->id,
+            'entered_at' => now()->subMinutes(10),
+            'status' => 'active',
+        ]);
+
+        LeaveReport::create([
+            'user_id' => $guruA->id,
+            'date' => today(),
+            'type' => LeaveType::Izin,
+            'reason' => 'Keperluan keluarga Alpha',
+            'status' => 'reported',
+        ]);
+
+        LeaveReport::create([
+            'user_id' => $guruB->id,
+            'date' => today(),
+            'type' => LeaveType::Sakit,
+            'reason' => 'Sakit demam Beta',
+            'status' => 'reported',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('reports.index', [
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->toDateString(),
+            'user_id' => $guruA->id,
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Menampilkan Laporan Khusus: Guru Alpha')
+            ->assertSee('Ruang Alpha 101')
+            ->assertSee('Keperluan keluarga Alpha')
+            ->assertDontSee('Ruang Beta 102')
+            ->assertDontSee('Sakit demam Beta');
+
+        $exportResponse = $this->actingAs($admin)->get(route('reports.export', [
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->toDateString(),
+            'user_id' => $guruA->id,
+        ]));
+
+        $exportResponse->assertOk();
+        $this->assertStringStartsWith('PK', $exportResponse->getContent());
+        $this->assertStringContainsString('guru-alpha', (string) $exportResponse->headers->get('Content-Disposition'));
     }
 }

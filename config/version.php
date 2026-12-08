@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.7.2',
+    'current' => 'v1.7.3',
     'history' => [
+        [
+            'version' => 'v1.7.3',
+            'date' => '2026-12-08',
+            'title' => 'Filter Laporan & Export Excel Per User',
+            'items' => [
+                'Menambahkan filter pilih warga sekolah (per user) pada halaman Laporan & Dashboard Chart (/reports) serta pada Export Excel (/reports/export).',
+                'Menampilkan banner ringkasan khusus user terpilih (Hadir, Absen Sah, Terlambat, Sesi Ruangan, dan Izin) serta mendukung klik langsung nama user pada tabel laporan.',
+            ],
+        ],
         [
             'version' => 'v1.7.2',
             'date' => '2026-12-08',
