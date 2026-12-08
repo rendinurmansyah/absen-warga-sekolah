@@ -235,8 +235,11 @@ document.addEventListener('alpine:init', () => {
                     window.playScanSuccessSound?.('attendance');
                     this.manualQr = '';
                     await this.scanner.stopCamera();
+                } else {
+                    window.playScanErrorSound?.();
                 }
             } catch (_) {
+                window.playScanErrorSound?.();
                 this.isError = true;
                 this.feedback = 'Gagal terhubung ke server.';
             } finally {

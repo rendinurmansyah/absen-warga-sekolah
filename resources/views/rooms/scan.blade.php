@@ -213,8 +213,11 @@ document.addEventListener('alpine:init', () => {
                         this.active = null;
                         window.dispatchEvent(new CustomEvent('room-activity-updated', { detail: null }));
                     }
+                } else {
+                    window.playScanErrorSound?.();
                 }
             } catch (_) {
+                window.playScanErrorSound?.();
                 this.isError = true;
                 this.feedback = 'Terjadi gangguan koneksi.';
             } finally {

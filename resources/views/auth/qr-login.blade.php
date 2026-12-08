@@ -151,6 +151,7 @@ document.addEventListener('alpine:init', () => {
 
                 const data = await res.json();
                 if (!res.ok || !data.success) {
+                    window.playScanErrorSound?.();
                     this.isError = true;
                     this.statusMessage = data.message || 'Login QR gagal.';
                     this.submitting = false;
@@ -164,6 +165,7 @@ document.addEventListener('alpine:init', () => {
                     window.location.href = data.redirect;
                 }, 260);
             } catch (_) {
+                window.playScanErrorSound?.();
                 this.isError = true;
                 this.statusMessage = 'Terjadi kesalahan jaringan saat memverifikasi QR.';
                 this.submitting = false;

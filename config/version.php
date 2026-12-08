@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.8.1',
+    'current' => 'v1.8.2',
     'history' => [
+        [
+            'version' => 'v1.8.2',
+            'date' => '2026-12-08',
+            'title' => 'Efek Suara Scan Gagal / Ditolak',
+            'items' => [
+                'Menambahkan efek suara khusus saat pemindaian QR gagal, tidak terbaca dari gambar, ditolak validasi server, atau gangguan koneksi pada halaman Login QR, Absensi & Izin Keluar, serta Scan Ruangan.',
+            ],
+        ],
         [
             'version' => 'v1.8.1',
             'date' => '2026-12-08',

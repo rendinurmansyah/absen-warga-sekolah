@@ -32,7 +32,7 @@ window.unlockScanAudio = function () {
 document.addEventListener('pointerdown', () => window.unlockScanAudio(), { passive: true });
 document.addEventListener('keydown', () => window.unlockScanAudio(), { passive: true });
 
-window.playScanSuccessSound = function (variant = 'default') {
+function playToneSequence(tones, waveType = 'sine', peakGain = 0.22) {
     try {
         const ctx = getAudioContext();
         if (!ctx) return;
@@ -40,31 +40,15 @@ window.playScanSuccessSound = function (variant = 'default') {
             ctx.resume().catch(() => {});
         }
 
-        const tones = variant === 'login'
-            ? [
-                { freq: 783.99, offset: 0, duration: 0.11 },
-                { freq: 1046.5, offset: 0.09, duration: 0.12 },
-                { freq: 1318.51, offset: 0.18, duration: 0.18 },
-            ]
-            : variant === 'room'
-                ? [
-                    { freq: 880, offset: 0, duration: 0.1 },
-                    { freq: 1174.66, offset: 0.085, duration: 0.17 },
-                ]
-                : [
-                    { freq: 880, offset: 0, duration: 0.1 },
-                    { freq: 1318.51, offset: 0.085, duration: 0.18 },
-                ];
-
         const baseTime = ctx.currentTime + 0.01;
         tones.forEach(({ freq, offset, duration }) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = 'sine';
+            osc.type = waveType;
             osc.frequency.setValueAtTime(freq, baseTime + offset);
 
             gain.gain.setValueAtTime(0.0001, baseTime + offset);
-            gain.gain.exponentialRampToValueAtTime(0.22, baseTime + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, baseTime + offset + duration);
 
             osc.connect(gain);
@@ -73,6 +57,33 @@ window.playScanSuccessSound = function (variant = 'default') {
             osc.stop(baseTime + offset + duration + 0.02);
         });
     } catch (_) {}
+}
+
+window.playScanSuccessSound = function (variant = 'default') {
+    const tones = variant === 'login'
+        ? [
+            { freq: 783.99, offset: 0, duration: 0.11 },
+            { freq: 1046.5, offset: 0.09, duration: 0.12 },
+            { freq: 1318.51, offset: 0.18, duration: 0.18 },
+        ]
+        : variant === 'room'
+            ? [
+                { freq: 880, offset: 0, duration: 0.1 },
+                { freq: 1174.66, offset: 0.085, duration: 0.17 },
+            ]
+            : [
+                { freq: 880, offset: 0, duration: 0.1 },
+                { freq: 1318.51, offset: 0.085, duration: 0.18 },
+            ];
+
+    playToneSequence(tones, 'sine', 0.22);
+};
+
+window.playScanErrorSound = function () {
+    playToneSequence([
+        { freq: 329.63, offset: 0, duration: 0.12 },
+        { freq: 220, offset: 0.11, duration: 0.2 },
+    ], 'triangle', 0.24);
 };
 
 // Global helper for acquiring current GPS coordinates
@@ -168,6 +179,7 @@ window.createQrScanner = function (elementId, onDecoded, onError) {
                 const decoded = await fileScanner.scanFile(file, true);
                 onDecoded(decoded);
             } catch (_) {
+                window.playScanErrorSound?.();
                 if (onError) {
                     onError('QR Code tidak terbaca pada gambar tersebut.');
                 }
