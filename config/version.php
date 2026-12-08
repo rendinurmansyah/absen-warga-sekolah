@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.7.1',
+    'current' => 'v1.7.2',
     'history' => [
+        [
+            'version' => 'v1.7.2',
+            'date' => '2026-12-08',
+            'title' => 'Pengaturan Multi-Kontak Chat WhatsApp',
+            'items' => [
+                'Menambahkan pengelolaan daftar kontak chat WhatsApp di /admin/settings sehingga admin dapat menambah, mengubah, menghapus, dan menentukan kontak utama tujuan chat/laporan izin.',
+                'Menampilkan pilihan kontak WhatsApp tujuan (Piket, Kurikulum, Tata Usaha, dll.) di halaman /leave sebelum mengirim pesan atau chat langsung.',
+            ],
+        ],
         [
             'version' => 'v1.7.1',
             'date' => '2026-12-08',

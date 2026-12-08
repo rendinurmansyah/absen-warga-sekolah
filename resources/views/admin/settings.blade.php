@@ -7,7 +7,7 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div>
             <h1 class="text-lg font-extrabold text-slate-900">Pengaturan Sistem &amp; Jam Absensi</h1>
-            <p class="text-xs text-slate-500">Atur identitas &amp; ikon aplikasi, rentang waktu scan masuk &amp; pulang, nomor WhatsApp tujuan laporan izin, dan koordinat sekolah.</p>
+            <p class="text-xs text-slate-500">Atur identitas &amp; ikon aplikasi, rentang waktu scan masuk &amp; pulang, daftar kontak chat WhatsApp tujuan, dan koordinat sekolah.</p>
         </div>
 
         <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-4">
@@ -53,15 +53,58 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Sekolah</label>
-                    <input type="text" name="school_name" value="{{ $settings['school_name'] ?? '' }}" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Sekolah</label>
+                <input type="text" name="school_name" value="{{ $settings['school_name'] ?? '' }}" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            </div>
+
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3" x-data="waContactsManager(@js(old('wa_contacts', $waContacts ?? [])))">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-900">Daftar Kontak Chat WhatsApp Tujuan</h2>
+                        <p class="text-[11px] text-slate-500">Tambahkan dan atur beberapa nomor WhatsApp (Piket, Kurikulum, TU, Admin, Kepala Sekolah) yang dapat dipilih guru/staff saat mengirim izin.</p>
+                    </div>
+                    <button type="button" @click="addContact()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">
+                        + Tambah Kontak WA
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Tujuan Laporan Izin</label>
-                    <input type="text" name="wa_target_number" value="{{ $settings['wa_target_number'] ?? '' }}" required placeholder="6281234567890" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+
+                <div class="space-y-2.5">
+                    <template x-for="(contact, idx) in contacts" :key="idx">
+                        <div class="rounded-xl border border-emerald-200/80 bg-white p-3 space-y-2 shadow-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                          :class="idx === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'"
+                                          x-text="idx === 0 ? 'Kontak Utama' : 'Kontak #' + (idx + 1)"></span>
+                                    <button type="button" x-show="idx > 0" @click="makePrimary(idx)" class="text-[11px] font-semibold text-blue-600 hover:underline">
+                                        Jadikan Utama
+                                    </button>
+                                </div>
+                                <button type="button" x-show="contacts.length > 1" @click="removeContact(idx)" class="text-[11px] font-bold text-rose-600 hover:underline">
+                                    Hapus
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama / Jabatan Kontak</label>
+                                    <input type="text" :name="`wa_contacts[${idx}][label]`" x-model="contact.label" required placeholder="Contoh: Piket Kurikulum" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomor WhatsApp</label>
+                                    <input type="text" :name="`wa_contacts[${idx}][number]`" x-model="contact.number" required placeholder="6281234567890" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan (Opsional)</label>
+                                    <input type="text" :name="`wa_contacts[${idx}][note]`" x-model="contact.note" placeholder="Contoh: Khusus izin mengajar" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
+
+                <input type="hidden" name="wa_target_number" :value="contacts[0]?.number || ''">
             </div>
 
             <div>
@@ -114,4 +157,35 @@
         </form>
     </section>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('waContactsManager', (initialContacts = []) => ({
+        contacts: Array.isArray(initialContacts) && initialContacts.length > 0
+            ? initialContacts.map(c => ({
+                label: c.label || '',
+                number: c.number || '',
+                note: c.note || '',
+            }))
+            : [{ label: 'Admin / Piket Sekolah', number: '6281234567890', note: 'Tujuan utama laporan izin' }],
+
+        addContact() {
+            this.contacts.push({ label: '', number: '', note: '' });
+        },
+
+        removeContact(index) {
+            if (this.contacts.length <= 1) return;
+            this.contacts.splice(index, 1);
+        },
+
+        makePrimary(index) {
+            if (index <= 0 || index >= this.contacts.length) return;
+            const [item] = this.contacts.splice(index, 1);
+            this.contacts.unshift(item);
+        },
+    }));
+});
+</script>
+@endpush
 @endsection

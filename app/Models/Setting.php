@@ -50,4 +50,57 @@ class Setting extends Model
 
         return '/icons/icon-192.png';
     }
+
+    public static function normalizeWaNumber(?string $number): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $number) ?: '';
+        if ($digits === '') {
+            return '6281234567890';
+        }
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+
+        return $digits;
+    }
+
+    /**
+     * @return array<int, array{label: string, number: string, wa_number: string, note: string}>
+     */
+    public static function waContacts(): array
+    {
+        $rawJson = static::getValue('wa_contacts');
+        $parsed = $rawJson ? json_decode($rawJson, true) : null;
+        $contacts = [];
+
+        if (is_array($parsed)) {
+            foreach ($parsed as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $rawNumber = trim((string) ($item['number'] ?? ''));
+                if ($rawNumber === '') {
+                    continue;
+                }
+                $contacts[] = [
+                    'label' => trim((string) ($item['label'] ?? '')) ?: 'Kontak WhatsApp',
+                    'number' => $rawNumber,
+                    'wa_number' => static::normalizeWaNumber($rawNumber),
+                    'note' => trim((string) ($item['note'] ?? '')),
+                ];
+            }
+        }
+
+        if ($contacts === []) {
+            $fallback = trim((string) static::getValue('wa_target_number', '6281234567890')) ?: '6281234567890';
+            $contacts[] = [
+                'label' => 'Admin / Piket Sekolah',
+                'number' => $fallback,
+                'wa_number' => static::normalizeWaNumber($fallback),
+                'note' => 'Tujuan utama laporan izin',
+            ];
+        }
+
+        return $contacts;
+    }
 }

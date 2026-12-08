@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.7.2] - 2026-12-08
+### Ditambahkan
+- Pengelolaan multi-kontak **Chat WhatsApp Tujuan** (`wa_contacts`) di [settings.blade.php](resources/views/admin/settings.blade.php) & [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php): admin dapat menambah banyak nomor kontak beserta nama/jabatan dan keterangan, mengubah urutan kontak utama, atau menghapus kontak.
+- Pilihan kontak WhatsApp di [leave/index.blade.php](resources/views/leave/index.blade.php) & [LeaveReportController.php](app/Http/Controllers/LeaveReportController.php) melalui helper [Setting.php](app/Models/Setting.php) (`Setting::waContacts()`).
+
+---
+
 ## [v1.7.1] - 2026-12-08
 ### Diperbaiki
 - Menyelaraskan [iso-office-map.js](resources/js/iso-office-map.js) agar **tata letak, bentuk gedung, koordinat lantai, dan posisi setiap ruangan** tetap persis mengikuti denah yang diunggah serta bentuk gedung sekolah asli, hanya menerapkan **gaya visual referensi** (latar krem hangat, lantai kayu herringbone isometrik, partisi kaca bingkai hitam pada ruang kantor/lab/perpustakaan, furnitur bernuansa kayu walnut & hitam matte, pohon bulat berplanter, dan status bubble putih).

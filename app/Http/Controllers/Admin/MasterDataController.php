@@ -431,6 +431,7 @@ class MasterDataController extends Controller
     {
         return view('admin.settings', [
             'settings' => Setting::allAsMap(),
+            'waContacts' => Setting::waContacts(),
         ]);
     }
 
@@ -447,13 +448,50 @@ class MasterDataController extends Controller
             'late_after' => ['required', 'date_format:H:i'],
             'check_out_start' => ['required', 'date_format:H:i'],
             'check_out_end' => ['required', 'date_format:H:i', 'after:check_out_start'],
-            'wa_target_number' => ['required', 'string', 'max:30'],
+            'wa_target_number' => ['required_without:wa_contacts', 'nullable', 'string', 'max:30'],
+            'wa_contacts' => ['nullable', 'array'],
+            'wa_contacts.*.label' => ['required_with:wa_contacts.*.number', 'nullable', 'string', 'max:60'],
+            'wa_contacts.*.number' => ['required_with:wa_contacts.*.label', 'nullable', 'string', 'max:30'],
+            'wa_contacts.*.note' => ['nullable', 'string', 'max:100'],
             'school_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'school_lng' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        foreach (collect($validated)->except(['app_icon']) as $key => $value) {
+        foreach (collect($validated)->except(['app_icon', 'wa_contacts', 'wa_target_number']) as $key => $value) {
             Setting::setValue($key, $value !== null ? (string) $value : null);
+        }
+
+        if ($request->has('wa_contacts')) {
+            $cleanedContacts = collect($validated['wa_contacts'] ?? [])
+                ->map(fn (array $row): array => [
+                    'label' => trim((string) ($row['label'] ?? '')),
+                    'number' => trim((string) ($row['number'] ?? '')),
+                    'note' => trim((string) ($row['note'] ?? '')),
+                ])
+                ->filter(fn (array $row): bool => $row['label'] !== '' && $row['number'] !== '')
+                ->values()
+                ->all();
+
+            if ($cleanedContacts === []) {
+                return back()->withErrors(['wa_contacts' => 'Minimal harus ada 1 kontak WhatsApp yang valid.'])->withInput();
+            }
+
+            Setting::setValue('wa_contacts', json_encode($cleanedContacts, JSON_UNESCAPED_UNICODE));
+            Setting::setValue('wa_target_number', Setting::normalizeWaNumber($cleanedContacts[0]['number']));
+        } elseif (! empty($validated['wa_target_number'])) {
+            $normalizedPrimary = Setting::normalizeWaNumber($validated['wa_target_number']);
+            Setting::setValue('wa_target_number', $normalizedPrimary);
+
+            $existingContacts = Setting::waContacts();
+            $existingContacts[0]['number'] = $normalizedPrimary;
+            Setting::setValue('wa_contacts', json_encode(
+                collect($existingContacts)->map(fn (array $c): array => [
+                    'label' => $c['label'],
+                    'number' => $c['number'],
+                    'note' => $c['note'],
+                ])->all(),
+                JSON_UNESCAPED_UNICODE
+            ));
         }
 
         $oldIconPath = Setting::getValue('app_icon_path');

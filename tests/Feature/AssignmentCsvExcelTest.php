@@ -277,4 +277,47 @@ class AssignmentCsvExcelTest extends TestCase
         Storage::disk('public')->assertMissing($iconPath);
         $this->assertSame('/icons/icon-192.png', Setting::appIconUrl());
     }
+
+    public function test_admin_can_manage_multiple_whatsapp_contacts_in_settings_and_leave_page(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $guru = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.settings.update'), [
+                'app_name' => 'Absensi Warga Sekolah',
+                'school_name' => 'SMK Nusantara',
+                'check_in_start' => '06:00',
+                'check_in_end' => '08:30',
+                'late_after' => '07:15',
+                'check_out_start' => '13:30',
+                'check_out_end' => '17:30',
+                'wa_contacts' => [
+                    ['label' => 'Piket Kurikulum', 'number' => '08111111111', 'note' => 'Izin guru mengajar'],
+                    ['label' => 'Tata Usaha', 'number' => '628222222222', 'note' => 'Izin staff & arsip'],
+                ],
+            ])
+            ->assertRedirect();
+
+        $contacts = Setting::waContacts();
+        $this->assertCount(2, $contacts);
+        $this->assertSame('Piket Kurikulum', $contacts[0]['label']);
+        $this->assertSame('628111111111', $contacts[0]['wa_number']);
+        $this->assertSame('Tata Usaha', $contacts[1]['label']);
+        $this->assertSame('628222222222', $contacts[1]['wa_number']);
+        $this->assertSame('628111111111', Setting::getValue('wa_target_number'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings'))
+            ->assertOk()
+            ->assertSee('Piket Kurikulum')
+            ->assertSee('Tata Usaha');
+
+        $this->actingAs($guru)
+            ->get(route('leave.index'))
+            ->assertOk()
+            ->assertSee('Piket Kurikulum')
+            ->assertSee('Tata Usaha')
+            ->assertSee('https://wa.me/628111111111', false);
+    }
 }

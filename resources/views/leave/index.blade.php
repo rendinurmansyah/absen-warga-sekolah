@@ -3,14 +3,49 @@
 @section('title', 'Lapor Tidak Masuk & Chat WhatsApp')
 
 @section('content')
-<div class="space-y-4">
+@php
+    $directWaText = "Assalamu'alaikum, saya {$user->name} ({$user->role->label()}) izin tidak masuk pada " . today()->format('d/m/Y') . ". Mohon konfirmasinya. - {$schoolName}";
+@endphp
+<div class="space-y-4" x-data="{
+    contacts: @js($waContacts),
+    selectedIdx: 0,
+    get activeContact() {
+        return this.contacts[this.selectedIdx] || this.contacts[0] || { label: 'Admin / Piket Sekolah', wa_number: '{{ $waNumber }}', number: '{{ $waNumber }}', note: '' };
+    },
+    buildWaUrl(text) {
+        return 'https://wa.me/' + this.activeContact.wa_number + '?text=' + encodeURIComponent(text || '');
+    }
+}">
     {{-- Form Lapor Ketidakhadiran --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div>
             <h1 class="text-lg font-extrabold text-slate-900">Lapor Tidak Masuk / Izin</h1>
             <p class="text-xs text-slate-500 mt-0.5">
-                Simpan laporan ke sistem sekolah lalu hubungi nomor piket / kurikulum melalui WhatsApp.
+                Simpan laporan ke sistem sekolah lalu pilih nomor kontak piket / kurikulum / TU tujuan untuk chat via WhatsApp.
             </p>
+        </div>
+
+        {{-- Pilihan Nomor Kontak WhatsApp Tujuan --}}
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-extrabold text-emerald-950">Pilih Kontak Chat WhatsApp Tujuan</p>
+                <span class="text-[11px] font-semibold text-emerald-700" x-text="'Tujuan aktif: ' + activeContact.label + ' (' + activeContact.number + ')'"></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <template x-for="(contact, idx) in contacts" :key="'wa-' + idx">
+                    <button type="button"
+                            @click="selectedIdx = idx"
+                            class="text-left rounded-xl border px-3 py-2 transition flex items-start justify-between gap-2"
+                            :class="selectedIdx === idx ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold truncate" x-text="contact.label"></p>
+                            <p class="text-[11px] truncate" :class="selectedIdx === idx ? 'text-emerald-100' : 'text-slate-500'" x-text="contact.number + (contact.note ? ' • ' + contact.note : '')"></p>
+                        </div>
+                        <span x-show="idx === 0" class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0"
+                              :class="selectedIdx === idx ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'">Utama</span>
+                    </button>
+                </template>
+            </div>
         </div>
 
         <form method="POST" action="{{ route('leave.store') }}" enctype="multipart/form-data" class="space-y-3">
@@ -44,10 +79,12 @@
                 <button type="submit" class="flex-1 py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-sm">
                     Simpan Laporan Izin
                 </button>
-                <a href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode("Assalamu'alaikum, saya {$user->name} ({$user->role->label()}) izin tidak masuk pada " . today()->format('d/m/Y') . ". Mohon konfirmasinya. - {$schoolName}") }}"
+                <a href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($directWaText) }}"
+                   data-wa-text="{{ $directWaText }}"
+                   :href="buildWaUrl($el.dataset.waText)"
                    target="_blank" rel="noopener"
                    class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold text-center shadow-sm">
-                    Chat WhatsApp Langsung
+                    Chat WhatsApp (<span x-text="activeContact.label">Admin</span>)
                 </a>
             </div>
         </form>
@@ -73,7 +110,10 @@
                             <span class="text-xs font-bold text-slate-700 ml-1.5">{{ $report->date?->translatedFormat('d M Y') }}</span>
                             <p class="text-xs text-slate-700 mt-1.5">{{ $report->reason }}</p>
                         </div>
-                        <a href="{{ $waUrl }}" target="_blank" rel="noopener"
+                        <a href="{{ $waUrl }}"
+                           data-wa-text="{{ $waText }}"
+                           :href="buildWaUrl($el.dataset.waText)"
+                           target="_blank" rel="noopener"
                            onclick="fetch('{{ route('leave.wa-sent', $report) }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } })"
                            class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">
                             Kirim WA

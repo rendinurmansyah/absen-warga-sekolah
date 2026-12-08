@@ -21,7 +21,8 @@ class LeaveReportController extends Controller
             ->limit(20)
             ->get();
 
-        $waNumber = $this->normalizeWaNumber(Setting::getValue('wa_target_number', '6281234567890'));
+        $waContacts = Setting::waContacts();
+        $waNumber = $waContacts[0]['wa_number'] ?? Setting::normalizeWaNumber(Setting::getValue('wa_target_number', '6281234567890'));
         $schoolName = Setting::getValue('school_name', 'Sekolah');
 
         return view('leave.index', [
@@ -29,6 +30,7 @@ class LeaveReportController extends Controller
             'reports' => $reports,
             'leaveTypes' => LeaveType::cases(),
             'waNumber' => $waNumber,
+            'waContacts' => $waContacts,
             'schoolName' => $schoolName,
         ]);
     }
@@ -71,15 +73,5 @@ class LeaveReportController extends Controller
         $leaveReport->update(['wa_sent_at' => now()]);
 
         return response()->json(['success' => true]);
-    }
-
-    private function normalizeWaNumber(?string $number): string
-    {
-        $digits = preg_replace('/\D+/', '', (string) $number) ?: '6281234567890';
-        if (str_starts_with($digits, '0')) {
-            $digits = '62'.substr($digits, 1);
-        }
-
-        return $digits;
     }
 }
