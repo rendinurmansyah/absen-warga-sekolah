@@ -241,6 +241,7 @@ document.addEventListener('alpine:init', () => {
                         qr_payload: payload,
                         latitude: gps.latitude,
                         longitude: gps.longitude,
+                        accuracy: gps.accuracy,
                         permit_type: this.permitType,
                         permit_note: this.permitNote,
                     }),

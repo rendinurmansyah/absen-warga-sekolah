@@ -254,4 +254,52 @@ class AttendanceFlowTest extends TestCase
             ->assertOk()
             ->assertDontSee('Upload Gambar QR');
     }
+
+    public function test_attendance_scan_rejects_out_of_school_radius_or_poor_gps_accuracy(): void
+    {
+        Setting::setValue('school_lat', '-6.2087634');
+        Setting::setValue('school_lng', '106.8455990');
+        Setting::setValue('school_radius_meters', '30');
+        Setting::setValue('gps_max_accuracy_meters', '35');
+
+        $guru = User::factory()->create();
+        $gateQr = app(QrTokenService::class)->makeGatePayload();
+
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 0));
+
+        // Di luar radius sekolah (~500m jauhnya) -> ditolak (422)
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2132000,
+                'longitude' => 106.8455990,
+                'accuracy' => 10,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Akurasi GPS buruk (120m > 35m) -> ditolak (422)
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+                'accuracy' => 120,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Lokasi di dalam radius sekolah & akurasi presisi tinggi (10m) -> diterima (200)
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087650,
+                'longitude' => 106.8455990,
+                'accuracy' => 10,
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true, 'type' => 'check_in']);
+
+        CarbonImmutable::setTestNow();
+    }
 }

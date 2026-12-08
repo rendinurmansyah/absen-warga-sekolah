@@ -191,7 +191,7 @@ class SchoolFloorplanSeeder extends Seeder
                 'color' => $floorColor($floor),
                 'latitude' => round((float) $building->latitude + $latOffset, 7),
                 'longitude' => round((float) $building->longitude + $lngOffset, 7),
-                'radius_meters' => 35,
+                'radius_meters' => 10,
                 'is_active' => true,
             ];
 

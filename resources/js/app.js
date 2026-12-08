@@ -86,8 +86,8 @@ window.playScanErrorSound = function () {
     ], 'triangle', 0.24);
 };
 
-// Global helper for acquiring current GPS coordinates
-window.getCurrentGps = function (timeoutMs = 7000) {
+// Global helper for acquiring freshest high-precision GPS fix
+window.getCurrentGps = function (timeoutMs = 7000, targetAccuracyMeters = 20) {
     return new Promise((resolve) => {
         if (!('geolocation' in navigator)) {
             resolve({
@@ -99,25 +99,63 @@ window.getCurrentGps = function (timeoutMs = 7000) {
             return;
         }
 
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
+        let best = null;
+        let lastErr = null;
+        let settled = false;
+        let watchId = null;
+        let refineTimer = null;
+
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+            if (best) {
                 resolve({
-                    latitude: pos.coords.latitude,
-                    longitude: pos.coords.longitude,
-                    accuracy: pos.coords.accuracy,
+                    latitude: best.coords.latitude,
+                    longitude: best.coords.longitude,
+                    accuracy: best.coords.accuracy,
                     error: null,
                 });
+                return;
+            }
+            const msg = lastErr?.code === 1
+                ? 'Izin lokasi GPS ditolak. Izinkan akses lokasi di browser agar bisa absen / scan ruangan.'
+                : 'GPS perangkat tidak aktif atau sinyal lokasi tidak ditemukan. Aktifkan GPS terlebih dahulu.';
+            resolve({ latitude: null, longitude: null, accuracy: null, error: msg });
+        };
+
+        const timer = setTimeout(finish, timeoutMs);
+
+        watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                if (!best || (pos.coords.accuracy ?? Infinity) <= (best.coords.accuracy ?? Infinity)) {
+                    best = pos;
+                }
+                if ((pos.coords.accuracy ?? Infinity) <= targetAccuracyMeters) {
+                    clearTimeout(timer);
+                    if (refineTimer) clearTimeout(refineTimer);
+                    finish();
+                } else if (!refineTimer) {
+                    refineTimer = setTimeout(() => {
+                        clearTimeout(timer);
+                        finish();
+                    }, Math.min(2200, Math.max(800, timeoutMs - 500)));
+                }
             },
             (err) => {
-                const msg = err?.code === 1
-                    ? 'Izin lokasi GPS ditolak. Izinkan akses lokasi di browser agar bisa absen / scan ruangan.'
-                    : 'GPS perangkat tidak aktif atau sinyal lokasi tidak ditemukan. Aktifkan GPS terlebih dahulu.';
-                resolve({ latitude: null, longitude: null, accuracy: null, error: msg });
+                lastErr = err;
+                if (err?.code === 1) {
+                    clearTimeout(timer);
+                    if (refineTimer) clearTimeout(refineTimer);
+                    finish();
+                }
             },
             {
                 enableHighAccuracy: true,
                 timeout: timeoutMs,
-                maximumAge: 10000,
+                maximumAge: 0,
             }
         );
     });

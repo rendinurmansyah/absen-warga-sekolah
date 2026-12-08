@@ -1,8 +1,18 @@
 <?php
 
 return [
-    'current' => 'v1.9.1',
+    'current' => 'v1.9.2',
     'history' => [
+        [
+            'version' => 'v1.9.2',
+            'date' => '2026-12-08',
+            'title' => 'Audit & Pengetatan Akurasi Sinkron Koordinat GPS',
+            'items' => [
+                'Menghapus bonus toleransi +60m sinyal lemah pada GpsService serta menolak scan masuk/keluar ruangan dan absensi sekolah apabila jarak di luar radius atau akurasi GPS lebih buruk dari batas maksimal (default 35m).',
+                'Mengubah pengambilan GPS frontend menjadi watchPosition presisi tinggi tanpa cache (maximumAge: 0) yang memilih titik GPS paling akurat.',
+                'Menambahkan validasi radius area sekolah di AttendanceService serta fitur Kalibrasi GPS & radius ketat per ruangan (mulai 2m, default 10m) di /admin/rooms dan /admin/settings.',
+            ],
+        ],
         [
             'version' => 'v1.9.1',
             'date' => '2026-12-08',

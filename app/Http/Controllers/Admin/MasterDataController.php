@@ -310,7 +310,7 @@ class MasterDataController extends Controller
             'color' => ['nullable', 'string', 'max:20'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'radius_meters' => ['required', 'integer', 'min:10', 'max:300'],
+            'radius_meters' => ['required', 'integer', 'min:2', 'max:300'],
         ]);
 
         Room::create([
@@ -336,7 +336,7 @@ class MasterDataController extends Controller
             'color' => ['nullable', 'string', 'max:20'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'radius_meters' => ['required', 'integer', 'min:10', 'max:300'],
+            'radius_meters' => ['required', 'integer', 'min:2', 'max:300'],
         ]);
 
         $room->update($validated);
@@ -486,6 +486,9 @@ class MasterDataController extends Controller
             'wa_contacts.*.note' => ['nullable', 'string', 'max:100'],
             'school_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'school_lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'school_radius_meters' => ['nullable', 'integer', 'min:10', 'max:500'],
+            'gps_max_accuracy_meters' => ['nullable', 'integer', 'min:5', 'max:150'],
+            'gps_strict_margin_meters' => ['nullable', 'integer', 'min:0', 'max:15'],
         ]);
 
         foreach (collect($validated)->except(['app_icon', 'wa_contacts', 'wa_target_number']) as $key => $value) {

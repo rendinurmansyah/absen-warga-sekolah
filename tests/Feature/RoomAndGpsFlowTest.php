@@ -7,6 +7,7 @@ use App\Enums\GpsStatus;
 use App\Models\Attendance;
 use App\Models\Building;
 use App\Models\Room;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\QrTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -239,5 +240,88 @@ class RoomAndGpsFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Virtual Map Sekolah')
             ->assertDontSee('Simulasi Map Sekolah Isometrik');
+    }
+
+    public function test_strict_room_coordinate_sync_and_accuracy_limits_reject_inaccurate_or_outside_scans(): void
+    {
+        Setting::setValue('gps_max_accuracy_meters', '35');
+        Setting::setValue('gps_strict_margin_meters', '2');
+
+        $admin = User::factory()->admin()->create();
+        $guru = User::factory()->create();
+        Attendance::create([
+            'user_id' => $guru->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 0),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        $building = Building::factory()->create(['name' => 'Gedung Ketat']);
+        $room = Room::factory()->create([
+            'building_id' => $building->id,
+            'code' => 'KT-01',
+            'name' => 'Lab Presisi',
+            'latitude' => -6.2087500,
+            'longitude' => 106.8455800,
+            'radius_meters' => 8,
+        ]);
+        $qr = app(QrTokenService::class)->makeRoomPayload($room);
+
+        // 1. Akurasi GPS terlalu kasar (80m > 35m) walaupun koordinat dekat -> ditolak (422)
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qr,
+                'latitude' => -6.2087510,
+                'longitude' => 106.8455810,
+                'accuracy' => 80,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // 2. Posisi ~22m dari koordinat ruangan (lebih dari 8m + 2m = 10m) -> ditolak (422)
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qr,
+                'latitude' => -6.2089500,
+                'longitude' => 106.8455800,
+                'accuracy' => 8,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // 3. Posisi tepat di ruangan (~0.15m <= 8m) dengan akurasi baik (8m <= 35m) -> diterima (200)
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qr,
+                'latitude' => -6.2087510,
+                'longitude' => 106.8455810,
+                'accuracy' => 8,
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true, 'action' => 'entered']);
+
+        // 4. Admin dapat mengkalibrasi koordinat & radius ketat ruangan (misal 5m)
+        $this->actingAs($admin)
+            ->put(route('admin.rooms.update', $room), [
+                'building_id' => $building->id,
+                'floor' => $room->floor,
+                'code' => $room->code,
+                'name' => $room->name,
+                'type' => $room->type,
+                'iso_x' => $room->iso_x,
+                'iso_y' => $room->iso_y,
+                'iso_w' => $room->iso_w,
+                'iso_h' => $room->iso_h,
+                'latitude' => -6.2088000,
+                'longitude' => 106.8456000,
+                'radius_meters' => 5,
+            ])
+            ->assertRedirect();
+
+        $room->refresh();
+        $this->assertSame(5, $room->radius_meters);
     }
 }

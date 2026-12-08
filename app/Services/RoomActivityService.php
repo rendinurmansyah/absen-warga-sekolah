@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\GpsStatus;
 use App\Models\Attendance;
 use App\Models\LocationLog;
 use App\Models\RoomActivity;
@@ -62,6 +63,31 @@ class RoomActivityService
 
         $now = CarbonImmutable::now();
         $gps = $this->gpsService->evaluateRoomPosition($room, $lat, $lng, $accuracy);
+
+        if (! $user->isAdmin()) {
+            if ($gps['accuracy_exceeded']) {
+                return [
+                    'success' => false,
+                    'message' => sprintf(
+                        'Scan ruangan ditolak. Akurasi GPS terlalu rendah (±%dm, maksimal %dm). Tunggu sinyal GPS lebih presisi.',
+                        (int) round((float) $accuracy),
+                        $gps['max_accuracy']
+                    ),
+                ];
+            }
+
+            if ($gps['status'] === GpsStatus::OutOfRange) {
+                return [
+                    'success' => false,
+                    'message' => sprintf(
+                        'Scan ruangan ditolak. Jarak GPS Anda %sm dari koordinat %s (radius ketat maksimal %dm).',
+                        number_format((float) $gps['distance'], 1),
+                        $room->name,
+                        $gps['radius']
+                    ),
+                ];
+            }
+        }
 
         // Scan kedua di ruangan yang sama -> keluar ruangan
         if ($active && $active->room_id === $room->id) {

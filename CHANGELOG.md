@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.9.2] - 2026-12-08
+### Ditingkatkan (Audit & Akurasi Ketat GPS)
+- Memperketat [GpsService.php](app/Services/GpsService.php), [AttendanceService.php](app/Services/AttendanceService.php), dan [RoomActivityService.php](app/Services/RoomActivityService.php): menghapus kelonggaran `+60m` pada sinyal lemah, menambahkan batas akurasi maksimal (`gps_max_accuracy_meters`, default `35m`), mewajibkan kesesuaian radius area sekolah (`school_radius_meters`, default `50m`), serta memblokir scan masuk/keluar ruangan di luar radius ruangan (`gps_strict_margin_meters`, default `2m`).
+- Meningkatkan pengambilan posisi di [app.js](resources/js/app.js) & [layouts/app.blade.php](resources/views/layouts/app.blade.php) dengan `maximumAge: 0` dan sampling `watchPosition` untuk memilih koordinat GPS dengan akurasi terbaik.
+- Menambahkan tombol **Kalibrasi GPS / Ambil GPS Sekarang** pada [admin/rooms.blade.php](resources/views/admin/rooms.blade.php) (radius mulai `2m`, default seeder `10m`) dan [admin/settings.blade.php](resources/views/admin/settings.blade.php).
+
+---
+
 ## [v1.9.1] - 2026-12-08
 ### Ditambahkan
 - Kewajiban **GPS aktif & izin lokasi diizinkan** pada pemindaian absen, izin keluar sekolah, serta masuk/keluar ruangan di [AttendanceService.php](app/Services/AttendanceService.php), [RoomActivityService.php](app/Services/RoomActivityService.php), [app.js](resources/js/app.js), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php) (pengecualian khusus Admin tetap dipertahankan untuk testing/development).

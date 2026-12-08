@@ -55,6 +55,7 @@ class AttendanceController extends Controller
             'qr_payload' => ['required', 'string', 'max:2048'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy' => ['nullable', 'numeric', 'min:0', 'max:50000'],
             'permit_type' => ['nullable', Rule::in([OutOfSchoolPermit::TypeIzinKeluar, OutOfSchoolPermit::TypePembelajaranLuar])],
             'permit_note' => ['nullable', 'string', 'max:200'],
         ]);
@@ -67,6 +68,7 @@ class AttendanceController extends Controller
             null,
             $validated['permit_type'] ?? OutOfSchoolPermit::TypePembelajaranLuar,
             $validated['permit_note'] ?? null,
+            isset($validated['accuracy']) ? (float) $validated['accuracy'] : null,
         );
 
         $permit = $result['out_permit'] ?? null;

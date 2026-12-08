@@ -57,6 +57,8 @@ class RoomScanController extends Controller
                 null,
                 isset($validated['latitude']) ? (float) $validated['latitude'] : null,
                 isset($validated['longitude']) ? (float) $validated['longitude'] : null,
+                null,
+                isset($validated['accuracy']) ? (float) $validated['accuracy'] : null,
             );
 
             return response()->json([

@@ -29,6 +29,9 @@ class DatabaseSeeder extends Seeder
             'wa_target_number' => '6281234567890',
             'school_lat' => '-6.6470000',
             'school_lng' => '106.8470000',
+            'school_radius_meters' => '50',
+            'gps_max_accuracy_meters' => '35',
+            'gps_strict_margin_meters' => '2',
             'attendance_qr_token' => 'GATE-ABSEN-SEKOLAH-2026',
             'out_permit_qr_token' => 'OUT-IZIN-SEKOLAH-2026',
         ];

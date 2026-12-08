@@ -135,14 +135,55 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Latitude Pusat Sekolah</label>
-                    <input type="text" name="school_lat" value="{{ $settings['school_lat'] ?? '' }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3" x-data="{
+                lat: @js($settings['school_lat'] ?? ''),
+                lng: @js($settings['school_lng'] ?? ''),
+                gpsNote: '',
+                async captureSchoolGps() {
+                    this.gpsNote = 'Mengambil koordinat GPS presisi tinggi...';
+                    const gps = await window.getCurrentGps(8000, 15);
+                    if (gps.latitude !== null && gps.longitude !== null) {
+                        this.lat = gps.latitude.toFixed(7);
+                        this.lng = gps.longitude.toFixed(7);
+                        this.gpsNote = 'Berhasil dikunci (±' + Math.round(gps.accuracy || 0) + 'm)';
+                    } else {
+                        this.gpsNote = gps.error || 'Gagal membaca GPS.';
+                    }
+                }
+            }">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-900">Koordinat Sekolah &amp; Toleransi Ketat GPS</h2>
+                        <p class="text-[11px] text-slate-500">Atur koordinat pusat sekolah dan batas akurasi/toleransi GPS agar absensi dan scan ruangan hanya valid di lokasi sebenarnya.</p>
+                    </div>
+                    <button type="button" @click="captureSchoolGps()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm">
+                        Ambil GPS Sekolah Sekarang
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Longitude Pusat Sekolah</label>
-                    <input type="text" name="school_lng" value="{{ $settings['school_lng'] ?? '' }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+
+                <p x-show="gpsNote" x-text="gpsNote" class="text-[11px] font-semibold text-indigo-700"></p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Latitude Pusat Sekolah</label>
+                        <input type="text" name="school_lat" x-model="lat" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Longitude Pusat Sekolah</label>
+                        <input type="text" name="school_lng" x-model="lng" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Radius Area Sekolah (m)</label>
+                        <input type="number" name="school_radius_meters" value="{{ $settings['school_radius_meters'] ?? 50 }}" min="10" max="500" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Maks. Akurasi GPS (m)</label>
+                        <input type="number" name="gps_max_accuracy_meters" value="{{ $settings['gps_max_accuracy_meters'] ?? 35 }}" min="5" max="150" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Toleransi Ruangan (m)</label>
+                        <input type="number" name="gps_strict_margin_meters" value="{{ $settings['gps_strict_margin_meters'] ?? 2 }}" min="0" max="15" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                    </div>
                 </div>
             </div>
 

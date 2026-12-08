@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\GpsStatus;
 use App\Models\Attendance;
 use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
@@ -12,7 +13,10 @@ use Carbon\CarbonImmutable;
 
 class AttendanceService
 {
-    public function __construct(private QrTokenService $qrTokenService) {}
+    public function __construct(
+        private QrTokenService $qrTokenService,
+        private GpsService $gpsService,
+    ) {}
 
     /**
      * @return array{success: bool, message: string, attendance?: Attendance, out_permit?: OutOfSchoolPermit, type?: string}
@@ -25,9 +29,10 @@ class AttendanceService
         ?CarbonImmutable $now = null,
         string $permitType = OutOfSchoolPermit::TypePembelajaranLuar,
         ?string $permitNote = null,
+        ?float $accuracy = null,
     ): array {
         if ($this->qrTokenService->isValidOutPermitQr($rawQr)) {
-            return $this->processOutPermitScan($user, $rawQr, $permitType, $permitNote, $lat, $lng, $now);
+            return $this->processOutPermitScan($user, $rawQr, $permitType, $permitNote, $lat, $lng, $now, $accuracy);
         }
 
         if (! $this->qrTokenService->isValidGateQr($rawQr)) {
@@ -42,6 +47,13 @@ class AttendanceService
                 'success' => false,
                 'message' => 'GPS tidak aktif atau izin lokasi ditolak. Aktifkan GPS perangkat Anda untuk melakukan absensi.',
             ];
+        }
+
+        if (! $user->isAdmin()) {
+            $gpsError = $this->validateSchoolGps($lat, $lng, $accuracy);
+            if ($gpsError !== null) {
+                return ['success' => false, 'message' => $gpsError];
+            }
         }
 
         $now ??= CarbonImmutable::now();
@@ -149,6 +161,7 @@ class AttendanceService
         ?float $lat = null,
         ?float $lng = null,
         ?CarbonImmutable $now = null,
+        ?float $accuracy = null,
     ): array {
         if (! $this->qrTokenService->isValidOutPermitQr($rawQr)) {
             return [
@@ -162,6 +175,13 @@ class AttendanceService
                 'success' => false,
                 'message' => 'GPS tidak aktif atau izin lokasi ditolak. Aktifkan GPS perangkat Anda terlebih dahulu.',
             ];
+        }
+
+        if (! $user->isAdmin()) {
+            $gpsError = $this->validateSchoolGps($lat, $lng, $accuracy);
+            if ($gpsError !== null) {
+                return ['success' => false, 'message' => $gpsError];
+            }
         }
 
         $now ??= CarbonImmutable::now();
@@ -255,6 +275,29 @@ class AttendanceService
             ),
             'out_permit' => $permit,
         ];
+    }
+
+    private function validateSchoolGps(?float $lat, ?float $lng, ?float $accuracy = null): ?string
+    {
+        $gps = $this->gpsService->evaluateSchoolPosition($lat, $lng, $accuracy);
+
+        if ($gps['accuracy_exceeded']) {
+            return sprintf(
+                'Akurasi GPS terlalu rendah (±%dm, batas maksimal %dm). Pindah ke area terbuka atau tunggu sinyal GPS presisi tinggi.',
+                (int) round((float) $accuracy),
+                $gps['max_accuracy']
+            );
+        }
+
+        if ($gps['status'] === GpsStatus::OutOfRange) {
+            return sprintf(
+                'Lokasi Anda di luar area sekolah (%sm dari titik pusat, batas radius %dm).',
+                number_format((float) $gps['distance'], 1),
+                $gps['radius']
+            );
+        }
+
+        return null;
     }
 
     private function parseWindowTime(CarbonImmutable $reference, ?string $time): CarbonImmutable
