@@ -57,19 +57,53 @@ class DatabaseSeeder extends Seeder
         );
 
         User::query()->updateOrCreate(
+            ['nip' => 'KPS001'],
+            [
+                'name' => 'Drs. H. Ahmad Fauzi, M.Pd',
+                'email' => 'kepsek@sekolah.sch.id',
+                'role' => UserRole::Kepsek,
+                'phone' => '081200000010',
+                'gender' => 'L',
+                'address' => 'Bogor',
+                'position' => 'Kepala Sekolah',
+                'additional_duty' => 'Pimpinan Satuan Pendidikan',
+                'subjects' => [],
+                'work_room_id' => $roomsByCode['G1.1.2']->id ?? null,
+                'qr_secret' => 'KEPSEK-QR-SECRET-KEY-001',
+            ]
+        );
+
+        User::query()->updateOrCreate(
+            ['nip' => 'KRK001'],
+            [
+                'name' => 'Dewi Lestari, M.Pd',
+                'email' => 'kurikulum@sekolah.sch.id',
+                'role' => UserRole::Kurikulum,
+                'phone' => '081200000011',
+                'gender' => 'P',
+                'address' => 'Bogor Barat',
+                'position' => 'Wakasek Kurikulum',
+                'additional_duty' => 'Pengelola Jadwal Akademik',
+                'subjects' => [],
+                'work_room_id' => $roomsByCode['G1.1.3']->id ?? null,
+                'qr_secret' => 'KURIKULUM-QR-SECRET-KEY-001',
+            ]
+        );
+
+        User::query()->updateOrCreate(
             ['nip' => 'PTG001'],
             [
                 'name' => 'Budi Santoso',
-                'email' => 'piket@sekolah.sch.id',
+                'email' => 'kepegawaian@sekolah.sch.id',
                 'role' => UserRole::Petugas,
                 'phone' => '081200000002',
                 'gender' => 'L',
                 'address' => 'Bogor Timur',
-                'position' => 'Koordinator Piket',
-                'additional_duty' => 'Monitoring Kedisiplinan',
+                'position' => 'Staf Kepegawaian',
+                'additional_duty' => 'Pengelola Data & Presensi Pegawai',
                 'subjects' => [],
-                'work_room_id' => $roomsByCode['G1.1.1']->id,
-                'work_shift' => 'Piket Pagi (06:30 - 15:00)',
+                'work_room_id' => $roomsByCode['G1.1.4']->id ?? $roomsByCode['G1.1.1']->id,
+                'work_shift' => 'Pagi (06:30 - 15:00)',
                 'qr_secret' => 'PETUGAS-QR-SECRET-KEY-001',
             ]
         );

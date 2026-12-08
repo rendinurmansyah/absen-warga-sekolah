@@ -21,16 +21,20 @@ class AssignmentCsvExcelTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_petugas_can_assign_guru_schedule_and_staff_workroom(): void
+    public function test_kurikulum_kepegawaian_and_kepsek_enforce_role_specific_permissions(): void
     {
-        $petugas = User::factory()->petugas()->create();
+        $admin = User::factory()->admin()->create();
+        $kepsek = User::factory()->kepsek()->create();
+        $kurikulum = User::factory()->kurikulum()->create();
+        $kepegawaian = User::factory()->petugas()->create();
         $guru = User::factory()->create(['name' => 'Guru Uji']);
         $staff = User::factory()->staff()->create(['name' => 'Staff Uji']);
         $building = Building::factory()->create(['name' => 'Gedung A']);
         $roomKelas = Room::factory()->create(['building_id' => $building->id, 'name' => 'Kelas X-1']);
         $roomTu = Room::factory()->create(['building_id' => $building->id, 'name' => 'Ruang Tata Usaha']);
 
-        $this->actingAs($petugas)
+        // Kurikulum berhak kelola jadwal pelajaran guru, tidak boleh ubah ruang kerja staff atau data pegawai
+        $this->actingAs($kurikulum)
             ->post(route('assignments.schedules.store'), [
                 'user_id' => $guru->id,
                 'room_id' => $roomKelas->id,
@@ -42,12 +46,53 @@ class AssignmentCsvExcelTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->actingAs($petugas)
+        $this->actingAs($kurikulum)
+            ->put(route('assignments.staff.update', $staff), [
+                'work_room_id' => $roomTu->id,
+                'work_shift' => '07:00 - 15:00',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($kurikulum)
+            ->get(route('admin.users'))
+            ->assertForbidden();
+
+        // Staf Kepegawaian berhak atur ruang kerja staff & kelola pegawai non-admin, tidak boleh ubah jadwal guru
+        $this->actingAs($kepegawaian)
             ->put(route('assignments.staff.update', $staff), [
                 'work_room_id' => $roomTu->id,
                 'work_shift' => '07:00 - 15:00',
             ])
             ->assertRedirect();
+
+        $this->actingAs($kepegawaian)
+            ->post(route('assignments.schedules.store'), [
+                'user_id' => $guru->id,
+                'room_id' => $roomKelas->id,
+                'day_of_week' => 2,
+                'start_time' => '08:00',
+                'end_time' => '09:30',
+                'subject_name' => 'Kimia',
+                'class_name' => 'X-2',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($kepegawaian)
+            ->get(route('admin.users'))
+            ->assertOk();
+
+        // Staf Kepegawaian tidak boleh membuat atau menghapus akun Admin
+        $this->actingAs($kepegawaian)
+            ->delete(route('admin.users.destroy', $admin))
+            ->assertForbidden();
+
+        // Kepala Sekolah dapat memantau Map, Laporan, Excel & halaman Jadwal/Ruang Kerja (read-only), tetapi tidak mengedit/hapus
+        $this->actingAs($kepsek)->get(route('map.index'))->assertOk();
+        $this->actingAs($kepsek)->get(route('reports.index'))->assertOk();
+        $this->actingAs($kepsek)->get(route('assignments.index'))->assertOk()->assertSee('Mode pantau');
+        $this->actingAs($kepsek)->post(route('assignments.schedules.store'), [])->assertForbidden();
+        $this->actingAs($kepsek)->put(route('assignments.staff.update', $staff), [])->assertForbidden();
+        $this->actingAs($kepsek)->get(route('admin.dashboard'))->assertForbidden();
 
         $this->actingAs($guru)
             ->get(route('home'))

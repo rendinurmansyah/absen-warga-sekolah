@@ -75,6 +75,8 @@ class QrLoginController extends Controller
 
         $redirectTo = match ($user->role->value) {
             'admin' => route('admin.dashboard'),
+            'kepsek' => route('reports.index'),
+            'kurikulum' => route('assignments.index'),
             'petugas' => route('petugas.monitoring'),
             default => route('home'),
         };

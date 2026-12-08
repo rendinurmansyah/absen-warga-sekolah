@@ -75,6 +75,9 @@ class MasterDataController extends Controller
             'users' => $users,
             'rooms' => $rooms,
             'roles' => UserRole::cases(),
+            'assignableRoles' => request()->user()?->isAdmin()
+                ? UserRole::cases()
+                : array_values(array_filter(UserRole::cases(), fn (UserRole $r): bool => $r !== UserRole::Admin)),
             'roleFilter' => $roleFilter,
         ]);
     }
@@ -97,6 +100,10 @@ class MasterDataController extends Controller
             'photo' => ['nullable', 'image', 'max:2048'],
         ]);
 
+        if (! $request->user()->isAdmin() && $validated['role'] === UserRole::Admin->value) {
+            abort(403, 'Hanya Admin yang dapat membuat akun Admin.');
+        }
+
         $photoPath = $request->hasFile('photo')
             ? $request->file('photo')->store('user-photos', 'public')
             : null;
@@ -105,6 +112,10 @@ class MasterDataController extends Controller
             'trim',
             explode(',', (string) ($validated['subjects_text'] ?? ''))
         )));
+
+        if (! $request->user()->isAdmin() && $validated['role'] === UserRole::Admin->value) {
+            abort(403, 'Hanya Admin yang dapat menetapkan role Admin.');
+        }
 
         User::create([
             'nip' => $validated['nip'] ?? null,
@@ -127,6 +138,10 @@ class MasterDataController extends Controller
 
     public function updateUser(Request $request, User $user): RedirectResponse
     {
+        if (! $request->user()->isAdmin() && $user->isAdmin()) {
+            abort(403, 'Hanya Admin yang dapat mengubah akun Admin.');
+        }
+
         $validated = $request->validate([
             'nip' => ['nullable', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($user->id)],
             'name' => ['required', 'string', 'max:150'],
@@ -161,6 +176,10 @@ class MasterDataController extends Controller
             explode(',', (string) ($validated['subjects_text'] ?? ''))
         )));
 
+        if (! $request->user()->isAdmin() && $validated['role'] === UserRole::Admin->value) {
+            abort(403, 'Hanya Admin yang dapat menetapkan role Admin.');
+        }
+
         $user->update([
             'nip' => $validated['nip'] ?? null,
             'name' => $validated['name'],
@@ -187,13 +206,20 @@ class MasterDataController extends Controller
             return back()->withErrors(['user' => 'Tidak dapat menghapus akun yang sedang login.']);
         }
 
+        if (! $request->user()->isAdmin() && $user->isAdmin()) {
+            abort(403, 'Hanya Admin yang dapat menghapus akun Admin.');
+        }
+
         $user->delete();
 
         return back()->with('success', 'Data pengguna berhasil dihapus.');
     }
 
-    public function regenerateUserQr(User $user): RedirectResponse
+    public function regenerateUserQr(Request $request, User $user): RedirectResponse
     {
+        if (! $request->user()->isAdmin() && $user->isAdmin()) {
+            abort(403, 'Hanya Admin yang dapat mereset QR akun Admin.');
+        }
         $user->update([
             'qr_secret' => Str::random(32),
             'token_version' => ((int) $user->token_version) + 1,

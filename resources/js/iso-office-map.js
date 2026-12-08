@@ -691,8 +691,20 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         ctx.restore();
 
         const scale = compact ? 0.72 : 1;
-        const bodyColor = avatar.role === 'staff' ? '#4f46e5' : (avatar.role === 'admin' ? '#d97706' : '#0284c7');
-        const darkBody = avatar.role === 'staff' ? '#3730a3' : (avatar.role === 'admin' ? '#b45309' : '#0369a1');
+        const bodyColor = avatar.role === 'kepsek'
+            ? '#0f766e'
+            : (avatar.role === 'kurikulum'
+                ? '#7c3aed'
+                : (avatar.role === 'staff' || avatar.role === 'petugas'
+                    ? '#4f46e5'
+                    : (avatar.role === 'admin' ? '#d97706' : '#0284c7')));
+        const darkBody = avatar.role === 'kepsek'
+            ? '#115e59'
+            : (avatar.role === 'kurikulum'
+                ? '#5b21b6'
+                : (avatar.role === 'staff' || avatar.role === 'petugas'
+                    ? '#3730a3'
+                    : (avatar.role === 'admin' ? '#b45309' : '#0369a1')));
 
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(pos.x - 4 * scale, pos.y - 7 * scale + bob * 0.3, 3 * scale, 7 * scale);

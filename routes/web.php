@@ -98,7 +98,7 @@ Route::middleware(['auth', 'role'])->group(function (): void {
     Route::post('/izin/{leaveReport}/wa-sent', [LeaveReportController::class, 'markWaSent'])->name('leave.wa-sent');
 });
 
-Route::middleware(['auth', 'role:admin,petugas'])->group(function (): void {
+Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(function (): void {
     Route::get('/petugas/monitoring', [ReportController::class, 'index'])->name('petugas.monitoring');
 
     Route::get('/map', [MapSimulationController::class, 'index'])->name('map.index');
@@ -108,9 +108,21 @@ Route::middleware(['auth', 'role:admin,petugas'])->group(function (): void {
     Route::get('/laporan/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export');
 
     Route::get('/penugasan', [AcademicAssignmentController::class, 'index'])->name('assignments.index');
+});
+
+Route::middleware(['auth', 'role:admin,kurikulum'])->group(function (): void {
     Route::post('/penugasan/jadwal', [AcademicAssignmentController::class, 'storeSchedule'])->name('assignments.schedules.store');
     Route::delete('/penugasan/jadwal/{schedule}', [AcademicAssignmentController::class, 'destroySchedule'])->name('assignments.schedules.destroy');
+});
+
+Route::middleware(['auth', 'role:admin,petugas'])->group(function (): void {
     Route::put('/penugasan/staff/{user}', [AcademicAssignmentController::class, 'updateStaffWorkroom'])->name('assignments.staff.update');
+
+    Route::get('/admin/users', [MasterDataController::class, 'users'])->name('admin.users');
+    Route::post('/admin/users', [MasterDataController::class, 'storeUser'])->name('admin.users.store');
+    Route::put('/admin/users/{user}', [MasterDataController::class, 'updateUser'])->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [MasterDataController::class, 'destroyUser'])->name('admin.users.destroy');
+    Route::post('/admin/users/{user}/regenerate-qr', [MasterDataController::class, 'regenerateUserQr'])->name('admin.users.regenerate-qr');
 });
 
 Route::middleware(['auth', 'role:admin'])
@@ -118,12 +130,6 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', [MasterDataController::class, 'dashboard'])->name('dashboard');
-
-        Route::get('/users', [MasterDataController::class, 'users'])->name('users');
-        Route::post('/users', [MasterDataController::class, 'storeUser'])->name('users.store');
-        Route::put('/users/{user}', [MasterDataController::class, 'updateUser'])->name('users.update');
-        Route::delete('/users/{user}', [MasterDataController::class, 'destroyUser'])->name('users.destroy');
-        Route::post('/users/{user}/regenerate-qr', [MasterDataController::class, 'regenerateUserQr'])->name('users.regenerate-qr');
 
         Route::get('/rooms', [MasterDataController::class, 'rooms'])->name('rooms');
         Route::get('/map-studio', [MapStudioController::class, 'index'])->name('map-studio');

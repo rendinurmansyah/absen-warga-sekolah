@@ -1,8 +1,18 @@
 <?php
 
 return [
-    'current' => 'v1.8.3',
+    'current' => 'v1.9.0',
     'history' => [
+        [
+            'version' => 'v1.9.0',
+            'date' => '2026-12-08',
+            'title' => 'Penambahan Role Kepala Sekolah, Kurikulum & Staf Kepegawaian',
+            'items' => [
+                'Menambahkan role Kepala Sekolah (supervisi eksekutif: Virtual Map, Laporan & Export Excel, pantau Jadwal & Ruang Kerja secara read-only).',
+                'Menambahkan role Kurikulum (mengelola jadwal pelajaran guru, memantau Virtual Map & rekap mengajar).',
+                'Mengubah label role Petugas Piket menjadi Staf Kepegawaian (mengelola penempatan ruang kerja staff, data pegawai non-admin, serta monitoring absensi).',
+            ],
+        ],
         [
             'version' => 'v1.8.3',
             'date' => '2026-12-08',

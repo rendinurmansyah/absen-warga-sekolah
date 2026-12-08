@@ -122,7 +122,22 @@ class User extends Authenticatable
         return $this->role === UserRole::Admin;
     }
 
+    public function isKepsek(): bool
+    {
+        return $this->role === UserRole::Kepsek;
+    }
+
+    public function isKurikulum(): bool
+    {
+        return $this->role === UserRole::Kurikulum;
+    }
+
     public function isPetugas(): bool
+    {
+        return $this->role === UserRole::Petugas;
+    }
+
+    public function isStafKepegawaian(): bool
     {
         return $this->role === UserRole::Petugas;
     }
@@ -135,6 +150,26 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->role === UserRole::Staff;
+    }
+
+    public function isManager(): bool
+    {
+        return $this->role?->isManager() ?? false;
+    }
+
+    public function canManageSchedules(): bool
+    {
+        return $this->role?->canManageSchedules() ?? false;
+    }
+
+    public function canManageWorkrooms(): bool
+    {
+        return $this->role?->canManageWorkrooms() ?? false;
+    }
+
+    public function canManageUsers(): bool
+    {
+        return $this->role?->canManageUsers() ?? false;
     }
 
     public function canManageAcademicAndWorkrooms(): bool

@@ -101,16 +101,31 @@
         </div>
     </section>
 
-    {{-- Akses Cepat Petugas / Admin --}}
+    {{-- Akses Cepat Pimpinan / Pengelola / Admin --}}
     @if($user->canManageAcademicAndWorkrooms())
         <section class="rounded-3xl bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <p class="text-xs text-slate-300">Akses {{ $user->role->label() }}</p>
-                <p class="text-sm font-bold">Pantau Virtual Map Sekolah, Jadwal Guru, Ruang Kerja Staff &amp; Rekap</p>
+                <p class="text-sm font-bold">
+                    @if($user->isKepsek())
+                        Pantau Virtual Map Sekolah, Laporan Kehadiran &amp; Supervisi Akademik
+                    @elseif($user->isKurikulum())
+                        Kelola Jadwal Pelajaran Guru, Pantau Virtual Map &amp; Rekap Mengajar
+                    @elseif($user->isStafKepegawaian())
+                        Kelola Data Pegawai, Penempatan Ruang Kerja Staff &amp; Monitoring Absensi
+                    @else
+                        Pantau Virtual Map Sekolah, Jadwal Guru, Ruang Kerja Staff &amp; Rekap
+                    @endif
+                </p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('map.index') }}" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold">Virtual Map</a>
-                <a href="{{ route('assignments.index') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">Jadwal &amp; Ruang Kerja</a>
+                <a href="{{ route('assignments.index') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">
+                    {{ $user->isKurikulum() ? 'Jadwal Guru' : ($user->isStafKepegawaian() ? 'Ruang Kerja Staff' : 'Jadwal & Ruang') }}
+                </a>
+                @if($user->canManageUsers())
+                    <a href="{{ route('admin.users') }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold">Data Pegawai</a>
+                @endif
                 <a href="{{ route('reports.index') }}" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">Laporan</a>
             </div>
         </section>
@@ -138,7 +153,7 @@
                     </a>
                 </div>
             @else
-                <p class="text-sm text-slate-500">Ruangan kerja belum ditetapkan oleh Petugas/Admin.</p>
+                <p class="text-sm text-slate-500">Ruangan kerja belum ditetapkan oleh Staf Kepegawaian / Admin.</p>
             @endif
         </section>
     @endif
@@ -171,7 +186,7 @@
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-sm font-extrabold text-slate-900">Jadwal Mengajar</h3>
-                    <span class="text-xs text-slate-400">Diatur oleh Admin / Petugas</span>
+                    <span class="text-xs text-slate-400">Diatur oleh Kurikulum / Admin</span>
                 </div>
 
                 @if($schedulesByDay->isEmpty())

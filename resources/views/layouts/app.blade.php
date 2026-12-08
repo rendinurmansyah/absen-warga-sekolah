@@ -17,11 +17,11 @@
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
 @php
     $authUser = auth()->user();
-    $isManager = $authUser && ($authUser->isAdmin() || $authUser->isPetugas());
+    $isManager = $authUser && $authUser->isManager();
 @endphp
 
 <div class="min-h-screen flex flex-col lg:flex-row">
-    {{-- Desktop Sidebar untuk Admin & Petugas --}}
+    {{-- Desktop Sidebar untuk Admin, Kepala Sekolah, Kurikulum & Staf Kepegawaian --}}
     @if($isManager)
         <aside class="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-slate-900 text-slate-100">
             <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
@@ -48,14 +48,27 @@
                 </a>
 
                 <a href="{{ route('assignments.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('assignments.*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
-                    <span>Jadwal &amp; Ruang Kerja</span>
+                    <span>
+                        @if($authUser->isKurikulum())
+                            Jadwal Pelajaran Guru
+                        @elseif($authUser->isStafKepegawaian())
+                            Ruang Kerja Staff
+                        @elseif($authUser->isKepsek())
+                            Supervisi Jadwal &amp; Ruang
+                        @else
+                            Jadwal &amp; Ruang Kerja
+                        @endif
+                    </span>
                 </a>
+
+                @if($authUser->canManageUsers())
+                    <a href="{{ route('admin.users') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.users*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                        <span>Data Guru &amp; Pegawai</span>
+                    </a>
+                @endif
 
                 @if($authUser->isAdmin())
                     <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Master &amp; Sistem</div>
-                    <a href="{{ route('admin.users') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.users*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
-                        <span>Data Guru &amp; Staff</span>
-                    </a>
                     <a href="{{ route('admin.rooms') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('admin.rooms*', 'admin.buildings*') ? 'bg-blue-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
                         <span>Gedung &amp; Ruangan</span>
                     </a>
@@ -200,11 +213,11 @@
 
     {{-- Mobile Bottom Navigation Bar (Native App Feel) --}}
     <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
-        @if($authUser->isPetugas())
-            <div class="grid grid-cols-4 max-w-lg mx-auto text-[11px] font-medium">
-                <a href="{{ route('petugas.monitoring') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('petugas.monitoring', 'reports.*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
+        @if($isManager && ! $authUser->isAdmin())
+            <div class="grid {{ $authUser->isStafKepegawaian() ? 'grid-cols-5' : 'grid-cols-4' }} max-w-lg mx-auto text-[11px] font-medium">
+                <a href="{{ route('reports.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('petugas.monitoring', 'reports.*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
                     <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-4M5 21h14"/></svg>
-                    <span>Monitoring</span>
+                    <span>Laporan</span>
                 </a>
                 <a href="{{ route('map.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('map.*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
                     <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
@@ -212,8 +225,14 @@
                 </a>
                 <a href="{{ route('assignments.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('assignments.*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
                     <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    <span>Jadwal</span>
+                    <span>{{ $authUser->isStafKepegawaian() ? 'Kerja' : 'Jadwal' }}</span>
                 </a>
+                @if($authUser->isStafKepegawaian())
+                    <a href="{{ route('admin.users') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('admin.users*') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
+                        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Pegawai</span>
+                    </a>
+                @endif
                 <a href="{{ route('home') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('home') ? 'text-blue-600 font-bold' : 'text-slate-500' }}">
                     <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                     <span>Profil</span>

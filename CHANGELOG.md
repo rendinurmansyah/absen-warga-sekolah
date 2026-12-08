@@ -4,6 +4,16 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.9.0] - 2026-12-08
+### Ditambahkan & Diubah
+- Menambahkan role **Kepala Sekolah (`kepsek`)** dan **Kurikulum (`kurikulum`)** serta mengubah role **Petugas Piket (`petugas`)** menjadi **Staf Kepegawaian** pada [UserRole.php](app/Enums/UserRole.php), [User.php](app/Models/User.php), [UserFactory.php](database/factories/UserFactory.php), dan [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php).
+- Pembagian hak akses & menu sesuai kepentingan masing-masing di [web.php](routes/web.php), [QrLoginController.php](app/Http/Controllers/Auth/QrLoginController.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), [layouts/app.blade.php](resources/views/layouts/app.blade.php), [assignments/index.blade.php](resources/views/assignments/index.blade.php), [admin/users.blade.php](resources/views/admin/users.blade.php), dan [home.blade.php](resources/views/home.blade.php):
+  - **Kepala Sekolah:** Pantau Virtual Map Sekolah, Laporan & Export Excel, serta supervisi jadwal & ruang kerja (read-only).
+  - **Kurikulum:** Kelola jadwal pelajaran guru serta pantau Virtual Map & Laporan.
+  - **Staf Kepegawaian:** Kelola data guru/pegawai (kecuali akun Admin), penempatan ruang kerja & shift staff, serta monitoring/laporan absensi.
+
+---
+
 ## [v1.8.3] - 2026-12-08
 ### Diubah
 - Menghapus tombol & fungsi **Upload Gambar QR** (`scanFile()`) pada [app.js](resources/js/app.js), [qr-login.blade.php](resources/views/auth/qr-login.blade.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php) agar pemindaian QR tidak bisa dilakukan dari file gambar yang diunggah.

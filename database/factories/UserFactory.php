@@ -46,11 +46,29 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function kepsek(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Kepsek,
+            'position' => 'Kepala Sekolah',
+            'subjects' => [],
+        ]);
+    }
+
+    public function kurikulum(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Kurikulum,
+            'position' => 'Wakasek Kurikulum',
+            'subjects' => [],
+        ]);
+    }
+
     public function petugas(): static
     {
         return $this->state(fn (array $attributes): array => [
             'role' => UserRole::Petugas,
-            'position' => 'Petugas Piket',
+            'position' => 'Staf Kepegawaian',
             'subjects' => [],
         ]);
     }

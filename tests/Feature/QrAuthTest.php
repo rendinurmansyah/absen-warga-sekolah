@@ -27,7 +27,13 @@ class QrAuthTest extends TestCase
 
         $guru = User::factory()->create(['role' => UserRole::Guru]);
         $petugas = User::factory()->petugas()->create();
+        $kurikulum = User::factory()->kurikulum()->create();
+        $kepsek = User::factory()->kepsek()->create();
         $admin = User::factory()->admin()->create();
+
+        $this->assertSame('Staf Kepegawaian', UserRole::Petugas->label());
+        $this->assertSame('Kepala Sekolah', UserRole::Kepsek->label());
+        $this->assertSame('Kurikulum', UserRole::Kurikulum->label());
 
         $this->postJson(route('login.qr'), [
             'qr_payload' => $qrService->makeLoginPayload($guru),
@@ -43,6 +49,22 @@ class QrAuthTest extends TestCase
         ])->assertOk()->assertJson([
             'success' => true,
             'redirect' => route('petugas.monitoring'),
+        ]);
+        auth()->logout();
+
+        $this->postJson(route('login.qr'), [
+            'qr_payload' => $qrService->makeLoginPayload($kurikulum),
+        ])->assertOk()->assertJson([
+            'success' => true,
+            'redirect' => route('assignments.index'),
+        ]);
+        auth()->logout();
+
+        $this->postJson(route('login.qr'), [
+            'qr_payload' => $qrService->makeLoginPayload($kepsek),
+        ])->assertOk()->assertJson([
+            'success' => true,
+            'redirect' => route('reports.index'),
         ]);
         auth()->logout();
 

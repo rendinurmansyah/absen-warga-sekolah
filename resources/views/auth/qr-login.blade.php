@@ -23,7 +23,7 @@
         @if($globalAppName !== $schoolName)
             <p class="text-xs font-semibold text-blue-300">{{ $schoolName }}</p>
         @endif
-        <p class="text-xs text-slate-400">Login khusus menggunakan <strong>QR Code Terenkripsi</strong> (Guru, Staff, Petugas &amp; Admin)</p>
+        <p class="text-xs text-slate-400">Login khusus menggunakan <strong>QR Code Terenkripsi</strong> (Guru, Staff, Kurikulum, Staf Kepegawaian, Kepala Sekolah &amp; Admin)</p>
     </div>
 
     {{-- Main Scanner Card --}}

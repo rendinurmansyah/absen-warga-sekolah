@@ -7,13 +7,15 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h1 class="text-lg font-extrabold text-slate-900">Data Guru, Staff, Petugas &amp; Admin</h1>
+                <h1 class="text-lg font-extrabold text-slate-900">Data Guru, Staff, Kepegawaian &amp; Pimpinan</h1>
                 <p class="text-xs text-slate-500">Tambah, edit biodata &amp; foto profil, atau reset kode QR login terenkripsi.</p>
             </div>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('admin.qr-center') }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Cetak Kartu QR</a>
-                <a href="{{ route('admin.imports') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Import CSV</a>
-            </div>
+            @if(auth()->user()?->isAdmin())
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('admin.qr-center') }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Cetak Kartu QR</a>
+                    <a href="{{ route('admin.imports') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Import CSV</a>
+                </div>
+            @endif
         </div>
 
         {{-- Form Tambah Warga Sekolah --}}
@@ -23,7 +25,7 @@
             <input type="text" name="name" required placeholder="Nama Lengkap *" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
             <input type="email" name="email" placeholder="Email" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
             <select name="role" required class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
-                @foreach($roles as $role)
+                @foreach($assignableRoles as $role)
                     <option value="{{ $role->value }}">{{ $role->label() }}</option>
                 @endforeach
             </select>
@@ -125,24 +127,28 @@
                             </span>
                         </td>
                         <td class="py-2.5 text-right">
-                            <div class="inline-flex flex-wrap justify-end gap-1.5">
-                                <button type="button"
-                                        @click='openEdit(@json($editPayload))'
-                                        class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">
-                                    Edit &amp; Foto
-                                </button>
-                                <form method="POST" action="{{ route('admin.users.regenerate-qr', $item) }}">
-                                    @csrf
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">Reset QR</button>
-                                </form>
-                                @if($item->id !== auth()->id())
-                                    <form method="POST" action="{{ route('admin.users.destroy', $item) }}" onsubmit="return confirm('Hapus pengguna ini?')">
+                            @if(auth()->user()?->isAdmin() || ! $item->isAdmin())
+                                <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                    <button type="button"
+                                            @click='openEdit(@json($editPayload))'
+                                            class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">
+                                        Edit &amp; Foto
+                                    </button>
+                                    <form method="POST" action="{{ route('admin.users.regenerate-qr', $item) }}">
                                         @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">Hapus</button>
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">Reset QR</button>
                                     </form>
-                                @endif
-                            </div>
+                                    @if($item->id !== auth()->id())
+                                        <form method="POST" action="{{ route('admin.users.destroy', $item) }}" onsubmit="return confirm('Hapus pengguna ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">Hapus</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="text-[11px] text-slate-400">Akun Admin</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
@@ -200,7 +206,7 @@
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Role *</label>
                         <select name="role" x-model="editing.role" required class="w-full rounded-xl border border-slate-200 px-3 py-2">
-                            @foreach($roles as $role)
+                            @foreach($assignableRoles as $role)
                                 <option value="{{ $role->value }}">{{ $role->label() }}</option>
                             @endforeach
                         </select>
