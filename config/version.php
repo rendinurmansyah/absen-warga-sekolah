@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.10.1',
+    'current' => 'v1.10.2',
     'history' => [
+        [
+            'version' => 'v1.10.2',
+            'date' => '2026-12-08',
+            'title' => 'Perbaikan Posisi Avatar Aktif pada Overview Virtual Map',
+            'items' => [
+                'Memindahkan posisi render avatar guru/staff aktif di mode Overview Sekolah agar berdiri di pelataran / pintu masuk lantai dasar masing-masing gedung (z = 0.8), bukan di atas atap gedung.',
+                'Menambahkan dukungan klik langsung pada avatar di Overview Sekolah untuk membuka gedung & lantai ruangan pegawai tersebut.',
+            ],
+        ],
         [
             'version' => 'v1.10.1',
             'date' => '2026-12-08',

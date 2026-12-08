@@ -765,8 +765,25 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
     }
 
     // ==================== RENDER OVERVIEW SEKOLAH (TATA LETAK PERSIS DENAH, GAYA DIORAMA) ====================
+    function getOverviewEntranceAnchor(building) {
+        const bx = Number(building.iso_x || 0);
+        const by = Number(building.iso_y || 0);
+        const bw = Number(building.iso_w || 100);
+        const bh = Number(building.iso_h || 80);
+
+        switch (building.code) {
+            case 'GD-2':
+                return { x: bx + 85, y: by + 68, dx: 20, dy: 0 };
+            case 'GD-3':
+                return { x: bx + 135, y: by + bh + 10, dx: 20, dy: 0 };
+            default:
+                return { x: bx + Math.min(20, bw * 0.25), y: by + bh + 10, dx: 20, dy: 0 };
+        }
+    }
+
     function renderSchoolOverview(timeSec) {
         const labelQueue = [];
+        const overviewAvatars = [];
 
         // Soft studio shadow under campus slab
         drawFlatQuad(10, 12, -11, 686, 666, 'rgba(68, 52, 34, 0.13)');
@@ -877,22 +894,20 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
             }
 
             const buildingAvatars = state.live.avatars.filter((a) => Number(a.building_id) === Number(b.id));
+            const anchor = getOverviewEntranceAnchor(b);
             buildingAvatars.slice(0, 3).forEach((av, idx) => {
-                drawCharacter(
-                    b.iso_x + 22 + idx * 24,
-                    b.iso_y + (b.code === 'GD-2' ? 28 : b.iso_h * 0.5),
-                    totalH,
+                overviewAvatars.push({
+                    x: anchor.x + idx * anchor.dx,
+                    y: anchor.y + idx * anchor.dy,
                     av,
                     idx,
-                    timeSec,
-                    true
-                );
+                });
             });
 
             const center = iso(
                 b.iso_x + (b.code === 'GD-2' ? 88 : b.iso_w * 0.5),
                 b.iso_y + (b.code === 'GD-2' ? 34 : b.iso_h * 0.5),
-                totalH + (buildingAvatars.length > 0 ? 24 : 10)
+                totalH + 10
             );
             labelQueue.push({
                 cx: center.x,
@@ -903,6 +918,13 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
                 active: isSelected || count > 0,
             });
         });
+
+        overviewAvatars
+            .sort((a, b) => (a.x + a.y) - (b.x + b.y))
+            .forEach(({ x, y, av, idx }) => {
+                const hit = drawCharacter(x, y, 0.8, av, idx, timeSec, true);
+                state.hitRegions.push({ type: 'avatar', id: av.activity_id, circle: hit, data: av });
+            });
 
         drawOverlayLabels(labelQueue);
     }

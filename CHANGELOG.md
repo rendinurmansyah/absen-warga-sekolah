@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.10.2] - 2026-12-08
+### Diperbaiki
+- Memperbaiki posisi avatar guru/staff aktif di mode **Overview Sekolah** pada [iso-office-map.js](resources/js/iso-office-map.js) (`getOverviewEntranceAnchor()`, `z = 0.8`) agar tampil di permukaan pelataran / area pintu masuk gedung, tidak lagi muncul di atas atap gedung.
+
+---
+
 ## [v1.10.1] - 2026-12-08
 ### Ditambahkan
 - Menambahkan fitur **Fullscreen (Layar Penuh)** pada Virtual Map Sekolah di [map/index.blade.php](resources/views/map/index.blade.php) (`toggleFullscreen()`, dukungan Browser Fullscreen API + fallback full-viewport + tombol Esc, bar switcher Gedung/Lantai khusus saat fullscreen, dan kartu detail mini mengambang).
