@@ -12,6 +12,14 @@
         'scan_count' => $todayAttendance->scan_count,
         'status' => $todayAttendance->status->label(),
         'is_valid' => $todayAttendance->is_valid,
+    ] : null),
+    initialOutPermit: @js($activeOutPermit ? [
+        'id' => $activeOutPermit->id,
+        'type_label' => $activeOutPermit->typeLabel(),
+        'permit_type' => $activeOutPermit->permit_type,
+        'destination_or_note' => $activeOutPermit->destination_or_note,
+        'departed_at' => $activeOutPermit->departed_at?->format('H:i:s'),
+        'status' => $activeOutPermit->status,
     ] : null)
 })">
     {{-- Status Absensi Hari Ini --}}
@@ -45,12 +53,37 @@
             <span>Jam Masuk: <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_in_end'] }}</strong> (Terlambat &gt; {{ $windows['late_after'] }})</span>
             <span>Jam Pulang: <strong>{{ $windows['check_out_start'] }} - {{ $windows['check_out_end'] }}</strong></span>
         </div>
+
+        {{-- Status & Opsi Scan QR Izin Keluar / Pembelajaran di Luar Sekolah --}}
+        <template x-if="activePermit">
+            <div class="rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold" x-text="'Sedang di Luar Sekolah: ' + activePermit.type_label"></span>
+                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-amber-200/70" x-text="'Keluar ' + activePermit.departed_at"></span>
+                </div>
+                <p x-show="activePermit.destination_or_note" class="text-amber-800" x-text="'Keterangan: ' + activePermit.destination_or_note"></p>
+                <p class="text-[11px] text-amber-700">Absensi pulang belum tercatat. Scan ulang QR Izin Keluar saat kembali ke sekolah.</p>
+            </div>
+        </template>
+
+        <template x-if="!activePermit">
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs">
+                <p class="font-bold text-slate-800">Opsi bila ingin scan QR Izin Keluar Sekolah / Pembelajaran Luar (Bukan Scan Pulang)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select x-model="permitType" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
+                        <option value="pembelajaran_luar">Pembelajaran di Luar Sekolah</option>
+                        <option value="izin_keluar">Izin Keluar Sekolah Sementara</option>
+                    </select>
+                    <input type="text" x-model="permitNote" maxlength="200" placeholder="Keterangan / tujuan (mis: Kunjungan Industri, Urusan Bank)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                </div>
+            </div>
+        </template>
     </section>
 
-    {{-- Kamera Scanner QR Statis Gerbang --}}
+    {{-- Kamera Scanner QR Statis Gerbang / Izin Keluar --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">Scan QR Absensi Sekolah (Maks. 2x/Hari)</h2>
+            <h2 class="text-sm font-extrabold text-slate-900">Scan QR Absensi / Izin Keluar Sekolah</h2>
             <span class="text-[11px] text-slate-400">GPS Otomatis</span>
         </div>
 
@@ -80,6 +113,29 @@
         </form>
     </section>
 
+    {{-- Log Izin Keluar / Pembelajaran Luar Hari Ini --}}
+    @if($todayOutPermits->isNotEmpty())
+        <section class="rounded-3xl bg-white shadow-sm border border-amber-200 p-5 space-y-2.5">
+            <h2 class="text-sm font-extrabold text-slate-900">Aktivitas Izin Keluar &amp; Pembelajaran Luar Hari Ini</h2>
+            @foreach($todayOutPermits as $permit)
+                <div class="rounded-2xl border border-amber-100 bg-amber-50/50 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <p class="font-bold text-slate-900">{{ $permit->typeLabel() }}</p>
+                        <p class="text-slate-600">
+                            Keluar {{ $permit->departed_at?->format('H:i:s') }} &ndash; {{ $permit->returned_at?->format('H:i:s') ?? 'Masih di luar' }}
+                            @if($permit->destination_or_note)
+                                &bull; {{ $permit->destination_or_note }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="font-mono font-bold px-2.5 py-1 rounded-lg {{ $permit->status === 'active' ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-700' }}">
+                        {{ $permit->status === 'active' ? 'DI LUAR' : gmdate('H:i:s', $permit->duration_seconds) }}
+                    </span>
+                </div>
+            @endforeach
+        </section>
+    @endif
+
     {{-- Riwayat 14 Hari Terakhir --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
         <h2 class="text-sm font-extrabold text-slate-900 mb-3">Riwayat Absensi Terakhir</h2>
@@ -104,9 +160,12 @@
 @push('scripts')
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('attendanceScanner', ({ scanUrl, csrfToken, initialAttendance }) => ({
+    Alpine.data('attendanceScanner', ({ scanUrl, csrfToken, initialAttendance, initialOutPermit }) => ({
         scanner: null,
         attendance: initialAttendance,
+        activePermit: initialOutPermit,
+        permitType: 'pembelajaran_luar',
+        permitNote: '',
         manualQr: '',
         feedback: '',
         isError: false,
@@ -156,6 +215,8 @@ document.addEventListener('alpine:init', () => {
                         qr_payload: payload,
                         latitude: gps.latitude,
                         longitude: gps.longitude,
+                        permit_type: this.permitType,
+                        permit_note: this.permitNote,
                     }),
                 });
                 const data = await res.json();
@@ -163,6 +224,12 @@ document.addEventListener('alpine:init', () => {
                 this.feedback = data.message || 'Gagal memproses scan.';
                 if (data.attendance) {
                     this.attendance = data.attendance;
+                }
+                if (data.out_permit) {
+                    this.activePermit = data.out_permit.status === 'active' ? data.out_permit : null;
+                    if (data.out_permit.status === 'active') {
+                        this.permitNote = '';
+                    }
                 }
                 if (data.success) {
                     this.manualQr = '';

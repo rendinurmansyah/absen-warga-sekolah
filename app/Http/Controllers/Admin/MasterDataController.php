@@ -339,6 +339,9 @@ class MasterDataController extends Controller
         $gatePayload = $this->qrTokenService->makeGatePayload();
         $gateQrSvg = $this->qrTokenService->renderSvg($gatePayload, 'w-full h-full');
 
+        $outPermitPayload = $this->qrTokenService->makeOutPermitPayload();
+        $outPermitQrSvg = $this->qrTokenService->renderSvg($outPermitPayload, 'w-full h-full');
+
         $buildings = Building::query()->where('is_active', true)->orderBy('code')->get();
 
         $rooms = Room::query()->with('building')->where('is_active', true)->orderBy('building_id')->orderBy('floor')->orderBy('code')->get()
@@ -369,6 +372,8 @@ class MasterDataController extends Controller
             'roles' => UserRole::cases(),
             'gatePayload' => $gatePayload,
             'gateQrSvg' => $gateQrSvg,
+            'outPermitPayload' => $outPermitPayload,
+            'outPermitQrSvg' => $outPermitQrSvg,
             'roomQrs' => $rooms,
             'userQrs' => $users,
         ]);
@@ -508,6 +513,10 @@ class MasterDataController extends Controller
 
         if ($request->boolean('regenerate_gate_qr')) {
             Setting::setValue('attendance_qr_token', 'GATE-'.Str::upper(Str::random(16)));
+        }
+
+        if ($request->boolean('regenerate_out_permit_qr')) {
+            Setting::setValue('out_permit_qr_token', 'OUT-'.Str::upper(Str::random(16)));
         }
 
         return back()->with('success', 'Pengaturan sistem, nama & ikon aplikasi berhasil disimpan.');

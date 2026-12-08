@@ -146,10 +146,16 @@
                 </div>
             </div>
 
-            <label class="flex items-center gap-2 text-xs font-semibold text-amber-700">
-                <input type="checkbox" name="regenerate_gate_qr" value="1" class="rounded border-slate-300">
-                Regenerate QR Code Statis Gerbang Sekolah (QR lama tidak akan berlaku lagi)
-            </label>
+            <div class="space-y-2">
+                <label class="flex items-center gap-2 text-xs font-semibold text-amber-700">
+                    <input type="checkbox" name="regenerate_gate_qr" value="1" class="rounded border-slate-300">
+                    Regenerate QR Code Statis Gerbang Sekolah (QR lama tidak akan berlaku lagi)
+                </label>
+                <label class="flex items-center gap-2 text-xs font-semibold text-orange-700">
+                    <input type="checkbox" name="regenerate_out_permit_qr" value="1" class="rounded border-slate-300">
+                    Regenerate QR Code Izin Keluar / Pembelajaran di Luar Sekolah
+                </label>
+            </div>
 
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-sm">
                 Simpan Pengaturan

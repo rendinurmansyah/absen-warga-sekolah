@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
+use App\Models\OutOfSchoolPermit;
+use App\Models\RoomActivity;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -13,7 +15,7 @@ class AttendanceService
     public function __construct(private QrTokenService $qrTokenService) {}
 
     /**
-     * @return array{success: bool, message: string, attendance?: Attendance, type?: string}
+     * @return array{success: bool, message: string, attendance?: Attendance, out_permit?: OutOfSchoolPermit, type?: string}
      */
     public function processGateScan(
         User $user,
@@ -21,11 +23,17 @@ class AttendanceService
         ?float $lat = null,
         ?float $lng = null,
         ?CarbonImmutable $now = null,
+        string $permitType = OutOfSchoolPermit::TypePembelajaranLuar,
+        ?string $permitNote = null,
     ): array {
+        if ($this->qrTokenService->isValidOutPermitQr($rawQr)) {
+            return $this->processOutPermitScan($user, $rawQr, $permitType, $permitNote, $lat, $lng, $now);
+        }
+
         if (! $this->qrTokenService->isValidGateQr($rawQr)) {
             return [
                 'success' => false,
-                'message' => 'QR Code absensi tidak valid atau bukan QR Gerbang Sekolah.',
+                'message' => 'QR Code absensi tidak valid atau bukan QR Gerbang / Izin Keluar Sekolah.',
             ];
         }
 
@@ -120,6 +128,118 @@ class AttendanceService
             'type' => 'check_out',
             'message' => 'Absen pulang berhasil! Absensi hari ini dinyatakan SAH (lengkap).',
             'attendance' => $attendance,
+        ];
+    }
+
+    /**
+     * @return array{success: bool, message: string, out_permit?: OutOfSchoolPermit, type?: string}
+     */
+    public function processOutPermitScan(
+        User $user,
+        string $rawQr,
+        string $permitType = OutOfSchoolPermit::TypePembelajaranLuar,
+        ?string $permitNote = null,
+        ?float $lat = null,
+        ?float $lng = null,
+        ?CarbonImmutable $now = null,
+    ): array {
+        if (! $this->qrTokenService->isValidOutPermitQr($rawQr)) {
+            return [
+                'success' => false,
+                'message' => 'QR Code izin keluar / pembelajaran luar sekolah tidak valid.',
+            ];
+        }
+
+        $now ??= CarbonImmutable::now();
+
+        $activePermit = OutOfSchoolPermit::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->latest('departed_at')
+            ->first();
+
+        if ($activePermit) {
+            $duration = max(0, (int) $activePermit->departed_at->diffInSeconds($now));
+            $activePermit->update([
+                'returned_at' => $now,
+                'duration_seconds' => $duration,
+                'return_lat' => $lat,
+                'return_lng' => $lng,
+                'status' => 'completed',
+            ]);
+
+            return [
+                'success' => true,
+                'type' => 'out_permit_return',
+                'message' => sprintf(
+                    'Kembali ke sekolah dari %s tercatat (Durasi: %s). Anda tetap dapat melakukan aktivitas ruangan maupun scan pulang.',
+                    $activePermit->typeLabel(),
+                    gmdate('H:i:s', $duration)
+                ),
+                'out_permit' => $activePermit->fresh(),
+            ];
+        }
+
+        if (! $user->isAdmin()) {
+            $todayAttendance = Attendance::query()
+                ->where('user_id', $user->id)
+                ->whereDate('date', $now->toDateString())
+                ->first();
+
+            if (! $todayAttendance || ! $todayAttendance->check_in_at) {
+                return [
+                    'success' => false,
+                    'message' => 'Scan izin keluar ditolak. Anda harus melakukan scan absen masuk terlebih dahulu.',
+                ];
+            }
+
+            if ($todayAttendance->check_out_at !== null || (int) $todayAttendance->scan_count >= 2) {
+                return [
+                    'success' => false,
+                    'message' => 'Scan izin keluar ditolak. Anda sudah melakukan scan absen pulang hari ini.',
+                ];
+            }
+        }
+
+        // Otomatis selesaikan sesi ruangan aktif bila ada agar posisi Virtual Map tetap akurat
+        $activeRoom = RoomActivity::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->latest('entered_at')
+            ->first();
+
+        if ($activeRoom) {
+            $activeRoom->update([
+                'exited_at' => $now,
+                'duration_seconds' => max(0, (int) $activeRoom->entered_at->diffInSeconds($now)),
+                'status' => 'completed',
+            ]);
+        }
+
+        $normalizedType = $permitType === OutOfSchoolPermit::TypeIzinKeluar
+            ? OutOfSchoolPermit::TypeIzinKeluar
+            : OutOfSchoolPermit::TypePembelajaranLuar;
+
+        $permit = OutOfSchoolPermit::create([
+            'user_id' => $user->id,
+            'date' => $now->toDateString(),
+            'permit_type' => $normalizedType,
+            'destination_or_note' => $permitNote ? trim($permitNote) : null,
+            'departed_at' => $now,
+            'depart_lat' => $lat,
+            'depart_lng' => $lng,
+            'status' => 'active',
+        ]);
+
+        return [
+            'success' => true,
+            'type' => 'out_permit_depart',
+            'message' => sprintf(
+                '%s tercatat pukul %s (bukan scan pulang). Scan QR ini lagi saat kembali ke sekolah.',
+                $permit->typeLabel(),
+                $now->format('H:i:s')
+            ),
+            'out_permit' => $permit,
         ];
     }
 

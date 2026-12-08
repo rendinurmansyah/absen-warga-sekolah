@@ -40,6 +40,18 @@ class QrTokenService
         return self::PREFIX.Crypt::encryptString((string) json_encode($data, JSON_THROW_ON_ERROR));
     }
 
+    public function makeOutPermitPayload(?string $permitToken = null): string
+    {
+        $token = $permitToken ?? Setting::getValue('out_permit_qr_token', 'OUT-IZIN-SEKOLAH-2026');
+
+        $data = [
+            't' => 'out_permit',
+            'k' => $token,
+        ];
+
+        return self::PREFIX.Crypt::encryptString((string) json_encode($data, JSON_THROW_ON_ERROR));
+    }
+
     public function makeRoomPayload(Room $room): string
     {
         $data = [
@@ -99,12 +111,22 @@ class QrTokenService
 
     public function isValidGateQr(string $raw): bool
     {
+        return $this->isValidStaticTokenQr($raw, 'gate', 'attendance_qr_token', 'GATE-ABSEN-SEKOLAH-2026');
+    }
+
+    public function isValidOutPermitQr(string $raw): bool
+    {
+        return $this->isValidStaticTokenQr($raw, 'out_permit', 'out_permit_qr_token', 'OUT-IZIN-SEKOLAH-2026');
+    }
+
+    private function isValidStaticTokenQr(string $raw, string $type, string $settingKey, string $defaultToken): bool
+    {
         $payload = $this->parsePayload($raw);
-        if (! $payload || ($payload['t'] ?? null) !== 'gate') {
+        if (! $payload || ($payload['t'] ?? null) !== $type) {
             return false;
         }
 
-        $expectedToken = (string) Setting::getValue('attendance_qr_token', '');
+        $expectedToken = (string) Setting::getValue($settingKey, $defaultToken);
         $providedToken = (string) ($payload['k'] ?? '');
 
         return $expectedToken !== '' && hash_equals($expectedToken, $providedToken);

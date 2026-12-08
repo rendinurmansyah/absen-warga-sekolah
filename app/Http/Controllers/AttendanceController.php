@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OutOfSchoolPermit;
 use App\Models\Setting;
 use App\Services\AttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -21,10 +23,22 @@ class AttendanceController extends Controller
             ->limit(14)
             ->get();
 
+        $activeOutPermit = $user->outOfSchoolPermits()
+            ->where('status', 'active')
+            ->latest('departed_at')
+            ->first();
+
+        $todayOutPermits = $user->outOfSchoolPermits()
+            ->whereDate('date', today())
+            ->orderByDesc('departed_at')
+            ->get();
+
         return view('attendance.index', [
             'user' => $user,
             'todayAttendance' => $todayAttendance,
             'recentAttendances' => $recentAttendances,
+            'activeOutPermit' => $activeOutPermit,
+            'todayOutPermits' => $todayOutPermits,
             'windows' => [
                 'check_in_start' => Setting::getValue('check_in_start', '06:00'),
                 'check_in_end' => Setting::getValue('check_in_end', '08:30'),
@@ -41,6 +55,8 @@ class AttendanceController extends Controller
             'qr_payload' => ['required', 'string', 'max:2048'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'permit_type' => ['nullable', Rule::in([OutOfSchoolPermit::TypeIzinKeluar, OutOfSchoolPermit::TypePembelajaranLuar])],
+            'permit_note' => ['nullable', 'string', 'max:200'],
         ]);
 
         $result = $this->attendanceService->processGateScan(
@@ -48,7 +64,12 @@ class AttendanceController extends Controller
             $validated['qr_payload'],
             isset($validated['latitude']) ? (float) $validated['latitude'] : null,
             isset($validated['longitude']) ? (float) $validated['longitude'] : null,
+            null,
+            $validated['permit_type'] ?? OutOfSchoolPermit::TypePembelajaranLuar,
+            $validated['permit_note'] ?? null,
         );
+
+        $permit = $result['out_permit'] ?? null;
 
         return response()->json([
             'success' => $result['success'],
@@ -60,6 +81,15 @@ class AttendanceController extends Controller
                 'scan_count' => $result['attendance']->scan_count,
                 'status' => $result['attendance']->status->label(),
                 'is_valid' => $result['attendance']->is_valid,
+            ] : null,
+            'out_permit' => $permit ? [
+                'id' => $permit->id,
+                'type_label' => $permit->typeLabel(),
+                'permit_type' => $permit->permit_type,
+                'destination_or_note' => $permit->destination_or_note,
+                'departed_at' => $permit->departed_at?->format('H:i:s'),
+                'returned_at' => $permit->returned_at?->format('H:i:s'),
+                'status' => $permit->status,
             ] : null,
         ], $result['success'] ? 200 : 422);
     }

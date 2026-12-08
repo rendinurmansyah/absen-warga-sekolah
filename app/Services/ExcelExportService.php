@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\LeaveReport;
+use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -96,9 +97,40 @@ class ExcelExportService
             ];
         }
 
+        $outPermits = OutOfSchoolPermit::query()
+            ->with('user')
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->orderByDesc('departed_at')
+            ->get();
+
+        $outPermitSheet = [
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Kategori</b>', '<b>Keterangan / Tujuan</b>', '<b>Jam Keluar</b>', '<b>Jam Kembali</b>', '<b>Durasi</b>', '<b>Status</b>'],
+        ];
+
+        foreach ($outPermits as $permit) {
+            $seconds = $permit->status === 'active'
+                ? (int) $permit->departed_at->diffInSeconds(now())
+                : (int) $permit->duration_seconds;
+
+            $outPermitSheet[] = [
+                $permit->date?->format('Y-m-d') ?? '-',
+                $permit->user?->nip ?? '-',
+                $permit->user?->name ?? '-',
+                $permit->typeLabel(),
+                $permit->destination_or_note ?: '-',
+                $permit->departed_at?->format('H:i:s') ?? '-',
+                $permit->returned_at?->format('H:i:s') ?? '-',
+                gmdate('H:i:s', max(0, $seconds)),
+                $permit->status === 'active' ? 'DI LUAR SEKOLAH' : 'KEMBALI',
+            ];
+        }
+
         $xlsx = SimpleXLSXGen::fromArray($attendanceSheet, 'Rekap Absensi');
         $xlsx->addSheet($roomSheet, 'Aktivitas Ruangan');
         $xlsx->addSheet($leaveSheet, 'Laporan Izin');
+        $xlsx->addSheet($outPermitSheet, 'Izin Keluar Sekolah');
 
         $userSlug = $selectedUser ? '-'.Str::slug($selectedUser->name) : '';
         $filename = "rekap-absensi{$userSlug}-{$start}-sd-{$end}.xlsx";

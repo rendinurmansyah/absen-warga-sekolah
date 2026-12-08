@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
 use App\Models\Attendance;
 use App\Models\LeaveReport;
+use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
 use App\Models\User;
 use App\Services\ExcelExportService;
@@ -103,6 +104,15 @@ class ReportController extends Controller
             ->limit(50)
             ->get();
 
+        $outPermits = OutOfSchoolPermit::query()
+            ->with('user')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->orderByDesc('departed_at')
+            ->limit(50)
+            ->get();
+
         return view('reports.index', [
             'startDate' => $startDate,
             'endDate' => $endDate,
@@ -115,6 +125,7 @@ class ReportController extends Controller
                 'late' => $attendances->where('is_late', true)->count(),
                 'room_sessions' => $roomActivities->count(),
                 'leaves' => $leaveReports->count(),
+                'out_permits' => $outPermits->count(),
             ],
             'stats' => [
                 'total_guru_staff' => $totalGuruStaff,
@@ -130,6 +141,7 @@ class ReportController extends Controller
             'attendances' => $attendances,
             'roomActivities' => $roomActivities,
             'leaveReports' => $leaveReports,
+            'outPermits' => $outPermits,
             'statusCases' => AttendanceStatus::cases(),
         ]);
     }

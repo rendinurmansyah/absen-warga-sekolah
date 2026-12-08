@@ -11,6 +11,7 @@
     }
 
     body[data-print-target="gate"] .print-section:not(.print-gate),
+    body[data-print-target="out-permit"] .print-section:not(.print-out-permit),
     body[data-print-target="rooms"] .print-section:not(.print-rooms),
     body[data-print-target="single-room"] .print-section:not(.print-rooms),
     body[data-print-target="users"] .print-section:not(.print-users),
@@ -105,8 +106,9 @@
 
         <div class="flex flex-wrap gap-2 text-xs font-bold">
             <a href="#section-gate" class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100">1. QR Utama (A4)</a>
-            <a href="#section-rooms" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100">2. QR Ruangan (A4)</a>
-            <a href="#section-users" class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">3. QR Login ID Card</a>
+            <a href="#section-out-permit" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100">2. QR Izin Keluar / Belajar Luar (A4)</a>
+            <a href="#section-rooms" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100">3. QR Ruangan (A4)</a>
+            <a href="#section-users" class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">4. QR Login ID Card</a>
         </div>
     </section>
 
@@ -145,11 +147,46 @@
         </div>
     </section>
 
-    {{-- 2. QR STATIS TIAP RUANGAN (UKURAN A4 PER RUANGAN) --}}
+    {{-- 2. QR IZIN KELUAR SEKOLAH / PEMBELAJARAN DI LUAR SEKOLAH (UKURAN A4) --}}
+    <section id="section-out-permit" class="print-section print-out-permit space-y-3">
+        <div class="no-print flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">2. QR Izin Keluar Sekolah / Pembelajaran di Luar Sekolah</h2>
+                <p class="text-xs text-slate-500">Khusus guru/staff keluar sementara atau mengajar di luar sekolah (<strong>BUKAN scan pulang</strong>). Format cetak: 1 halaman penuh ukuran <strong>A4</strong>.</p>
+            </div>
+            <button type="button" @click="printSection('out-permit')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm">
+                Cetak QR Izin Keluar (Ukuran A4)
+            </button>
+        </div>
+
+        <div class="a4-poster-page rounded-3xl bg-white shadow-sm border border-amber-200 p-6 flex flex-col sm:flex-row items-center gap-6">
+            <div class="hidden print:block text-xs font-bold uppercase tracking-widest text-amber-700 mb-2">
+                {{ $schoolName }}
+            </div>
+
+            <div class="a4-qr-box w-52 h-52 p-3 bg-white border-2 border-amber-700 rounded-2xl shrink-0">
+                {!! $outPermitQrSvg !!}
+            </div>
+
+            <div class="space-y-2 text-center sm:text-left print:text-center min-w-0 flex-1">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold inline-block">Bukan Scan Pulang &bull; Ukuran A4</span>
+                <h3 class="a4-poster-title text-xl font-extrabold text-slate-900">IZIN KELUAR &amp; PEMBELAJARAN LUAR SEKOLAH</h3>
+                <p class="a4-poster-subtitle text-sm font-bold text-slate-700">{{ $schoolName }}</p>
+                <p class="a4-poster-note text-xs text-slate-500">
+                    Scan QR ini saat izin meninggalkan area sekolah sementara atau melakukan pembelajaran di luar sekolah (tidak terhitung absen pulang). Scan kembali saat tiba kembali di sekolah.
+                </p>
+                <div class="no-print pt-1">
+                    <input type="text" readonly value="{{ $outPermitPayload }}" onclick="this.select()" class="w-full rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] font-mono text-amber-900">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 3. QR STATIS TIAP RUANGAN (UKURAN A4 PER RUANGAN) --}}
     <section id="section-rooms" class="print-section print-rooms space-y-4">
         <div class="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">2. QR Code Statis Ruangan ({{ $roomQrs->count() }})</h2>
+                <h2 class="text-base font-extrabold text-slate-900">3. QR Code Statis Ruangan ({{ $roomQrs->count() }})</h2>
                 <p class="text-xs text-slate-500">Format cetak: <strong>1 Ruangan = 1 Halaman A4</strong> besar agar mudah di-scan dari dalam kelas/lab.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -195,11 +232,11 @@
         </div>
     </section>
 
-    {{-- 3. KARTU QR LOGIN TERENKRIPSI PER PENGGUNA (UKURAN ID CARD CR80) --}}
+    {{-- 4. KARTU QR LOGIN TERENKRIPSI PER PENGGUNA (UKURAN ID CARD CR80) --}}
     <section id="section-users" class="print-section print-users space-y-4">
         <div class="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">3. Kartu Login QR Warga Sekolah ({{ $userQrs->count() }})</h2>
+                <h2 class="text-base font-extrabold text-slate-900">4. Kartu Login QR Warga Sekolah ({{ $userQrs->count() }})</h2>
                 <p class="text-xs text-slate-500">Format cetak: ukuran standar <strong>ID Card (85.6 &times; 54 mm)</strong> siap potong &amp; laminating.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">

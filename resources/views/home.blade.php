@@ -69,6 +69,11 @@
                         Masuk: <strong>{{ $user->todayAttendance->check_in_at?->format('H:i') ?? '-' }}</strong>
                         &bull; Pulang: <strong>{{ $user->todayAttendance->check_out_at?->format('H:i') ?? '-' }}</strong>
                     </p>
+                    @if($user->activeOutOfSchoolPermit)
+                        <p class="text-[11px] font-bold text-amber-700 mt-1">
+                            Sedang di luar: {{ $user->activeOutOfSchoolPermit->typeLabel() }} (sejak {{ $user->activeOutOfSchoolPermit->departed_at?->format('H:i') }})
+                        </p>
+                    @endif
                 @else
                     <p class="text-base font-extrabold text-amber-600 mt-0.5">Belum Scan Masuk</p>
                     <p class="text-xs text-slate-500 mt-0.5">Scan QR Gerbang untuk absen masuk.</p>

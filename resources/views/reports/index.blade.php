@@ -60,6 +60,7 @@
                     <span class="px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200">Sah (2x): {{ $filteredSummary['valid'] }}</span>
                     <span class="px-2.5 py-1 rounded-lg bg-white text-amber-700 border border-amber-200">Terlambat: {{ $filteredSummary['late'] }}</span>
                     <span class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 border border-indigo-200">Sesi Ruangan: {{ $filteredSummary['room_sessions'] }}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-white text-orange-700 border border-orange-200">Izin Keluar: {{ $filteredSummary['out_permits'] }}</span>
                     <span class="px-2.5 py-1 rounded-lg bg-white text-purple-700 border border-purple-200">Izin/Sakit: {{ $filteredSummary['leaves'] }}</span>
                 </div>
             </div>
@@ -219,6 +220,51 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+    </section>
+
+    {{-- Log Izin Keluar Sekolah / Pembelajaran di Luar Sekolah --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-900">Log Izin Keluar Sekolah &amp; Pembelajaran di Luar Sekolah</h2>
+        <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs text-left">
+                <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                    <th class="py-2 pr-3">Tanggal</th>
+                    <th class="py-2 pr-3">Nama</th>
+                    <th class="py-2 pr-3">Kategori</th>
+                    <th class="py-2 pr-3">Keterangan</th>
+                    <th class="py-2 pr-3">Keluar</th>
+                    <th class="py-2 pr-3">Kembali</th>
+                    <th class="py-2">Status / Durasi</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                @forelse($outPermits as $permit)
+                    <tr>
+                        <td class="py-2.5 pr-3">{{ $permit->date?->format('d/m/Y') }}</td>
+                        <td class="py-2.5 pr-3 font-bold text-slate-900">
+                            <a href="{{ route('reports.index', ['start_date' => $startDate, 'end_date' => $endDate, 'user_id' => $permit->user_id]) }}" class="hover:text-blue-600 hover:underline">
+                                {{ $permit->user?->name }}
+                            </a>
+                        </td>
+                        <td class="py-2.5 pr-3">{{ $permit->typeLabel() }}</td>
+                        <td class="py-2.5 pr-3 text-slate-600">{{ $permit->destination_or_note ?: '-' }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $permit->departed_at?->format('H:i:s') }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $permit->returned_at?->format('H:i:s') ?? '-' }}</td>
+                        <td class="py-2.5">
+                            @if($permit->status === 'active')
+                                <span class="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">DI LUAR SEKOLAH</span>
+                            @else
+                                <span class="px-2 py-0.5 rounded-full font-mono font-bold bg-emerald-100 text-emerald-700">{{ gmdate('H:i:s', $permit->duration_seconds) }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data izin keluar atau pembelajaran di luar sekolah pada rentang tanggal ini.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
     </section>
 </div>

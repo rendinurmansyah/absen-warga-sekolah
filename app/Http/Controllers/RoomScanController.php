@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OutOfSchoolPermit;
+use App\Services\AttendanceService;
+use App\Services\QrTokenService;
 use App\Services\RoomActivityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -9,7 +12,11 @@ use Illuminate\View\View;
 
 class RoomScanController extends Controller
 {
-    public function __construct(private RoomActivityService $roomActivityService) {}
+    public function __construct(
+        private RoomActivityService $roomActivityService,
+        private QrTokenService $qrTokenService,
+        private AttendanceService $attendanceService,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -41,6 +48,24 @@ class RoomScanController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'accuracy' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        if ($this->qrTokenService->isValidOutPermitQr($validated['qr_payload'])) {
+            $permitResult = $this->attendanceService->processOutPermitScan(
+                $request->user(),
+                $validated['qr_payload'],
+                OutOfSchoolPermit::TypePembelajaranLuar,
+                null,
+                isset($validated['latitude']) ? (float) $validated['latitude'] : null,
+                isset($validated['longitude']) ? (float) $validated['longitude'] : null,
+            );
+
+            return response()->json([
+                'success' => $permitResult['success'],
+                'message' => $permitResult['message'],
+                'action' => $permitResult['type'] ?? null,
+                'activity' => null,
+            ], $permitResult['success'] ? 200 : 422);
+        }
 
         $result = $this->roomActivityService->processRoomScan(
             $request->user(),

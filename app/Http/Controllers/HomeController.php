@@ -19,6 +19,7 @@ class HomeController extends Controller
             'schedules.room.building',
             'todayAttendance',
             'activeRoomActivity.room.building',
+            'activeOutOfSchoolPermit',
         ]);
 
         $todayDay = (int) now()->dayOfWeekIso;

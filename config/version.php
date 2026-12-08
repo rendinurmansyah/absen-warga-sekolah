@@ -1,8 +1,18 @@
 <?php
 
 return [
-    'current' => 'v1.7.3',
+    'current' => 'v1.8.0',
     'history' => [
+        [
+            'version' => 'v1.8.0',
+            'date' => '2026-12-08',
+            'title' => 'Barcode Izin Keluar Sekolah & Pembelajaran di Luar Sekolah',
+            'items' => [
+                'Menambahkan QR Code khusus Izin Keluar Sekolah / Pembelajaran di Luar Sekolah pada /admin/qr-center (cetak A4) dan opsi regenerate token di /admin/settings.',
+                'Memisahkan scan QR Izin Keluar dari scan absen pulang (status absensi harian tetap aktif, mencatat jam keluar, kategori, keterangan, jam kembali, serta durasi di luar sekolah).',
+                'Menampilkan log dan sheet Excel khusus Izin Keluar / Pembelajaran Luar pada menu Laporan (/laporan) termasuk saat difilter per user.',
+            ],
+        ],
         [
             'version' => 'v1.7.3',
             'date' => '2026-12-08',

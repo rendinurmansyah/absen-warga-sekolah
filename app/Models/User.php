@@ -107,6 +107,16 @@ class User extends Authenticatable
         return $this->hasMany(LeaveReport::class);
     }
 
+    public function outOfSchoolPermits(): HasMany
+    {
+        return $this->hasMany(OutOfSchoolPermit::class);
+    }
+
+    public function activeOutOfSchoolPermit(): HasOne
+    {
+        return $this->hasOne(OutOfSchoolPermit::class)->where('status', 'active')->latestOfMany('departed_at');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

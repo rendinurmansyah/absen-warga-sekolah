@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.8.0] - 2026-12-08
+### Ditambahkan
+- Model & tabel `out_of_school_permits` ([OutOfSchoolPermit.php](app/Models/OutOfSchoolPermit.php)) beserta QR statis `out_permit` di [QrTokenService.php](app/Services/QrTokenService.php) & poster cetak A4 khusus **Izin Keluar & Pembelajaran di Luar Sekolah (Bukan Scan Pulang)** di [qr-center.blade.php](resources/views/admin/qr-center.blade.php).
+- Dukungan pemindaian keluar & kembali di [AttendanceService.php](app/Services/AttendanceService.php), [AttendanceController.php](app/Http/Controllers/AttendanceController.php), [RoomScanController.php](app/Http/Controllers/RoomScanController.php), dan [attendance/index.blade.php](resources/views/attendance/index.blade.php) tanpa mengganggu kuota scan pulang.
+- Laporan tabel & sheet Excel `Izin Keluar Sekolah` di [ReportController.php](app/Http/Controllers/ReportController.php), [reports/index.blade.php](resources/views/reports/index.blade.php), dan [ExcelExportService.php](app/Services/ExcelExportService.php).
+
+---
+
 ## [v1.7.3] - 2026-12-08
 ### Ditambahkan
 - Filter laporan **per user (`user_id`)** pada [ReportController.php](app/Http/Controllers/ReportController.php), [reports/index.blade.php](resources/views/reports/index.blade.php), dan [ExcelExportService.php](app/Services/ExcelExportService.php) untuk menyaring grafik kehadiran, grafik ruangan, tabel absensi masuk/pulang, log aktivitas ruangan, laporan izin, serta file unduhan `.xlsx`.

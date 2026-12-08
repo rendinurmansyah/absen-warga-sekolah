@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             'school_lat' => '-6.6470000',
             'school_lng' => '106.8470000',
             'attendance_qr_token' => 'GATE-ABSEN-SEKOLAH-2026',
+            'out_permit_qr_token' => 'OUT-IZIN-SEKOLAH-2026',
         ];
 
         foreach ($settings as $key => $value) {

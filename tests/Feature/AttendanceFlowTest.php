@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AttendanceStatus;
+use App\Models\OutOfSchoolPermit;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\QrTokenService;
@@ -93,6 +94,102 @@ class AttendanceFlowTest extends TestCase
             ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
             ->assertStatus(422)
             ->assertJson(['success' => false]);
+
+        CarbonImmutable::setTestNow();
+    }
+
+    public function test_out_of_school_permit_barcode_is_separate_from_checkout_and_records_depart_return(): void
+    {
+        Setting::setValue('out_permit_qr_token', 'OUT-TEST-TOKEN');
+        $admin = User::factory()->admin()->create();
+        $guru = User::factory()->create(['name' => 'Guru Lapangan']);
+
+        $qrService = app(QrTokenService::class);
+        $gateQr = $qrService->makeGatePayload();
+        $outPermitQr = $qrService->makeOutPermitPayload();
+
+        // Admin dapat melihat QR Izin Keluar di Pusat Cetak QR
+        $this->actingAs($admin)
+            ->get(route('admin.qr-center'))
+            ->assertOk()
+            ->assertSee('IZIN KELUAR &amp; PEMBELAJARAN LUAR SEKOLAH', false)
+            ->assertSee('Bukan Scan Pulang')
+            ->assertViewHas('outPermitPayload');
+
+        // Guru belum scan masuk -> ditolak (422)
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(9, 15));
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $outPermitQr,
+                'permit_type' => OutOfSchoolPermit::TypePembelajaranLuar,
+                'permit_note' => 'Kunjungan Industri RPL',
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Guru scan absen masuk pada 07:00
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 0));
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->assertOk()
+            ->assertJson(['success' => true, 'type' => 'check_in']);
+
+        // Scan QR Izin Keluar pada 09:30 -> tercatat keluar, BUKAN scan pulang
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(9, 30));
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $outPermitQr,
+                'permit_type' => OutOfSchoolPermit::TypePembelajaranLuar,
+                'permit_note' => 'Kunjungan Industri RPL',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'type' => 'out_permit_depart',
+                'out_permit' => [
+                    'status' => 'active',
+                    'permit_type' => OutOfSchoolPermit::TypePembelajaranLuar,
+                    'destination_or_note' => 'Kunjungan Industri RPL',
+                ],
+            ]);
+
+        // Pastikan absensi harian tetap belum pulang (scan_count = 1, check_out_at = null)
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $guru->id,
+            'scan_count' => 1,
+            'check_out_at' => null,
+            'status' => AttendanceStatus::BelumPulang->value,
+        ]);
+
+        // Scan QR Izin Keluar kedua pada 11:45 -> kembali ke sekolah
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(11, 45));
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), ['qr_payload' => $outPermitQr])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'type' => 'out_permit_return',
+                'out_permit' => [
+                    'status' => 'completed',
+                ],
+            ]);
+
+        // Guru masih bisa scan pulang pada 14:15 sehingga absensi SAH
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(14, 15));
+        $this->actingAs($guru)
+            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->assertOk()
+            ->assertJson(['success' => true, 'type' => 'check_out']);
+
+        // Laporan & Excel menampilkan catatan izin keluar per user
+        $this->actingAs($admin)
+            ->get(route('reports.index', ['user_id' => $guru->id]))
+            ->assertOk()
+            ->assertSee('Kunjungan Industri RPL');
+
+        $exportResponse = $this->actingAs($admin)->get(route('reports.export', ['user_id' => $guru->id]));
+        $exportResponse->assertOk();
+        $this->assertStringStartsWith('PK', $exportResponse->getContent());
 
         CarbonImmutable::setTestNow();
     }
