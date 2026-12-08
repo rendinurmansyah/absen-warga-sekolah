@@ -91,15 +91,9 @@
 
         <div id="room-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200"></div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" @click="startScanner()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-                Buka Kamera
-            </button>
-            <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 text-center cursor-pointer">
-                Upload Gambar QR
-                <input type="file" accept="image/*" class="hidden" @change="handleFile($event)">
-            </label>
-        </div>
+        <button type="button" @click="startScanner()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+            Buka Kamera
+        </button>
 
         <template x-if="feedback">
             <div class="rounded-2xl px-4 py-3 text-xs font-semibold"
@@ -164,14 +158,6 @@ document.addEventListener('alpine:init', () => {
         async startScanner() {
             this.feedback = '';
             await this.scanner.startCamera();
-        },
-
-        async handleFile(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            this.feedback = 'Membaca QR ruangan...';
-            this.isError = false;
-            await this.scanner.scanFile(file);
         },
 
         async submitScan(payload) {

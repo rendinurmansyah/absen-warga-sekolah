@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.8.2',
+    'current' => 'v1.8.3',
     'history' => [
+        [
+            'version' => 'v1.8.3',
+            'date' => '2026-12-08',
+            'title' => 'Penghapusan Metode Upload Gambar Barcode saat Scan',
+            'items' => [
+                'Menghapus opsi Upload Gambar QR dan handler scan file gambar dari seluruh halaman pemindaian (Login QR, Absensi & Izin Keluar, serta Scan Ruangan) sehingga pemindaian QR wajib menggunakan kamera langsung.',
+            ],
+        ],
         [
             'version' => 'v1.8.2',
             'date' => '2026-12-08',

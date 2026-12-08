@@ -114,7 +114,7 @@ window.getCurrentGps = function (timeoutMs = 7000) {
     });
 };
 
-// Reusable QR Scanner controller (Camera + Image Upload)
+// Reusable QR Scanner controller (Camera only)
 window.createQrScanner = function (elementId, onDecoded, onError) {
     let html5Qr = null;
     let running = false;
@@ -157,7 +157,7 @@ window.createQrScanner = function (elementId, onDecoded, onError) {
                     }
                 } catch (_) {}
                 if (onError) {
-                    onError('Kamera tidak tersedia atau izin ditolak. Gunakan fitur Upload Gambar QR.');
+                    onError('Kamera tidak tersedia atau izin kamera ditolak. Pastikan akses kamera diizinkan.');
                 }
             }
         },
@@ -168,25 +168,6 @@ window.createQrScanner = function (elementId, onDecoded, onError) {
                     await html5Qr.clear();
                 } catch (_) {}
                 running = false;
-            }
-        },
-        async scanFile(file) {
-            window.unlockScanAudio();
-            if (!file) return;
-            await this.stopCamera();
-            const fileScanner = new Html5Qrcode(elementId);
-            try {
-                const decoded = await fileScanner.scanFile(file, true);
-                onDecoded(decoded);
-            } catch (_) {
-                window.playScanErrorSound?.();
-                if (onError) {
-                    onError('QR Code tidak terbaca pada gambar tersebut.');
-                }
-            } finally {
-                try {
-                    await fileScanner.clear();
-                } catch (_) {}
             }
         },
     };

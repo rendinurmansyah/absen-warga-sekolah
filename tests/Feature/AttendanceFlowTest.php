@@ -193,4 +193,23 @@ class AttendanceFlowTest extends TestCase
 
         CarbonImmutable::setTestNow();
     }
+
+    public function test_upload_image_barcode_option_is_disabled_on_all_scan_pages(): void
+    {
+        $user = User::factory()->create();
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('Upload Gambar QR');
+
+        $this->actingAs($user)
+            ->get(route('attendance.index'))
+            ->assertOk()
+            ->assertDontSee('Upload Gambar QR');
+
+        $this->actingAs($user)
+            ->get(route('rooms.scan.index'))
+            ->assertOk()
+            ->assertDontSee('Upload Gambar QR');
+    }
 }

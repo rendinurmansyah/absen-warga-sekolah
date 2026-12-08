@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.8.3] - 2026-12-08
+### Diubah
+- Menghapus tombol & fungsi **Upload Gambar QR** (`scanFile()`) pada [app.js](resources/js/app.js), [qr-login.blade.php](resources/views/auth/qr-login.blade.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php) agar pemindaian QR tidak bisa dilakukan dari file gambar yang diunggah.
+
+---
+
 ## [v1.8.2] - 2026-12-08
 ### Ditambahkan
 - Efek suara gagal (`window.playScanErrorSound`) di [app.js](resources/js/app.js) dengan nada rendah berturun ketika pembacaan gambar QR gagal, scan ditolak server, atau koneksi bermasalah di [qr-login.blade.php](resources/views/auth/qr-login.blade.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php).
