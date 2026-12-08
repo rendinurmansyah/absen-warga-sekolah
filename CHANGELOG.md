@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.7.1] - 2026-12-08
+### Diperbaiki
+- Menyelaraskan [iso-office-map.js](resources/js/iso-office-map.js) agar **tata letak, bentuk gedung, koordinat lantai, dan posisi setiap ruangan** tetap persis mengikuti denah yang diunggah serta bentuk gedung sekolah asli, hanya menerapkan **gaya visual referensi** (latar krem hangat, lantai kayu herringbone isometrik, partisi kaca bingkai hitam pada ruang kantor/lab/perpustakaan, furnitur bernuansa kayu walnut & hitam matte, pohon bulat berplanter, dan status bubble putih).
+
+---
+
 ## [v1.7.0] - 2026-12-08
 ### Diubah
 - Mengubah penamaan **Simulasi Map / Map Isometrik** menjadi **Virtual Map Sekolah** pada [app.blade.php](resources/views/layouts/app.blade.php), [map/index.blade.php](resources/views/map/index.blade.php), [home.blade.php](resources/views/home.blade.php), [admin/dashboard.blade.php](resources/views/admin/dashboard.blade.php), [admin/map-studio.blade.php](resources/views/admin/map-studio.blade.php), [rooms/scan.blade.php](resources/views/rooms/scan.blade.php), dan [web.php](routes/web.php).

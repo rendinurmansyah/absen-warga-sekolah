@@ -1,8 +1,16 @@
 <?php
 
 return [
-    'current' => 'v1.7.0',
+    'current' => 'v1.7.1',
     'history' => [
+        [
+            'version' => 'v1.7.1',
+            'date' => '2026-12-08',
+            'title' => 'Penyesuaian Tata Letak Asli Denah & Gedung Virtual Map',
+            'items' => [
+                'Mengembalikan proyeksi, bentuk gedung, dan tata letak tiap ruangan di Virtual Map Sekolah agar tetap 100% mengikuti denah sekolah & data gedung asli, sambil mempertahankan gaya visual referensi (lantai kayu herringbone, partisi kaca hitam, properti bernuansa kayu/hitam/krem, pohon planter bulat, dan bubble putih).',
+            ],
+        ],
         [
             'version' => 'v1.7.0',
             'date' => '2026-12-08',

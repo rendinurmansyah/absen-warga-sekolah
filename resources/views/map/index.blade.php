@@ -120,7 +120,7 @@
         <div class="relative w-full h-[460px] sm:h-[560px]">
             <canvas x-ref="isoCanvas" class="w-full h-full block touch-none"></canvas>
             <div class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-white/90 border border-stone-200 shadow-sm text-[11px] text-stone-700 font-medium">
-                <span x-text="viewMode === 'campus' ? 'Drag untuk geser • Scroll/Pinch zoom • Klik gedung untuk masuk ke interior 3D' : 'Drag untuk geser • Klik ruangan atau karakter guru/staff'"></span>
+                <span x-text="viewMode === 'campus' ? 'Drag untuk geser • Scroll/Pinch zoom • Klik gedung untuk masuk' : 'Drag untuk geser • Klik ruangan atau karakter guru/staff'"></span>
             </div>
         </div>
     </section>
