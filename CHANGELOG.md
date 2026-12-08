@@ -4,6 +4,12 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.9.1] - 2026-12-08
+### Ditambahkan
+- Kewajiban **GPS aktif & izin lokasi diizinkan** pada pemindaian absen, izin keluar sekolah, serta masuk/keluar ruangan di [AttendanceService.php](app/Services/AttendanceService.php), [RoomActivityService.php](app/Services/RoomActivityService.php), [app.js](resources/js/app.js), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan [rooms/scan.blade.php](resources/views/rooms/scan.blade.php) (pengecualian khusus Admin tetap dipertahankan untuk testing/development).
+
+---
+
 ## [v1.9.0] - 2026-12-08
 ### Ditambahkan & Diubah
 - Menambahkan role **Kepala Sekolah (`kepsek`)** dan **Kurikulum (`kurikulum`)** serta mengubah role **Petugas Piket (`petugas`)** menjadi **Staf Kepegawaian** pada [UserRole.php](app/Enums/UserRole.php), [User.php](app/Models/User.php), [UserFactory.php](database/factories/UserFactory.php), dan [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php).

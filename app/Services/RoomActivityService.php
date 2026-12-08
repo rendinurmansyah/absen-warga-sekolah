@@ -33,6 +33,13 @@ class RoomActivityService
             ];
         }
 
+        if (! $user->isAdmin() && ($lat === null || $lng === null)) {
+            return [
+                'success' => false,
+                'message' => 'Scan ruangan ditolak. GPS tidak aktif atau izin lokasi ditolak — aktifkan GPS perangkat Anda.',
+            ];
+        }
+
         $active = RoomActivity::query()
             ->with('room.building')
             ->where('user_id', $user->id)

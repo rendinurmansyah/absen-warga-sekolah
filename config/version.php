@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.9.0',
+    'current' => 'v1.9.1',
     'history' => [
+        [
+            'version' => 'v1.9.1',
+            'date' => '2026-12-08',
+            'title' => 'Wajib Aktifkan & Izinkan GPS saat Absen dan Scan Ruangan',
+            'items' => [
+                'Mewajibkan GPS aktif serta izin lokasi diizinkan saat melakukan scan absen masuk/pulang, izin keluar sekolah, maupun scan masuk/keluar ruangan (dengan pengecualian khusus Admin untuk kebutuhan pengujian).',
+                'Menampilkan peringatan status GPS tidak aktif/ditolak beserta tombol cek ulang GPS langsung di halaman /absen dan /ruangan.',
+            ],
+        ],
         [
             'version' => 'v1.9.0',
             'date' => '2026-12-08',

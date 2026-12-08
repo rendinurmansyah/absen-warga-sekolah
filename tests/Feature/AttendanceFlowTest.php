@@ -48,7 +48,14 @@ class AttendanceFlowTest extends TestCase
         $user = User::factory()->create();
         $gateQr = app(QrTokenService::class)->makeGatePayload();
 
-        // Scan 1: Masuk tepat waktu (07:00)
+        // Scan tanpa GPS untuk non-admin ditolak (422)
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 0));
+        $this->actingAs($user)
+            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Scan 1: Masuk tepat waktu (07:00) dengan GPS aktif
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 0));
         $this->actingAs($user)
             ->postJson(route('attendance.scan'), [
@@ -70,14 +77,29 @@ class AttendanceFlowTest extends TestCase
         // Scan ulang di jam masuk ditolak
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 30));
         $this->actingAs($user)
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Scan 2 tanpa GPS ditolak (422)
+        CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(14, 15));
+        $this->actingAs($user)
             ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
             ->assertStatus(422)
             ->assertJson(['success' => false]);
 
-        // Scan 2: Pulang di jam pulang (14:15) -> Sah
+        // Scan 2: Pulang di jam pulang (14:15) dengan GPS aktif -> Sah
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(14, 15));
         $this->actingAs($user)
-            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
             ->assertOk()
             ->assertJson(['success' => true, 'type' => 'check_out']);
 
@@ -91,7 +113,11 @@ class AttendanceFlowTest extends TestCase
         // Scan 3: Ditolak (maksimal 2 kali)
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(15, 0));
         $this->actingAs($user)
-            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
             ->assertStatus(422)
             ->assertJson(['success' => false]);
 
@@ -121,6 +147,8 @@ class AttendanceFlowTest extends TestCase
         $this->actingAs($guru)
             ->postJson(route('attendance.scan'), [
                 'qr_payload' => $outPermitQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
                 'permit_type' => OutOfSchoolPermit::TypePembelajaranLuar,
                 'permit_note' => 'Kunjungan Industri RPL',
             ])
@@ -130,7 +158,11 @@ class AttendanceFlowTest extends TestCase
         // Guru scan absen masuk pada 07:00
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(7, 0));
         $this->actingAs($guru)
-            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
             ->assertOk()
             ->assertJson(['success' => true, 'type' => 'check_in']);
 
@@ -139,6 +171,8 @@ class AttendanceFlowTest extends TestCase
         $this->actingAs($guru)
             ->postJson(route('attendance.scan'), [
                 'qr_payload' => $outPermitQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
                 'permit_type' => OutOfSchoolPermit::TypePembelajaranLuar,
                 'permit_note' => 'Kunjungan Industri RPL',
             ])
@@ -164,7 +198,11 @@ class AttendanceFlowTest extends TestCase
         // Scan QR Izin Keluar kedua pada 11:45 -> kembali ke sekolah
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(11, 45));
         $this->actingAs($guru)
-            ->postJson(route('attendance.scan'), ['qr_payload' => $outPermitQr])
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $outPermitQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
             ->assertOk()
             ->assertJson([
                 'success' => true,
@@ -177,7 +215,11 @@ class AttendanceFlowTest extends TestCase
         // Guru masih bisa scan pulang pada 14:15 sehingga absensi SAH
         CarbonImmutable::setTestNow(CarbonImmutable::today()->setTime(14, 15));
         $this->actingAs($guru)
-            ->postJson(route('attendance.scan'), ['qr_payload' => $gateQr])
+            ->postJson(route('attendance.scan'), [
+                'qr_payload' => $gateQr,
+                'latitude' => -6.2087634,
+                'longitude' => 106.8455990,
+            ])
             ->assertOk()
             ->assertJson(['success' => true, 'type' => 'check_out']);
 

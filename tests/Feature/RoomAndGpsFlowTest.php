@@ -116,9 +116,19 @@ class RoomAndGpsFlowTest extends TestCase
                 'action' => 'exited',
             ]);
 
-        // Sekarang boleh masuk Room B
+        // Scan ruangan tanpa GPS untuk guru ditolak (422)
         $this->actingAs($guru)
             ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrB])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        // Sekarang boleh masuk Room B dengan GPS aktif
+        $this->actingAs($guru)
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qrB,
+                'latitude' => -6.2087510,
+                'longitude' => 106.8455810,
+            ])
             ->assertOk()
             ->assertJson([
                 'success' => true,
@@ -127,7 +137,11 @@ class RoomAndGpsFlowTest extends TestCase
 
         // Keluar Room B terlebih dahulu, lalu guru scan pulang -> tidak bisa masuk ruangan lagi
         $this->actingAs($guru)
-            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrB])
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qrB,
+                'latitude' => -6.2087510,
+                'longitude' => 106.8455810,
+            ])
             ->assertOk()
             ->assertJson(['action' => 'exited']);
 
@@ -139,11 +153,15 @@ class RoomAndGpsFlowTest extends TestCase
         ]);
 
         $this->actingAs($guru)
-            ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrA])
+            ->postJson(route('rooms.scan.submit'), [
+                'qr_payload' => $qrA,
+                'latitude' => -6.2087510,
+                'longitude' => 106.8455810,
+            ])
             ->assertStatus(422)
             ->assertJson(['success' => false]);
 
-        // Admin tetap bebas scan ruangan tanpa absen masuk/pulang untuk testing
+        // Admin tetap bebas scan ruangan tanpa absen masuk/pulang maupun GPS untuk testing
         $this->actingAs($admin)
             ->postJson(route('rooms.scan.submit'), ['qr_payload' => $qrA])
             ->assertOk()

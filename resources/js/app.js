@@ -90,7 +90,12 @@ window.playScanErrorSound = function () {
 window.getCurrentGps = function (timeoutMs = 7000) {
     return new Promise((resolve) => {
         if (!('geolocation' in navigator)) {
-            resolve({ latitude: null, longitude: null, accuracy: null });
+            resolve({
+                latitude: null,
+                longitude: null,
+                accuracy: null,
+                error: 'Perangkat atau browser tidak mendukung GPS. Gunakan browser modern dengan lokasi aktif.',
+            });
             return;
         }
 
@@ -100,10 +105,14 @@ window.getCurrentGps = function (timeoutMs = 7000) {
                     latitude: pos.coords.latitude,
                     longitude: pos.coords.longitude,
                     accuracy: pos.coords.accuracy,
+                    error: null,
                 });
             },
-            () => {
-                resolve({ latitude: null, longitude: null, accuracy: null });
+            (err) => {
+                const msg = err?.code === 1
+                    ? 'Izin lokasi GPS ditolak. Izinkan akses lokasi di browser agar bisa absen / scan ruangan.'
+                    : 'GPS perangkat tidak aktif atau sinyal lokasi tidak ditemukan. Aktifkan GPS terlebih dahulu.';
+                resolve({ latitude: null, longitude: null, accuracy: null, error: msg });
             },
             {
                 enableHighAccuracy: true,
@@ -112,6 +121,35 @@ window.getCurrentGps = function (timeoutMs = 7000) {
             }
         );
     });
+};
+
+window.watchGpsAvailability = function (isAdmin, onUpdate) {
+    if (isAdmin) {
+        onUpdate({ ready: true, warning: '' });
+        return;
+    }
+
+    if (!('geolocation' in navigator)) {
+        onUpdate({ ready: false, warning: 'Browser ini tidak mendukung GPS. Absensi dan scan ruangan memerlukan GPS aktif.' });
+        return;
+    }
+
+    if (navigator.permissions?.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+            const sync = () => {
+                if (status.state === 'denied') {
+                    onUpdate({
+                        ready: false,
+                        warning: 'Izin lokasi GPS diblokir browser. Aktifkan izin lokasi agar bisa melakukan absen atau scan ruangan.',
+                    });
+                } else {
+                    onUpdate({ ready: true, warning: '' });
+                }
+            };
+            sync();
+            status.addEventListener('change', sync);
+        }).catch(() => {});
+    }
 };
 
 // Reusable QR Scanner controller (Camera only)

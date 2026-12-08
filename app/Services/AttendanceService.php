@@ -37,6 +37,13 @@ class AttendanceService
             ];
         }
 
+        if (! $user->isAdmin() && ($lat === null || $lng === null)) {
+            return [
+                'success' => false,
+                'message' => 'GPS tidak aktif atau izin lokasi ditolak. Aktifkan GPS perangkat Anda untuk melakukan absensi.',
+            ];
+        }
+
         $now ??= CarbonImmutable::now();
         $today = $now->toDateString();
 
@@ -147,6 +154,13 @@ class AttendanceService
             return [
                 'success' => false,
                 'message' => 'QR Code izin keluar / pembelajaran luar sekolah tidak valid.',
+            ];
+        }
+
+        if (! $user->isAdmin() && ($lat === null || $lng === null)) {
+            return [
+                'success' => false,
+                'message' => 'GPS tidak aktif atau izin lokasi ditolak. Aktifkan GPS perangkat Anda terlebih dahulu.',
             ];
         }
 

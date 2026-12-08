@@ -6,6 +6,7 @@
 <div class="space-y-4" x-data="attendanceScanner({
     scanUrl: '{{ route('attendance.scan') }}',
     csrfToken: '{{ csrf_token() }}',
+    isAdmin: @js($user->isAdmin()),
     initialAttendance: @js($todayAttendance ? [
         'check_in_at' => $todayAttendance->check_in_at?->format('H:i:s'),
         'check_out_at' => $todayAttendance->check_out_at?->format('H:i:s'),
@@ -84,8 +85,17 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">
             <h2 class="text-sm font-extrabold text-slate-900">Scan QR Absensi / Izin Keluar Sekolah</h2>
-            <span class="text-[11px] text-slate-400">GPS Otomatis</span>
+            <span class="text-[11px] font-semibold" :class="gpsWarning ? 'text-rose-600' : 'text-emerald-600'" x-text="gpsWarning ? 'GPS Tidak Aktif' : 'Wajib GPS Aktif'"></span>
         </div>
+
+        <template x-if="gpsWarning">
+            <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
+                <span x-text="gpsWarning"></span>
+                <button type="button" @click="verifyGps()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold shrink-0">
+                    Cek / Aktifkan GPS
+                </button>
+            </div>
+        </template>
 
         <div id="attendance-qr-reader" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200"></div>
 
@@ -154,18 +164,23 @@
 @push('scripts')
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('attendanceScanner', ({ scanUrl, csrfToken, initialAttendance, initialOutPermit }) => ({
+    Alpine.data('attendanceScanner', ({ scanUrl, csrfToken, isAdmin, initialAttendance, initialOutPermit }) => ({
         scanner: null,
+        isAdmin,
         attendance: initialAttendance,
         activePermit: initialOutPermit,
         permitType: 'pembelajaran_luar',
         permitNote: '',
         manualQr: '',
         feedback: '',
+        gpsWarning: '',
         isError: false,
         submitting: false,
 
         init() {
+            window.watchGpsAvailability?.(this.isAdmin, ({ warning }) => {
+                this.gpsWarning = warning || '';
+            });
             this.scanner = window.createQrScanner(
                 'attendance-qr-reader',
                 (decoded) => this.submitScan(decoded),
@@ -176,8 +191,24 @@ document.addEventListener('alpine:init', () => {
             );
         },
 
+        async verifyGps() {
+            const gps = await window.getCurrentGps();
+            if (!this.isAdmin && (gps.latitude === null || gps.longitude === null)) {
+                this.gpsWarning = gps.error || 'GPS tidak aktif atau izin ditolak.';
+                window.playScanErrorSound?.();
+                return false;
+            }
+            this.gpsWarning = '';
+            return true;
+        },
+
         async startScanner() {
             this.feedback = '';
+            if (!(await this.verifyGps())) {
+                this.isError = true;
+                this.feedback = this.gpsWarning;
+                return;
+            }
             await this.scanner.startCamera();
         },
 
@@ -188,6 +219,15 @@ document.addEventListener('alpine:init', () => {
             this.feedback = 'Mengambil lokasi GPS & memvalidasi jam absen...';
 
             const gps = await window.getCurrentGps();
+            if (!this.isAdmin && (gps.latitude === null || gps.longitude === null)) {
+                window.playScanErrorSound?.();
+                this.isError = true;
+                this.gpsWarning = gps.error || 'GPS tidak aktif atau izin lokasi ditolak.';
+                this.feedback = this.gpsWarning;
+                this.submitting = false;
+                return;
+            }
+            this.gpsWarning = '';
 
             try {
                 const res = await fetch(scanUrl, {
