@@ -6,8 +6,8 @@
 <div class="space-y-4" x-data="profileEditor({ avatarUrl: @js($user->avatar_url) })">
     {{-- Kartu Profil Utama (Banner, Foto Berbingkai, Biodata, Jabatan, Tugas Tambahan) --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 overflow-hidden">
-        <div class="h-24 bg-gradient-to-r from-[#587699] via-[#6b86a4] to-[#566b7d] relative px-5 pt-4 flex items-start justify-between">
-            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+        <div class="min-h-28 bg-gradient-to-r from-[#587699] via-[#6b86a4] to-[#566b7d] relative px-4 sm:px-5 pt-4 pb-16 sm:pb-14 flex items-start justify-between gap-2">
+            <span class="min-w-0 px-3 py-1 rounded-2xl sm:rounded-full text-[11px] leading-snug font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
                 {{ $user->role->label() }}
                 @if($user->isGuru())
                     ({{ $user->isGuruTidakTetap() ? 'GTT' : 'GTY' }})
@@ -16,7 +16,7 @@
             </span>
             <button type="button"
                     @click="openModal = true"
-                    class="px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-sm transition">
+                    class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-[11px] sm:text-xs font-extrabold shadow-sm transition">
                 Edit Profil &amp; Foto
             </button>
         </div>
