@@ -1,8 +1,21 @@
 <?php
 
 return [
-    'current' => 'v1.10.3',
+    'current' => 'v1.11.0',
     'history' => [
+        [
+            'version' => 'v1.11.0',
+            'date' => '2026-12-09',
+            'title' => 'Dukungan Absensi Jadwal Mengajar Khusus Guru Tidak Tetap (GTT)',
+            'items' => [
+                'Menambahkan klasifikasi Status Kepegawaian (GTY / Karyawan Tetap vs Guru Tidak Tetap / GTT) pada manajemen pegawai dan import CSV tanpa mengubah aturan reguler bagi GTY & karyawan tetap.',
+                'Menambahkan kalkulasi window absen masuk sekali (sebelum jadwal mengajar pertama) dan absen pulang sekali (setelah jadwal mengajar terakhir) khusus akun GTT dengan snapshot jadwal di data kehadiran.',
+                'Menambahkan pengaturan 5 parameter toleransi waktu GTT secara terpusat di Pengaturan Sistem (/admin/settings).',
+                'Menambahkan tombol khusus Absen Khusus Hari Ini di menu Penugasan & Data Pegawai bagi Admin, Kurikulum, dan Staf Kepegawaian ketika GTT bertugas di hari tanpa jadwal mengajar.',
+                'Memperbarui halaman scan absensi, rekap laporan kehadiran (badge GTY/GTT & pengecualian GTT tanpa jadwal dari hitungan alfa harian), dan export Excel.',
+                'Memperbaiki glitch popup Alpine.js ([x-cloak]) yang sempat berkedip saat reload atau berpindah halaman.',
+            ],
+        ],
         [
             'version' => 'v1.10.3',
             'date' => '2026-12-08',

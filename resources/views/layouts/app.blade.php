@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
     <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
     <title>@yield('title', $globalAppName ?? $globalSchoolName ?? 'Absensi Warga Sekolah')</title>
+    <style>[x-cloak] { display: none !important; }</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#f6f3ed] text-[#333942] antialiased min-h-screen">

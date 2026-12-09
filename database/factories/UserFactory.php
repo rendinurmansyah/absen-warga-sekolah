@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,6 +25,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => null,
             'role' => UserRole::Guru,
+            'employment_type' => EmploymentType::Tetap,
             'phone' => '08'.fake()->numerify('1#########'),
             'gender' => fake()->randomElement(['L', 'P']),
             'address' => fake()->address(),
@@ -77,8 +79,18 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'role' => UserRole::Staff,
+            'employment_type' => EmploymentType::Tetap,
             'position' => 'Staff Tata Usaha',
             'subjects' => [],
+        ]);
+    }
+
+    public function guruTidakTetap(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => UserRole::Guru,
+            'employment_type' => EmploymentType::TidakTetap,
+            'position' => 'Guru Tidak Tetap (GTT)',
         ]);
     }
 }

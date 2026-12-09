@@ -28,15 +28,25 @@ class ExcelExportService
             ->get();
 
         $attendanceSheet = [
-            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Status Kepegawaian</b>', '<b>Jadwal / Mode</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
         ];
 
         foreach ($attendances as $row) {
+            $modeLabel = match ($row->attendance_mode) {
+                'gtt_schedule' => ($row->scheduled_start_time && $row->scheduled_end_time)
+                    ? 'Jadwal '.substr($row->scheduled_start_time, 0, 5).'-'.substr($row->scheduled_end_time, 0, 5)
+                    : 'Sesuai Jadwal',
+                'gtt_special' => 'Absen Khusus',
+                default => 'Reguler',
+            };
+
             $attendanceSheet[] = [
                 $row->date?->format('Y-m-d') ?? '-',
                 $row->user?->nip ?? '-',
                 $row->user?->name ?? '-',
                 $row->user?->role?->label() ?? '-',
+                $row->user?->isGuru() ? ($row->user?->isGuruTidakTetap() ? 'GTT' : 'GTY') : 'Tetap',
+                $modeLabel,
                 $row->check_in_at?->format('H:i:s') ?? '-',
                 $row->check_out_at?->format('H:i:s') ?? '-',
                 (int) $row->scan_count,

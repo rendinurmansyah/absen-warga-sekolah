@@ -4,6 +4,17 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.11.0] - 2026-12-09
+### Ditambahkan
+- Klasifikasi `employment_type` (`tetap` vs `tidak_tetap` / GTT) melalui [EmploymentType.php](app/Enums/EmploymentType.php), form Data Pegawai, dan [CsvImportService.php](app/Services/CsvImportService.php).
+- Kalkulasi window absensi berbasis jadwal mengajar pertama s.d. terakhir khusus akun **Guru Tidak Tetap (GTT)** pada [AttendanceService.php](app/Services/AttendanceService.php) (`resolveAttendanceWindow()`, tetap 1x scan masuk & 1x scan pulang) beserta snapshot mode & jam jadwal di tabel `attendances`.
+- 5 pengaturan toleransi waktu GTT terpusat pada halaman **Pengaturan Sistem** ([settings.blade.php](resources/views/admin/settings.blade.php) & [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php)).
+- Model [SpecialAttendanceGrant.php](app/Models/SpecialAttendanceGrant.php) dan tombol khusus **Absen Khusus Hari Ini** di [assignments/index.blade.php](resources/views/assignments/index.blade.php) serta [admin/users.blade.php](resources/views/admin/users.blade.php) untuk Admin, Kurikulum, dan Staf Kepegawaian.
+- Pembaruan tampilan info jam absensi personal di [attendance/index.blade.php](resources/views/attendance/index.blade.php), badge GTY/GTT dan hitungan kewajiban hadir harian di [ReportController.php](app/Http/Controllers/ReportController.php) & [reports/index.blade.php](resources/views/reports/index.blade.php), serta kolom Status Kepegawaian & Jadwal pada [ExcelExportService.php](app/Services/ExcelExportService.php).
+- Perbaikan glitch FOUC popup/modal Alpine.js dengan menambahkan aturan `[x-cloak] { display: none !important; }` di [app.css](resources/css/app.css) dan `<head>` layout utama serta halaman login/install.
+
+---
+
 ## [v1.10.3] - 2026-12-08
 ### Diubah
 - Memfokuskan render avatar karakter guru/staff aktif hanya di dalam ruangan ([iso-office-map.js](resources/js/iso-office-map.js) `renderBuildingFloor()`), sedangkan mode **Overview Sekolah** (`renderSchoolOverview()`) menampilkan **daftar nama pegawai + kode ruangan** secara rapi langsung pada label pill setiap gedung (`measurePillLabel()` / `drawPillLabel()`).

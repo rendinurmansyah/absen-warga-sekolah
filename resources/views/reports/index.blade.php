@@ -27,7 +27,7 @@
                         <option value="">Semua Warga Sekolah</option>
                         @foreach($users as $u)
                             <option value="{{ $u->id }}" @selected((int) $userId === (int) $u->id)>
-                                {{ $u->name }} ({{ $u->role?->label() }}{{ $u->nip ? ' • ' . $u->nip : '' }})
+                                {{ $u->name }} ({{ $u->role?->label() }}{{ $u->isGuru() ? ' - ' . ($u->isGuruTidakTetap() ? 'GTT' : 'GTY') : '' }}{{ $u->nip ? ' • ' . $u->nip : '' }})
                             </option>
                         @endforeach
                     </select>
@@ -51,7 +51,7 @@
                 <div>
                     <p class="font-extrabold text-blue-950">
                         Menampilkan Laporan Khusus: {{ $selectedUser->name }}
-                        <span class="font-semibold text-blue-700">({{ $selectedUser->role?->label() }} &bull; NUPTK: {{ $selectedUser->nip ?? '-' }})</span>
+                        <span class="font-semibold text-blue-700">({{ $selectedUser->role?->label() }}{{ $selectedUser->isGuru() ? ' • ' . ($selectedUser->isGuruTidakTetap() ? 'GTT' : 'GTY') : '' }} &bull; NUPTK: {{ $selectedUser->nip ?? '-' }})</span>
                     </p>
                     <p class="text-[11px] text-blue-700 mt-0.5">Periode {{ $startDate }} s/d {{ $endDate }}</p>
                 </div>
@@ -120,7 +120,7 @@
                 <tr class="border-b border-slate-200 text-slate-400 uppercase">
                     <th class="py-2 pr-3">Tanggal</th>
                     <th class="py-2 pr-3">Nama</th>
-                    <th class="py-2 pr-3">Role</th>
+                    <th class="py-2 pr-3">Role / Tipe</th>
                     <th class="py-2 pr-3">Masuk</th>
                     <th class="py-2 pr-3">Pulang</th>
                     <th class="py-2 pr-3">Scan</th>
@@ -136,7 +136,19 @@
                                 {{ $row->user?->name }}
                             </a>
                         </td>
-                        <td class="py-2.5 pr-3 text-slate-500">{{ $row->user?->role?->label() }}</td>
+                        <td class="py-2.5 pr-3 text-slate-500">
+                            <span>{{ $row->user?->role?->label() }}</span>
+                            @if($row->user?->isGuruTidakTetap())
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                            @elseif($row->user?->isGuru())
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">GTY</span>
+                            @endif
+                            @if($row->attendance_mode === 'gtt_schedule' && $row->scheduled_start_time && $row->scheduled_end_time)
+                                <span class="block text-[10px] font-mono text-slate-400">Jadwal {{ substr($row->scheduled_start_time, 0, 5) }}-{{ substr($row->scheduled_end_time, 0, 5) }}</span>
+                            @elseif($row->attendance_mode === 'gtt_special')
+                                <span class="block text-[10px] font-semibold text-indigo-600">Absen Khusus</span>
+                            @endif
+                        </td>
                         <td class="py-2.5 pr-3 font-mono">{{ $row->check_in_at?->format('H:i:s') ?? '-' }}</td>
                         <td class="py-2.5 pr-3 font-mono">{{ $row->check_out_at?->format('H:i:s') ?? '-' }}</td>
                         <td class="py-2.5 pr-3 font-mono">{{ $row->scan_count }}/2</td>

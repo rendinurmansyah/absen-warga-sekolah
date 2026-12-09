@@ -6,6 +6,7 @@
 @php
     $canManageSchedules = auth()->user()?->canManageSchedules();
     $canManageWorkrooms = auth()->user()?->canManageWorkrooms();
+    $canManageSpecialAttendance = auth()->user()?->canManageSchedules() || auth()->user()?->canManageUsers();
 @endphp
 <div class="space-y-5">
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
@@ -13,6 +14,83 @@
         <p class="text-xs text-slate-500 mt-0.5">
             Jadwal mengajar dikelola oleh <strong>Kurikulum &amp; Admin</strong>; penempatan ruang kerja &amp; shift staff dikelola oleh <strong>Staf Kepegawaian &amp; Admin</strong>; <strong>Kepala Sekolah</strong> memantau seluruh penempatan.
         </p>
+    </section>
+
+    {{-- BAGIAN KHUSUS: ABSEN KHUSUS GURU TIDAK TETAP (GTT) HARI INI --}}
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Absen Khusus Hari Ini (Guru Tidak Tetap / GTT)</h2>
+                <p class="text-[11px] text-slate-500">
+                    GTT otomatis mengikuti jam jadwal mengajar pertama s.d. terakhir. Gunakan tombol khusus ini jika GTT hadir di hari tanpa jadwal (rapat, piket, atau guru pengganti).
+                </p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold">
+                {{ today()->translatedFormat('l, d M Y') }}
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                    <th class="py-2 pr-3">Nama Guru (GTT)</th>
+                    <th class="py-2 pr-3">Jadwal Hari Ini</th>
+                    <th class="py-2 pr-3">Status Izin Khusus</th>
+                    @if($canManageSpecialAttendance)
+                        <th class="py-2 text-right">Tombol Khusus</th>
+                    @endif
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                @forelse($gttUsers as $gtt)
+                    @php
+                        $todayMin = $gtt->schedules->min('start_time');
+                        $todayMax = $gtt->schedules->max('end_time');
+                        $grant = $gtt->todaySpecialAttendanceGrant;
+                    @endphp
+                    <tr>
+                        <td class="py-2.5 pr-3 font-bold text-slate-900">
+                            {{ $gtt->name }}
+                            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                        </td>
+                        <td class="py-2.5 pr-3 font-mono">
+                            @if($gtt->schedules->isNotEmpty())
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                                    {{ substr((string) $todayMin, 0, 5) }} - {{ substr((string) $todayMax, 0, 5) }} ({{ $gtt->schedules->count() }} sesi)
+                                </span>
+                            @else
+                                <span class="text-slate-400">Tidak ada jadwal hari ini</span>
+                            @endif
+                        </td>
+                        <td class="py-2.5 pr-3">
+                            @if($grant)
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Aktif</span>
+                                <span class="text-[11px] text-slate-500 ml-1">{{ $grant->reason }}</span>
+                            @else
+                                <span class="text-slate-400">-</span>
+                            @endif
+                        </td>
+                        @if($canManageSpecialAttendance)
+                            <td class="py-2.5 text-right">
+                                <form method="POST" action="{{ route('assignments.special-attendance.toggle', $gtt) }}" class="inline-flex items-center gap-1.5 justify-end">
+                                    @csrf
+                                    @if(! $grant)
+                                        <input type="text" name="reason" placeholder="Catatan (mis: Rapat / Inval)" maxlength="255" class="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] w-44">
+                                    @endif
+                                    <button type="submit" class="px-3 py-1 rounded-lg font-bold {{ $grant ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white' }}">
+                                        {{ $grant ? 'Batalkan Absen Khusus' : 'Aktifkan Absen Khusus' }}
+                                    </button>
+                                </form>
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ $canManageSpecialAttendance ? 4 : 3 }}" class="py-4 text-center text-slate-400">Belum ada akun Guru Tidak Tetap (GTT).</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
     </section>
 
     {{-- BAGIAN 1: TAMBAH & DAFTAR JADWAL PELAJARAN GURU --}}
@@ -115,7 +193,12 @@
                             <span class="font-bold text-slate-900">{{ $schedule->day_name }}</span>
                             <span class="font-mono text-slate-500 ml-1">{{ substr($schedule->start_time, 0, 5) }} - {{ substr($schedule->end_time, 0, 5) }}</span>
                         </td>
-                        <td class="py-2.5 pr-3 font-bold text-slate-900">{{ $schedule->user?->name }}</td>
+                        <td class="py-2.5 pr-3 font-bold text-slate-900">
+                            {{ $schedule->user?->name }}
+                            @if($schedule->user?->isGuruTidakTetap())
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                            @endif
+                        </td>
                         <td class="py-2.5 pr-3">{{ $schedule->subject_name }}</td>
                         <td class="py-2.5 pr-3 font-semibold text-blue-700">{{ $schedule->class_name }}</td>
                         <td class="py-2.5 pr-3">{{ $schedule->room?->name }} ({{ $schedule->room?->building?->code }})</td>

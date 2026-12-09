@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use App\Models\Attendance;
 use App\Models\LeaveReport;
@@ -28,13 +29,39 @@ class ReportController extends Controller
         $users = User::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'nip', 'role']);
+            ->get(['id', 'name', 'nip', 'role', 'employment_type']);
         $selectedUser = $userId ? $users->firstWhere('id', $userId) : null;
 
+        $todayDow = today()->dayOfWeekIso;
         $totalGuruStaff = User::query()
             ->whereIn('role', [UserRole::Guru->value, UserRole::Staff->value])
             ->where('is_active', true)
             ->count();
+
+        $regularRequiredCount = User::query()
+            ->where('is_active', true)
+            ->where(function ($q): void {
+                $q->where('role', UserRole::Staff->value)
+                    ->orWhere(function ($sub): void {
+                        $sub->where('role', UserRole::Guru->value)
+                            ->where('employment_type', EmploymentType::Tetap->value);
+                    });
+            })
+            ->count();
+
+        $gttRequiredTodayCount = User::query()
+            ->where('is_active', true)
+            ->where('role', UserRole::Guru->value)
+            ->where('employment_type', EmploymentType::TidakTetap->value)
+            ->where(function ($q) use ($todayDow): void {
+                $q->whereHas('schedules', fn ($sq) => $sq->where('day_of_week', $todayDow))
+                    ->orWhereHas('todaySpecialAttendanceGrant')
+                    ->orWhereHas('attendances', fn ($aq) => $aq->whereDate('date', today()))
+                    ->orWhereHas('leaveReports', fn ($lq) => $lq->whereDate('date', today()));
+            })
+            ->count();
+
+        $todayRequiredCount = $regularRequiredCount + $gttRequiredTodayCount;
 
         $todayAttendances = Attendance::query()->whereDate('date', today())->get();
         $todayPresent = $todayAttendances->count();
@@ -42,6 +69,19 @@ class ReportController extends Controller
         $todayLate = $todayAttendances->where('is_late', true)->count();
         $todayLeave = LeaveReport::query()->whereDate('date', today())->count();
         $activeInRooms = RoomActivity::query()->where('status', 'active')->count();
+
+        $coveredGuruStaffIds = Attendance::query()
+            ->whereDate('date', today())
+            ->whereHas('user', fn ($q) => $q->whereIn('role', [UserRole::Guru->value, UserRole::Staff->value]))
+            ->pluck('user_id')
+            ->merge(
+                LeaveReport::query()
+                    ->whereDate('date', today())
+                    ->whereHas('user', fn ($q) => $q->whereIn('role', [UserRole::Guru->value, UserRole::Staff->value]))
+                    ->pluck('user_id')
+            )
+            ->unique()
+            ->count();
 
         // Chart 1: Kehadiran 7 hari terakhir (mengikuti filter user bila dipilih)
         $chartDates = collect(range(6, 0))->map(fn (int $days): string => today()->subDays($days)->toDateString());
@@ -129,12 +169,13 @@ class ReportController extends Controller
             ],
             'stats' => [
                 'total_guru_staff' => $totalGuruStaff,
+                'today_required' => $todayRequiredCount,
                 'today_present' => $todayPresent,
                 'today_valid' => $todayValid,
                 'today_late' => $todayLate,
                 'today_leave' => $todayLeave,
                 'active_in_rooms' => $activeInRooms,
-                'today_absent' => max(0, $totalGuruStaff - $todayPresent - $todayLeave),
+                'today_absent' => max(0, $todayRequiredCount - $coveredGuruStaffIds),
             ],
             'dailyChart' => $dailyChart,
             'roomChart' => $roomChart,

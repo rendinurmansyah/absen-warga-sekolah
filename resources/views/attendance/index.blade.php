@@ -50,10 +50,41 @@
             </div>
         </div>
 
-        <div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3 text-xs text-blue-900 flex flex-wrap gap-x-4 gap-y-1">
-            <span>Jam Masuk: <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_in_end'] }}</strong> (Terlambat &gt; {{ $windows['late_after'] }})</span>
-            <span>Jam Pulang: <strong>{{ $windows['check_out_start'] }} - {{ $windows['check_out_end'] }}</strong></span>
-        </div>
+        @if($user->isGuruTidakTetap())
+            @if($attendanceWindow['mode'] === 'gtt_schedule')
+                <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-3.5 text-xs text-amber-950 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold">Mode Guru Tidak Tetap (GTT) &bull; Sesuai Jadwal Mengajar</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-200/70 font-mono font-bold text-[11px]">
+                            Jadwal: {{ $attendanceWindow['schedule_start'] }} - {{ $attendanceWindow['schedule_end'] }} ({{ $attendanceWindow['schedule_count'] }} sesi)
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-amber-900">
+                        <span>Scan Masuk: <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_in_end'] }}</strong> (Terlambat &gt; {{ $windows['late_after'] }})</span>
+                        <span>Scan Pulang: <strong>{{ $windows['check_out_start'] }} - {{ $windows['check_out_end'] }}</strong></span>
+                    </div>
+                </div>
+            @elseif($attendanceWindow['mode'] === 'gtt_special')
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-950 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold">Mode GTT &bull; Absen Khusus Hari Ini Aktif</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-200/70 font-bold text-[11px]">Non-Jadwal Disetujui</span>
+                    </div>
+                    <p>Catatan: <strong>{{ $attendanceWindow['special_grant']?->reason ?? 'Penugasan Khusus' }}</strong></p>
+                    <p>Berlaku scan masuk sekali &amp; pulang sekali pada pukul <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_out_end'] }}</strong>.</p>
+                </div>
+            @else
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 space-y-1">
+                    <p class="font-extrabold">Mode Guru Tidak Tetap (GTT) &bull; Tidak Ada Jadwal Mengajar Hari Ini</p>
+                    <p>Absensi gerbang hari ini tidak aktif karena Anda tidak memiliki jadwal mengajar. Jika ada penugasan khusus (rapat/piket/pengganti), hubungi Admin, Kurikulum, atau Staf Kepegawaian untuk menekan tombol <strong>Absen Khusus</strong>.</p>
+                </div>
+            @endif
+        @else
+            <div class="rounded-2xl bg-blue-50/70 border border-blue-100 p-3 text-xs text-blue-900 flex flex-wrap gap-x-4 gap-y-1">
+                <span>Jam Masuk: <strong>{{ $windows['check_in_start'] }} - {{ $windows['check_in_end'] }}</strong> (Terlambat &gt; {{ $windows['late_after'] }})</span>
+                <span>Jam Pulang: <strong>{{ $windows['check_out_start'] }} - {{ $windows['check_out_end'] }}</strong></span>
+            </div>
+        @endif
 
         {{-- Status & Opsi Scan QR Izin Keluar / Pembelajaran di Luar Sekolah --}}
         <template x-if="activePermit">

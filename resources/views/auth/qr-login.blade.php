@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
     <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
     <title>Login QR Barcode &mdash; {{ $globalAppName }}</title>
+    <style>[x-cloak] { display: none !important; }</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-gradient-to-br from-[#f6f3ed] via-[#f0ece3] to-[#eae5db] text-[#333942] flex flex-col items-center justify-center p-4 safe-top safe-bottom">

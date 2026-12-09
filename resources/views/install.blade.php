@@ -11,6 +11,7 @@
     <link rel="apple-touch-icon" href="{{ $globalAppIconUrl }}">
     <link rel="icon" type="image/png" href="{{ $globalAppIconUrl }}">
     <title>Install Aplikasi &mdash; {{ $globalAppName }}</title>
+    <style>[x-cloak] { display: none !important; }</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-gradient-to-br from-[#f6f3ed] via-[#f0ece3] to-[#eae5db] text-[#333942] flex flex-col items-center justify-center p-4 safe-top safe-bottom">
@@ -45,15 +46,16 @@
         <template x-if="!isStandalone">
             <div class="space-y-4">
                 {{-- Tombol Install Otomatis (Android Chrome / Edge / Desktop Chrome) --}}
-                <div x-show="!isIos" class="space-y-3">
+                <div x-show="!isIos" x-cloak class="space-y-3">
                     <button type="button"
                             @click="triggerInstall()"
                             x-show="canPrompt"
+                            x-cloak
                             class="w-full py-3.5 px-4 rounded-2xl bg-[#52739a] hover:bg-[#446285] text-sm font-extrabold text-white shadow-md transition">
                         Install &amp; Tambahkan ke Layar Utama
                     </button>
 
-                    <div x-show="!canPrompt" class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
+                    <div x-show="!canPrompt" x-cloak class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
                         <p class="text-xs font-bold text-[#35537a]">Cara Install di Google Chrome (Android):</p>
                         <ol class="text-xs text-[#5a5f68] list-decimal list-inside space-y-1.5 leading-relaxed">
                             <li>Buka halaman ini menggunakan <strong>Google Chrome</strong> (pastikan koneksi HTTPS).</li>
@@ -65,7 +67,7 @@
                 </div>
 
                 {{-- Panduan Khusus iPhone / iPad (iOS) --}}
-                <div x-show="isIos" class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
+                <div x-show="isIos" x-cloak class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-4 space-y-2">
                     <p class="text-xs font-bold text-[#4e6785]">Cara Pasang Shortcut di iPhone / iPad (iOS):</p>
                     <ol class="text-xs text-[#5a5f68] list-decimal list-inside space-y-1.5 leading-relaxed">
                         <li>Buka halaman ini melalui browser <strong>Safari</strong> atau <strong>Google Chrome</strong> di iPhone.</li>

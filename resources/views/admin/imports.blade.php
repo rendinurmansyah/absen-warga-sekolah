@@ -29,7 +29,7 @@
         <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
             <div>
                 <h2 class="text-base font-extrabold text-slate-900">Import CSV Guru &amp; Staff</h2>
-                <p class="text-xs text-slate-500 mt-1">Kolom: <code class="text-[11px] bg-slate-100 px-1 rounded">nuptk, name, role, phone, gender, position, additional_duty, subjects, work_room_code, work_shift, address</code></p>
+                <p class="text-xs text-slate-500 mt-1">Kolom: <code class="text-[11px] bg-slate-100 px-1 rounded">nuptk, name, role, employment_type, phone, gender, position, additional_duty, subjects, work_room_code, work_shift, address</code></p>
             </div>
             <a href="{{ route('admin.imports.template', 'users') }}" class="inline-block px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
                 Download Template CSV Guru/Staff

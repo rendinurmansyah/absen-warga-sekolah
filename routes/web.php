@@ -110,6 +110,11 @@ Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(functi
     Route::get('/penugasan', [AcademicAssignmentController::class, 'index'])->name('assignments.index');
 });
 
+Route::middleware(['auth', 'role:admin,kurikulum,petugas'])->group(function (): void {
+    Route::post('/penugasan/absen-khusus/{user}', [AcademicAssignmentController::class, 'toggleSpecialAttendance'])
+        ->name('assignments.special-attendance.toggle');
+});
+
 Route::middleware(['auth', 'role:admin,kurikulum'])->group(function (): void {
     Route::post('/penugasan/jadwal', [AcademicAssignmentController::class, 'storeSchedule'])->name('assignments.schedules.store');
     Route::delete('/penugasan/jadwal/{schedule}', [AcademicAssignmentController::class, 'destroySchedule'])->name('assignments.schedules.destroy');

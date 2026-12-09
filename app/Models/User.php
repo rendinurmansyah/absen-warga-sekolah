@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +22,7 @@ use Illuminate\Support\Str;
     'email',
     'password',
     'role',
+    'employment_type',
     'photo_path',
     'phone',
     'gender',
@@ -61,6 +63,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'employment_type' => EmploymentType::class,
             'subjects' => 'array',
             'is_active' => 'boolean',
             'token_version' => 'integer',
@@ -117,6 +120,16 @@ class User extends Authenticatable
         return $this->hasOne(OutOfSchoolPermit::class)->where('status', 'active')->latestOfMany('departed_at');
     }
 
+    public function specialAttendanceGrants(): HasMany
+    {
+        return $this->hasMany(SpecialAttendanceGrant::class);
+    }
+
+    public function todaySpecialAttendanceGrant(): HasOne
+    {
+        return $this->hasOne(SpecialAttendanceGrant::class)->whereDate('date', today());
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
@@ -150,6 +163,11 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->role === UserRole::Staff;
+    }
+
+    public function isGuruTidakTetap(): bool
+    {
+        return $this->role === UserRole::Guru && $this->employment_type === EmploymentType::TidakTetap;
     }
 
     public function isManager(): bool

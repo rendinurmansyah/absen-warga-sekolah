@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use App\Models\Room;
 use App\Models\Schedule;
+use App\Models\SpecialAttendanceGrant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,18 @@ class AcademicAssignmentController extends Controller
 
         $selectedGuruId = $request->integer('guru_id') ?: null;
 
+        $todayDow = today()->dayOfWeekIso;
+        $gttUsers = User::query()
+            ->with([
+                'schedules' => fn ($q) => $q->where('day_of_week', $todayDow)->orderBy('start_time'),
+                'todaySpecialAttendanceGrant.grantedBy',
+            ])
+            ->where('role', UserRole::Guru->value)
+            ->where('employment_type', EmploymentType::TidakTetap->value)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
         $schedules = Schedule::query()
             ->with(['user', 'room.building'])
             ->when($selectedGuruId, fn ($q) => $q->where('user_id', $selectedGuruId))
@@ -46,6 +60,7 @@ class AcademicAssignmentController extends Controller
 
         return view('assignments.index', [
             'gurus' => $gurus,
+            'gttUsers' => $gttUsers,
             'staffs' => $staffs,
             'rooms' => $rooms,
             'schedules' => $schedules,
@@ -99,5 +114,38 @@ class AcademicAssignmentController extends Controller
         ]);
 
         return back()->with('success', "Ruangan kerja untuk {$user->name} berhasil diperbarui.");
+    }
+
+    public function toggleSpecialAttendance(Request $request, User $user): RedirectResponse
+    {
+        if (! $user->isGuruTidakTetap()) {
+            return back()->withErrors([
+                'special_attendance' => 'Absen khusus non-jadwal hanya berlaku untuk akun Guru Tidak Tetap (GTT).',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $existing = SpecialAttendanceGrant::query()
+            ->where('user_id', $user->id)
+            ->whereDate('date', today())
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+
+            return back()->with('success', "Izin absen khusus hari ini untuk {$user->name} dinonaktifkan.");
+        }
+
+        SpecialAttendanceGrant::create([
+            'user_id' => $user->id,
+            'date' => today()->toDateString(),
+            'granted_by' => $request->user()?->id,
+            'reason' => trim((string) ($validated['reason'] ?? '')) ?: 'Penugasan Khusus / Non-Jadwal',
+        ]);
+
+        return back()->with('success', "Absen khusus hari ini untuk {$user->name} telah diaktifkan.");
     }
 }

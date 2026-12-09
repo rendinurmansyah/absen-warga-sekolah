@@ -135,6 +135,38 @@
                 </div>
             </div>
 
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 space-y-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Toleransi Waktu Absensi Guru Tidak Tetap (GTT)</h2>
+                    <p class="text-[11px] text-slate-600">
+                        Pengaturan ini <strong>hanya berlaku untuk akun Guru Tidak Tetap (GTT)</strong> yang jam masuk &amp; pulangnya mengikuti jadwal mengajar pertama hingga terakhir. Guru Tetap (GTY), Staff, dan role lainnya tetap mengikuti Jam Masuk &amp; Pulang Reguler di atas.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Masuk Sebelum Jadwal (mnt)</label>
+                        <input type="number" name="gtt_check_in_early_minutes" value="{{ $settings['gtt_check_in_early_minutes'] ?? 30 }}" min="0" max="180" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Toleransi Telat (mnt)</label>
+                        <input type="number" name="gtt_late_after_minutes" value="{{ $settings['gtt_late_after_minutes'] ?? 15 }}" min="0" max="120" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Batas Tutup Masuk (mnt)</label>
+                        <input type="number" name="gtt_check_in_late_limit_minutes" value="{{ $settings['gtt_check_in_late_limit_minutes'] ?? 120 }}" min="15" max="480" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Pulang Lebih Awal (mnt)</label>
+                        <input type="number" name="gtt_check_out_early_minutes" value="{{ $settings['gtt_check_out_early_minutes'] ?? 0 }}" min="0" max="60" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Batas Tutup Pulang (mnt)</label>
+                        <input type="number" name="gtt_check_out_late_minutes" value="{{ $settings['gtt_check_out_late_minutes'] ?? 120 }}" min="15" max="360" required class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                    </div>
+                </div>
+            </div>
+
             <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3" x-data="{
                 lat: @js($settings['school_lat'] ?? ''),
                 lng: @js($settings['school_lng'] ?? ''),

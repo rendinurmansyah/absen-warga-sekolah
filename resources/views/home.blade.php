@@ -8,7 +8,11 @@
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 overflow-hidden">
         <div class="h-24 bg-gradient-to-r from-[#587699] via-[#6b86a4] to-[#566b7d] relative px-5 pt-4 flex items-start justify-between">
             <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
-                {{ $user->role->label() }} &bull; {{ $schoolName }}
+                {{ $user->role->label() }}
+                @if($user->isGuru())
+                    ({{ $user->isGuruTidakTetap() ? 'GTT' : 'GTY' }})
+                @endif
+                &bull; {{ $schoolName }}
             </span>
             <button type="button"
                     @click="openModal = true"

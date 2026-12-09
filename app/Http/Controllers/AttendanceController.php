@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\OutOfSchoolPermit;
-use App\Models\Setting;
 use App\Services\AttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,18 +32,25 @@ class AttendanceController extends Controller
             ->orderByDesc('departed_at')
             ->get();
 
+        $window = $this->attendanceService->resolveAttendanceWindow($user, null, $todayAttendance);
+        $todaySchedules = $user->isGuruTidakTetap()
+            ? $user->schedules()->with('room.building')->where('day_of_week', today()->dayOfWeekIso)->get()
+            : collect();
+
         return view('attendance.index', [
             'user' => $user,
             'todayAttendance' => $todayAttendance,
             'recentAttendances' => $recentAttendances,
             'activeOutPermit' => $activeOutPermit,
             'todayOutPermits' => $todayOutPermits,
+            'attendanceWindow' => $window,
+            'todaySchedules' => $todaySchedules,
             'windows' => [
-                'check_in_start' => Setting::getValue('check_in_start', '06:00'),
-                'check_in_end' => Setting::getValue('check_in_end', '08:30'),
-                'late_after' => Setting::getValue('late_after', '07:15'),
-                'check_out_start' => Setting::getValue('check_out_start', '13:30'),
-                'check_out_end' => Setting::getValue('check_out_end', '17:30'),
+                'check_in_start' => $window['check_in_start']->format('H:i'),
+                'check_in_end' => $window['check_in_end']->format('H:i'),
+                'late_after' => $window['late_after']?->format('H:i'),
+                'check_out_start' => $window['check_out_start']->format('H:i'),
+                'check_out_end' => $window['check_out_end']->format('H:i'),
             ],
         ]);
     }

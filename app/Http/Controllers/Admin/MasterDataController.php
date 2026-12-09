@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
@@ -63,7 +64,7 @@ class MasterDataController extends Controller
         $roleFilter = $request->string('role')->toString();
 
         $users = User::query()
-            ->with('workRoom.building')
+            ->with(['workRoom.building', 'todaySpecialAttendanceGrant'])
             ->when($roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
             ->orderBy('role')
             ->orderBy('name')
@@ -75,6 +76,7 @@ class MasterDataController extends Controller
             'users' => $users,
             'rooms' => $rooms,
             'roles' => UserRole::cases(),
+            'employmentTypes' => EmploymentType::cases(),
             'assignableRoles' => request()->user()?->isAdmin()
                 ? UserRole::cases()
                 : array_values(array_filter(UserRole::cases(), fn (UserRole $r): bool => $r !== UserRole::Admin)),
@@ -89,6 +91,7 @@ class MasterDataController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'email' => ['nullable', 'email', 'max:150', 'unique:users,email'],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:500'],
@@ -117,11 +120,16 @@ class MasterDataController extends Controller
             abort(403, 'Hanya Admin yang dapat menetapkan role Admin.');
         }
 
+        $employmentType = $validated['role'] === UserRole::Guru->value
+            ? ($validated['employment_type'] ?? EmploymentType::Tetap->value)
+            : EmploymentType::Tetap->value;
+
         User::create([
             'nip' => $validated['nip'] ?? null,
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
             'role' => $validated['role'],
+            'employment_type' => $employmentType,
             'photo_path' => $photoPath,
             'phone' => $validated['phone'] ?? null,
             'gender' => $validated['gender'] ?? null,
@@ -147,6 +155,7 @@ class MasterDataController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:500'],
@@ -180,11 +189,16 @@ class MasterDataController extends Controller
             abort(403, 'Hanya Admin yang dapat menetapkan role Admin.');
         }
 
+        $employmentType = $validated['role'] === UserRole::Guru->value
+            ? ($validated['employment_type'] ?? ($user->employment_type?->value ?? EmploymentType::Tetap->value))
+            : EmploymentType::Tetap->value;
+
         $user->update([
             'nip' => $validated['nip'] ?? null,
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
             'role' => $validated['role'],
+            'employment_type' => $employmentType,
             'photo_path' => $photoPath,
             'phone' => $validated['phone'] ?? null,
             'gender' => $validated['gender'] ?? null,
@@ -446,9 +460,10 @@ class MasterDataController extends Controller
                 ."GD-B,2,B-202,Ruang Multimedia,lab,120,140,160,110,-6.2085250,106.8459000,35\n";
             $filename = 'template-import-ruangan.csv';
         } else {
-            $csv = "nuptk,name,role,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
-                ."198901012015011009,Drs. Hendra Wijaya,guru,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
-                ."199502022020012010,Maya Sari,staff,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
+            $csv = "nuptk,name,role,employment_type,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
+                ."198901012015011009,Drs. Hendra Wijaya,guru,tetap,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
+                ."199205052019012003,Rina Lestari S.Pd,guru,tidak_tetap,081234567803,P,Guru Tidak Tetap (GTT),,Bahasa Inggris,,,'Jl. Melati No. 7'\n"
+                ."199502022020012010,Maya Sari,staff,tetap,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
             $filename = 'template-import-guru-staff.csv';
         }
 
@@ -479,6 +494,11 @@ class MasterDataController extends Controller
             'late_after' => ['required', 'date_format:H:i'],
             'check_out_start' => ['required', 'date_format:H:i'],
             'check_out_end' => ['required', 'date_format:H:i', 'after:check_out_start'],
+            'gtt_check_in_early_minutes' => ['nullable', 'integer', 'min:0', 'max:180'],
+            'gtt_late_after_minutes' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'gtt_check_in_late_limit_minutes' => ['nullable', 'integer', 'min:15', 'max:480'],
+            'gtt_check_out_early_minutes' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'gtt_check_out_late_minutes' => ['nullable', 'integer', 'min:15', 'max:360'],
             'wa_target_number' => ['required_without:wa_contacts', 'nullable', 'string', 'max:30'],
             'wa_contacts' => ['nullable', 'array'],
             'wa_contacts.*.label' => ['required_with:wa_contacts.*.number', 'nullable', 'string', 'max:60'],

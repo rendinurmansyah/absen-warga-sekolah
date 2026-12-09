@@ -29,6 +29,11 @@
                     <option value="{{ $role->value }}">{{ $role->label() }}</option>
                 @endforeach
             </select>
+            <select name="employment_type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" title="Berlaku khusus akun Guru (GTY vs GTT)">
+                @foreach($employmentTypes as $type)
+                    <option value="{{ $type->value }}">{{ $type->label() }}</option>
+                @endforeach
+            </select>
             <select name="gender" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
                 <option value="">Jenis Kelamin</option>
                 <option value="L">Laki-laki</option>
@@ -82,6 +87,7 @@
                             'name' => $item->name,
                             'email' => $item->email ?? '',
                             'role' => $item->role->value,
+                            'employment_type' => $item->employment_type?->value ?? \App\Enums\EmploymentType::Tetap->value,
                             'gender' => $item->gender ?? '',
                             'phone' => $item->phone ?? '',
                             'address' => $item->address ?? '',
@@ -107,6 +113,11 @@
                         </td>
                         <td class="py-2.5 pr-3">
                             <span class="px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700">{{ $item->role->label() }}</span>
+                            @if($item->isGuruTidakTetap())
+                                <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                            @elseif($item->isGuru())
+                                <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">GTY</span>
+                            @endif
                         </td>
                         <td class="py-2.5 pr-3">
                             <p class="font-semibold text-slate-800">{{ $item->position ?? '-' }}</p>
@@ -129,6 +140,14 @@
                         <td class="py-2.5 text-right">
                             @if(auth()->user()?->isAdmin() || ! $item->isAdmin())
                                 <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                    @if($item->isGuruTidakTetap())
+                                        <form method="POST" action="{{ route('assignments.special-attendance.toggle', $item) }}">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg font-bold {{ $item->todaySpecialAttendanceGrant ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700' }}">
+                                                {{ $item->todaySpecialAttendanceGrant ? 'Absen Khusus Aktif' : 'Absen Khusus' }}
+                                            </button>
+                                        </form>
+                                    @endif
                                     <button type="button"
                                             @click='openEdit(@json($editPayload))'
                                             class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">
@@ -208,6 +227,14 @@
                         <select name="role" x-model="editing.role" required class="w-full rounded-xl border border-slate-200 px-3 py-2">
                             @foreach($assignableRoles as $role)
                                 <option value="{{ $role->value }}">{{ $role->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div x-show="editing.role === 'guru'">
+                        <label class="block font-bold text-slate-700 mb-1">Status Kepegawaian (Guru)</label>
+                        <select name="employment_type" x-model="editing.employment_type" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                            @foreach($employmentTypes as $type)
+                                <option value="{{ $type->value }}">{{ $type->label() }}</option>
                             @endforeach
                         </select>
                     </div>

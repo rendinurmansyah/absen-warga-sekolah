@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\EmploymentType;
 use App\Enums\UserRole;
 use App\Models\Building;
 use App\Models\Room;
@@ -35,6 +36,11 @@ class CsvImportService
             $rawRole = strtolower(trim((string) ($row['role'] ?? 'guru')));
             $role = UserRole::tryFrom($rawRole) ?? UserRole::Guru;
 
+            $rawEmpType = strtolower(trim((string) ($row['employment_type'] ?? $row['status_kepegawaian'] ?? '')));
+            $employmentType = $role === UserRole::Guru && in_array($rawEmpType, ['tidak_tetap', 'gtt', 'guru tidak tetap', 'honorer'], true)
+                ? EmploymentType::TidakTetap
+                : EmploymentType::Tetap;
+
             $subjectsRaw = trim((string) ($row['subjects'] ?? $row['mapel'] ?? ''));
             $subjects = $subjectsRaw !== ''
                 ? array_values(array_filter(array_map('trim', preg_split('/[|,]/', $subjectsRaw) ?: [])))
@@ -50,6 +56,7 @@ class CsvImportService
                 'name' => $name,
                 'email' => trim((string) ($row['email'] ?? '')) ?: null,
                 'role' => $role,
+                'employment_type' => $employmentType,
                 'phone' => trim((string) ($row['phone'] ?? $row['telepon'] ?? '')) ?: null,
                 'gender' => strtoupper(trim((string) ($row['gender'] ?? $row['jk'] ?? ''))) ?: null,
                 'address' => trim((string) ($row['address'] ?? $row['alamat'] ?? '')) ?: null,
