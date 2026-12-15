@@ -6,7 +6,6 @@ use App\Enums\AttendanceStatus;
 use App\Enums\GpsStatus;
 use App\Models\Attendance;
 use App\Models\OutOfSchoolPermit;
-use App\Models\RoomActivity;
 use App\Models\Schedule;
 use App\Models\Setting;
 use App\Models\SpecialAttendanceGrant;
@@ -18,6 +17,7 @@ class AttendanceService
     public function __construct(
         private QrTokenService $qrTokenService,
         private GpsService $gpsService,
+        private RoomActivityService $roomActivityService,
     ) {}
 
     /**
@@ -156,6 +156,15 @@ class AttendanceService
         ]);
         $attendance->save();
 
+        $this->roomActivityService->closeActiveRoomOnExit(
+            $user,
+            $now,
+            'auto_closed_checkout',
+            $lat,
+            $lng,
+            $accuracy
+        );
+
         return [
             'success' => true,
             'type' => 'check_out',
@@ -250,19 +259,14 @@ class AttendanceService
         }
 
         // Otomatis selesaikan sesi ruangan aktif bila ada agar posisi Virtual Map tetap akurat
-        $activeRoom = RoomActivity::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->latest('entered_at')
-            ->first();
-
-        if ($activeRoom) {
-            $activeRoom->update([
-                'exited_at' => $now,
-                'duration_seconds' => max(0, (int) $activeRoom->entered_at->diffInSeconds($now)),
-                'status' => 'completed',
-            ]);
-        }
+        $this->roomActivityService->closeActiveRoomOnExit(
+            $user,
+            $now,
+            'auto_closed_permit',
+            $lat,
+            $lng,
+            $accuracy
+        );
 
         $normalizedType = $permitType === OutOfSchoolPermit::TypeIzinKeluar
             ? OutOfSchoolPermit::TypeIzinKeluar

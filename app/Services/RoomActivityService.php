@@ -25,6 +25,7 @@ class RoomActivityService
         ?float $lat = null,
         ?float $lng = null,
         ?float $accuracy = null,
+        ?string $clientIp = null,
     ): array {
         $room = $this->qrTokenService->resolveRoom($rawQr);
         if (! $room) {
@@ -63,6 +64,7 @@ class RoomActivityService
 
         $now = CarbonImmutable::now();
         $gps = $this->gpsService->evaluateRoomPosition($room, $lat, $lng, $accuracy);
+        $wifiVerified = $this->gpsService->isSchoolWifiIp($clientIp);
 
         if (! $user->isAdmin()) {
             if ($gps['accuracy_exceeded']) {
@@ -104,6 +106,7 @@ class RoomActivityService
                 'last_distance_meters' => $gps['distance'] ?? $active->last_distance_meters,
                 'last_gps_status' => $gps['status'],
                 'last_gps_at' => $now,
+                'wifi_verified' => $active->wifi_verified || $wifiVerified,
                 'status' => 'completed',
             ]);
 
@@ -116,6 +119,7 @@ class RoomActivityService
                     'accuracy' => $accuracy,
                     'distance_meters' => $gps['distance'],
                     'gps_status' => $gps['status'],
+                    'event_type' => 'exited',
                     'recorded_at' => $now,
                 ]);
             }
@@ -167,6 +171,7 @@ class RoomActivityService
             'last_distance_meters' => $gps['distance'],
             'last_gps_status' => $gps['status'],
             'last_gps_at' => $now,
+            'wifi_verified' => $wifiVerified,
             'status' => 'active',
         ]);
 
@@ -179,6 +184,7 @@ class RoomActivityService
                 'accuracy' => $accuracy,
                 'distance_meters' => $gps['distance'],
                 'gps_status' => $gps['status'],
+                'event_type' => 'entered',
                 'recorded_at' => $now,
             ]);
         }
@@ -196,6 +202,7 @@ class RoomActivityService
         float $lat,
         float $lng,
         ?float $accuracy = null,
+        ?string $clientIp = null,
     ): ?RoomActivity {
         $active = RoomActivity::query()
             ->with('room.building')
@@ -210,6 +217,7 @@ class RoomActivityService
 
         $now = CarbonImmutable::now();
         $gps = $this->gpsService->evaluateRoomPosition($active->room, $lat, $lng, $accuracy);
+        $wifiVerified = $this->gpsService->isSchoolWifiIp($clientIp);
 
         $active->update([
             'last_lat' => $lat,
@@ -218,6 +226,7 @@ class RoomActivityService
             'last_distance_meters' => $gps['distance'],
             'last_gps_status' => $gps['status'],
             'last_gps_at' => $now,
+            'wifi_verified' => $wifiVerified || $active->wifi_verified,
         ]);
 
         LocationLog::create([
@@ -228,8 +237,67 @@ class RoomActivityService
             'accuracy' => $accuracy,
             'distance_meters' => $gps['distance'],
             'gps_status' => $gps['status'],
+            'event_type' => 'heartbeat',
             'recorded_at' => $now,
         ]);
+
+        return $active->fresh(['room.building']);
+    }
+
+    /**
+     * Auto-close any active room session and record exit GPS coordinates during check-out or out-of-school permit.
+     */
+    public function closeActiveRoomOnExit(
+        User $user,
+        CarbonImmutable $now,
+        string $eventType,
+        ?float $lat = null,
+        ?float $lng = null,
+        ?float $accuracy = null,
+    ): ?RoomActivity {
+        $active = RoomActivity::query()
+            ->with('room.building')
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->latest('entered_at')
+            ->first();
+
+        if (! $active) {
+            return null;
+        }
+
+        $duration = max(0, (int) $active->entered_at->diffInSeconds($now));
+        $gps = ($lat !== null && $lng !== null && $active->room)
+            ? $this->gpsService->evaluateRoomPosition($active->room, $lat, $lng, $accuracy)
+            : null;
+
+        $active->update([
+            'exited_at' => $now,
+            'duration_seconds' => $duration,
+            'exit_lat' => $lat ?? $active->exit_lat,
+            'exit_lng' => $lng ?? $active->exit_lng,
+            'last_lat' => $lat ?? $active->last_lat,
+            'last_lng' => $lng ?? $active->last_lng,
+            'last_accuracy' => $accuracy ?? $active->last_accuracy,
+            'last_distance_meters' => $gps['distance'] ?? $active->last_distance_meters,
+            'last_gps_status' => $gps['status'] ?? $active->last_gps_status,
+            'last_gps_at' => ($lat !== null && $lng !== null) ? $now : $active->last_gps_at,
+            'status' => 'completed',
+        ]);
+
+        if ($lat !== null && $lng !== null) {
+            LocationLog::create([
+                'user_id' => $user->id,
+                'room_activity_id' => $active->id,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'accuracy' => $accuracy,
+                'distance_meters' => $gps['distance'] ?? null,
+                'gps_status' => $gps['status'] ?? GpsStatus::Unknown,
+                'event_type' => $eventType,
+                'recorded_at' => $now,
+            ]);
+        }
 
         return $active->fresh(['room.building']);
     }

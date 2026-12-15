@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'last_distance_meters',
     'last_gps_status',
     'last_gps_at',
+    'wifi_verified',
+    'last_push_reminded_at',
     'status',
 ])]
 class RoomActivity extends Model
@@ -52,6 +54,8 @@ class RoomActivity extends Model
             'last_distance_meters' => 'float',
             'last_gps_status' => GpsStatus::class,
             'last_gps_at' => 'datetime',
+            'wifi_verified' => 'boolean',
+            'last_push_reminded_at' => 'datetime',
         ];
     }
 

@@ -75,6 +75,7 @@ class RoomScanController extends Controller
             isset($validated['latitude']) ? (float) $validated['latitude'] : null,
             isset($validated['longitude']) ? (float) $validated['longitude'] : null,
             isset($validated['accuracy']) ? (float) $validated['accuracy'] : null,
+            $request->ip(),
         );
 
         $activity = $result['activity'] ?? null;
@@ -91,10 +92,15 @@ class RoomScanController extends Controller
                 'floor' => $activity->room?->floor,
                 'entered_at_iso' => $activity->entered_at?->toIso8601String(),
                 'entered_at_human' => $activity->entered_at?->format('H:i:s'),
+                'exited_at_human' => $activity->exited_at?->format('H:i:s'),
+                'exit_lat' => $activity->exit_lat,
+                'exit_lng' => $activity->exit_lng,
                 'status' => $activity->status,
                 'gps_status' => $activity->last_gps_status?->value,
                 'gps_label' => $activity->last_gps_status?->label(),
                 'distance_meters' => $activity->last_distance_meters,
+                'last_gps_at' => $activity->last_gps_at?->format('H:i:s'),
+                'wifi_verified' => (bool) $activity->wifi_verified,
             ] : null,
         ], $result['success'] ? 200 : 422);
     }
@@ -112,6 +118,7 @@ class RoomScanController extends Controller
             (float) $validated['latitude'],
             (float) $validated['longitude'],
             isset($validated['accuracy']) ? (float) $validated['accuracy'] : null,
+            $request->ip(),
         );
 
         if (! $activity) {
@@ -129,6 +136,7 @@ class RoomScanController extends Controller
             'gps_label' => $activity->last_gps_status?->label(),
             'distance_meters' => $activity->last_distance_meters,
             'last_gps_at' => $activity->last_gps_at?->format('H:i:s'),
+            'wifi_verified' => (bool) $activity->wifi_verified,
         ]);
     }
 }

@@ -217,6 +217,19 @@
                         <input type="number" name="gps_strict_margin_meters" value="{{ $settings['gps_strict_margin_meters'] ?? 2 }}" min="0" max="15" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
                     </div>
                 </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-indigo-200/70">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">IP / Prefix Wi-Fi Sekolah (Opsional, pisahkan koma)</label>
+                        <input type="text" name="school_wifi_ips" value="{{ $settings['school_wifi_ips'] ?? '' }}" placeholder="Contoh: 203.0.113.10, 192.168.10." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono">
+                        <p class="text-[11px] text-slate-500 mt-1">Digunakan sebagai verifikasi pendukung saat sinyal GPS di dalam gedung beton melemah.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pengingat Push Lokasi Ruangan (menit)</label>
+                        <input type="number" name="room_reminder_minutes" value="{{ $settings['room_reminder_minutes'] ?? 30 }}" min="5" max="180" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                        <p class="text-[11px] text-slate-500 mt-1">Jeda sebelum pengingat Web Push dikirim jika GPS belum diperbarui di ruangan.</p>
+                    </div>
+                </div>
             </div>
 
             <div class="space-y-2">

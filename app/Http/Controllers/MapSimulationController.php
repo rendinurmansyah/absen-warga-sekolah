@@ -102,6 +102,26 @@ class MapSimulationController extends Controller
                     ? 'Bertugas di Ruangan Kerja'
                     : ($act->user?->position ?? 'Sedang di ruangan'));
 
+            $gpsAgeSeconds = $act->last_gps_at
+                ? max(0, (int) $act->last_gps_at->diffInSeconds(now()))
+                : null;
+
+            if ($gpsAgeSeconds === null) {
+                $signalFreshness = 'stale';
+                $signalFreshnessLabel = 'Belum ada ping GPS';
+            } elseif ($gpsAgeSeconds <= 60) {
+                $signalFreshness = 'live';
+                $signalFreshnessLabel = 'Live';
+            } elseif ($gpsAgeSeconds <= 900) {
+                $mins = max(1, (int) floor($gpsAgeSeconds / 60));
+                $signalFreshness = 'standby';
+                $signalFreshnessLabel = "Standby ({$mins}m lalu)";
+            } else {
+                $mins = max(1, (int) floor($gpsAgeSeconds / 60));
+                $signalFreshness = 'stale';
+                $signalFreshnessLabel = "Perlu Update ({$mins}m lalu)";
+            }
+
             return [
                 'activity_id' => $act->id,
                 'user_id' => $act->user_id,
@@ -122,6 +142,10 @@ class MapSimulationController extends Controller
                 'gps_label' => $act->last_gps_status?->label() ?? 'Menunggu GPS',
                 'distance_meters' => $act->last_distance_meters,
                 'last_gps_at' => $act->last_gps_at?->format('H:i:s'),
+                'gps_age_seconds' => $gpsAgeSeconds,
+                'signal_freshness' => $signalFreshness,
+                'signal_freshness_label' => $signalFreshnessLabel,
+                'wifi_verified' => (bool) $act->wifi_verified,
             ];
         })->values()->all();
 

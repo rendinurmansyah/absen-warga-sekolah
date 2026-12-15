@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'accuracy',
     'distance_meters',
     'gps_status',
+    'event_type',
     'recorded_at',
 ])]
 class LocationLog extends Model

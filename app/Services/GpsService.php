@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\GpsStatus;
 use App\Models\Room;
 use App\Models\Setting;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class GpsService
 {
@@ -44,6 +45,33 @@ class GpsService
     public function schoolRadiusMeters(): int
     {
         return max(10, (int) Setting::getValue('school_radius_meters', (string) self::DEFAULT_SCHOOL_RADIUS_METERS));
+    }
+
+    /**
+     * Check whether the client IP matches any configured school Wi-Fi gateway IP or CIDR.
+     */
+    public function isSchoolWifiIp(?string $clientIp): bool
+    {
+        if (! $clientIp) {
+            return false;
+        }
+
+        $raw = (string) Setting::getValue('school_wifi_ips', '');
+        $patterns = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', $raw) ?: [])));
+        if ($patterns === []) {
+            return false;
+        }
+
+        foreach ($patterns as $pattern) {
+            if (str_ends_with($pattern, '.') && str_starts_with($clientIp, $pattern)) {
+                return true;
+            }
+            if (IpUtils::checkIp($clientIp, $pattern)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

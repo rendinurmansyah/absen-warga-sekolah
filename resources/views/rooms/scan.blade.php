@@ -130,7 +130,15 @@
                         <p class="text-slate-500">
                             {{ $act->entered_at?->format('H:i:s') }} &ndash; {{ $act->exited_at?->format('H:i:s') ?? 'Aktif' }}
                             &bull; {{ $act->last_gps_status?->label() }}
+                            @if($act->wifi_verified)
+                                &bull; <span class="font-semibold text-emerald-700">Wi-Fi Sekolah</span>
+                            @endif
                         </p>
+                        @if($act->exit_lat !== null && $act->exit_lng !== null)
+                            <p class="text-[11px] font-mono text-slate-400">
+                                GPS Keluar: {{ number_format($act->exit_lat, 6) }}, {{ number_format($act->exit_lng, 6) }}
+                            </p>
+                        @endif
                     </div>
                     <span class="font-mono font-bold px-2.5 py-1 rounded-lg {{ $act->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700' }}">
                         {{ $act->status === 'active' ? 'AKTIF' : gmdate('H:i:s', $act->duration_seconds) }}

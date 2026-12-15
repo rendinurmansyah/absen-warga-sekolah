@@ -192,7 +192,15 @@
                             <td class="py-2 pr-2 font-mono">
                                 {{ $act->status === 'active' ? 'AKTIF' : gmdate('H:i:s', $act->duration_seconds) }}
                             </td>
-                            <td class="py-2">{{ $act->last_gps_status?->label() }}</td>
+                            <td class="py-2">
+                                <span>{{ $act->last_gps_status?->label() }}</span>
+                                @if($act->wifi_verified)
+                                    <span class="ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800">Wi-Fi</span>
+                                @endif
+                                @if($act->exit_lat !== null && $act->exit_lng !== null)
+                                    <span class="block text-[10px] font-mono text-slate-400">Keluar: {{ number_format($act->exit_lat, 5) }}, {{ number_format($act->exit_lng, 5) }}</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada log ruangan.</td></tr>

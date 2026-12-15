@@ -130,6 +130,11 @@ class User extends Authenticatable
         return $this->hasOne(SpecialAttendanceGrant::class)->whereDate('date', today());
     }
 
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

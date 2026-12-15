@@ -4,6 +4,15 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.12.0] - 2026-12-15
+### Ditambahkan
+- **Lifecycle-Aware GPS PWA** di [layouts/app.blade.php](resources/views/layouts/app.blade.php): heartbeat langsung saat kembali ke PWA (`visibilitychange`/`focus`), `navigator.sendBeacon()` saat layar terkunci (`pagehide`), tombol **Segarkan GPS**, dan toggle **Jaga Layar** (Screen Wake Lock API).
+- **Audit GPS Keluar Lengkap** di [RoomActivityService.php](app/Services/RoomActivityService.php) & [AttendanceService.php](app/Services/AttendanceService.php): kolom `event_type` pada `location_logs` (`entered`, `heartbeat`, `exited`, `auto_closed_checkout`, `auto_closed_permit`) serta penyimpanan koordinat keluar saat scan keluar ruangan, izin keluar, dan absen pulang.
+- **Kesegaran Sinyal & Wi-Fi Sekolah** di [MapSimulationController.php](app/Http/Controllers/MapSimulationController.php), [GpsService.php](app/Services/GpsService.php), [map/index.blade.php](resources/views/map/index.blade.php), dan [settings.blade.php](resources/views/admin/settings.blade.php) (`Live` vs `Standby` vs `Perlu Update` + `school_wifi_ips`).
+- **Web Push Notification Native** di [WebPushService.php](app/Services/WebPushService.php), [PushSubscriptionController.php](app/Http/Controllers/PushSubscriptionController.php), [sw.js](public/sw.js), dan [RemindActiveRoomsCommand.php](app/Console/Commands/RemindActiveRoomsCommand.php) (terjadwal tiap 5 menit di [console.php](routes/console.php)) tanpa library tambahan.
+
+---
+
 ## [v1.11.2] - 2026-12-15
 ### Diubah
 - Menghapus blok **Mode Demo Lokal** beserta daftar kartu QR demo dari [qr-login.blade.php](resources/views/auth/qr-login.blade.php) dan [QrLoginController.php](app/Http/Controllers/Auth/QrLoginController.php).

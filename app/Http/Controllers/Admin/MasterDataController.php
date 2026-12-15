@@ -509,6 +509,8 @@ class MasterDataController extends Controller
             'school_radius_meters' => ['nullable', 'integer', 'min:10', 'max:500'],
             'gps_max_accuracy_meters' => ['nullable', 'integer', 'min:5', 'max:150'],
             'gps_strict_margin_meters' => ['nullable', 'integer', 'min:0', 'max:15'],
+            'school_wifi_ips' => ['nullable', 'string', 'max:500'],
+            'room_reminder_minutes' => ['nullable', 'integer', 'min:5', 'max:180'],
         ]);
 
         foreach (collect($validated)->except(['app_icon', 'wa_contacts', 'wa_target_number']) as $key => $value) {

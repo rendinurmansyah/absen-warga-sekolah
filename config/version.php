@@ -1,8 +1,19 @@
 <?php
 
 return [
-    'current' => 'v1.11.2',
+    'current' => 'v1.12.0',
     'history' => [
+        [
+            'version' => 'v1.12.0',
+            'date' => '2026-12-15',
+            'title' => 'Optimasi Pelacakan GPS PWA, Rekaman GPS Keluar & Pengingat Web Push',
+            'items' => [
+                'Meningkatkan tracker PWA dengan sinkronisasi GPS seketika saat aplikasi dibuka kembali (visibilitychange/focus), pengiriman koordinat terakhir saat layar dikunci via sendBeacon, tombol Segarkan GPS 1-ketuk, dan toggle Jaga Layar (Wake Lock API).',
+                'Mencatat event_type pada location_logs (entered, heartbeat, exited, auto_closed_checkout, auto_closed_permit) termasuk penyimpanan koordinat GPS keluar saat scan keluar ruangan, izin keluar, maupun absen pulang.',
+                'Menambahkan indikator kesegaran sinyal GPS (Live, Standby, Perlu Update) serta verifikasi opsional IP/CIDR Wi-Fi Sekolah di Virtual Map dan Pengaturan Sistem.',
+                'Menambahkan Web Push Notification native (VAPID ES256 + RFC 8291 aes128gcm tanpa dependensi tambahan) beserta tombol Kirim Pengingat GPS di Virtual Map dan scheduler rooms:remind-active.',
+            ],
+        ],
         [
             'version' => 'v1.11.2',
             'date' => '2026-12-15',

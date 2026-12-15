@@ -182,35 +182,76 @@
                 'gps_status' => $globalActiveActivity->last_gps_status?->value ?? 'unknown',
                 'gps_label' => $globalActiveActivity->last_gps_status?->label() ?? 'Menunggu GPS',
                 'distance_meters' => $globalActiveActivity->last_distance_meters,
+                'last_gps_at' => $globalActiveActivity->last_gps_at?->format('H:i:s'),
+                'last_gps_at_iso' => $globalActiveActivity->last_gps_at?->toIso8601String(),
+                'wifi_verified' => (bool) $globalActiveActivity->wifi_verified,
             ] : null),
             heartbeatUrl: '{{ route('rooms.heartbeat') }}',
+            pushSubscribeUrl: '{{ route('push.subscribe') }}',
+            vapidPublicKey: @js($globalVapidPublicKey),
             csrfToken: '{{ csrf_token() }}'
         })"
         x-show="activity !== null"
         x-cloak
-        class="no-print fixed left-3 right-3 bottom-20 lg:bottom-5 lg:left-auto lg:right-6 lg:w-96 z-40"
+        class="no-print fixed left-3 right-3 bottom-20 lg:bottom-5 lg:left-auto lg:right-6 lg:w-[26rem] z-40"
     >
-        <div class="rounded-2xl bg-[#2f3c48]/95 backdrop-blur text-[#f7f4ee] shadow-xl border border-[#495a69] p-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full animate-pulse shrink-0"
-                          :class="{
-                              'bg-[#7ec8a7]': gpsStatus === 'valid',
-                              'bg-[#e8b86d]': gpsStatus === 'weak_signal' || gpsStatus === 'unknown',
-                              'bg-[#df7b84]': gpsStatus === 'out_of_range'
-                          }"></span>
-                    <p class="text-xs font-bold text-[#a6dec3] uppercase tracking-wide truncate" x-text="activity ? (activity.room_name + ' (' + activity.room_code + ')') : ''"></p>
+        <div class="rounded-2xl bg-[#2f3c48]/95 backdrop-blur text-[#f7f4ee] shadow-xl border border-[#495a69] p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full animate-pulse shrink-0"
+                              :class="{
+                                  'bg-[#7ec8a7]': gpsStatus === 'valid',
+                                  'bg-[#e8b86d]': gpsStatus === 'weak_signal' || gpsStatus === 'unknown',
+                                  'bg-[#df7b84]': gpsStatus === 'out_of_range'
+                              }"></span>
+                        <p class="text-xs font-bold text-[#a6dec3] uppercase tracking-wide truncate" x-text="activity ? (activity.room_name + ' (' + activity.room_code + ')') : ''"></p>
+                    </div>
+                    <p class="text-[11px] text-[#cfd7df] truncate mt-0.5"
+                       x-text="gpsLabel + (distanceMeters !== null ? ' • ' + Math.round(distanceMeters) + 'm' : '') + (lastGpsAt ? ' • ' + lastGpsAt : '')"></p>
                 </div>
-                <p class="text-[11px] text-[#cfd7df] truncate mt-0.5" x-text="gpsLabel + (distanceMeters !== null ? ' • ' + Math.round(distanceMeters) + 'm' : '')"></p>
+                <div class="text-right shrink-0 flex items-center gap-2.5">
+                    <div>
+                        <p class="text-[10px] text-[#aeb9c4] uppercase">Durasi</p>
+                        <p class="font-mono text-base font-bold text-white" x-text="elapsedFormatted">00:00:00</p>
+                    </div>
+                    <a href="{{ route('rooms.scan.index') }}" class="px-3 py-2 rounded-xl bg-[#c86a73] hover:bg-[#b85a63] text-xs font-bold text-white shadow">
+                        Keluar
+                    </a>
+                </div>
             </div>
-            <div class="text-right shrink-0 flex items-center gap-2.5">
-                <div>
-                    <p class="text-[10px] text-[#aeb9c4] uppercase">Durasi</p>
-                    <p class="font-mono text-base font-bold text-white" x-text="elapsedFormatted">00:00:00</p>
+
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[#425260] text-[10px]">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button"
+                            @click="refreshGpsNow()"
+                            :disabled="refreshingGps"
+                            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-[#e5ecf3] disabled:opacity-60 transition">
+                        <span x-text="refreshingGps ? 'Memperbarui...' : 'Segarkan GPS'"></span>
+                    </button>
+
+                    <template x-if="wakeLockSupported">
+                        <button type="button"
+                                @click="toggleWakeLock()"
+                                class="px-2.5 py-1 rounded-lg font-bold transition"
+                                :class="wakeLockActive ? 'bg-[#4f8b73] text-white' : (wakeLockEnabled ? 'bg-[#3f6f5c]/70 text-[#e7f5ee]' : 'bg-white/10 hover:bg-white/20 text-[#cfd7df]')">
+                            <span x-text="wakeLockActive ? 'Layar ON' : (wakeLockEnabled ? 'Jaga Layar: ON' : 'Jaga Layar: OFF')"></span>
+                        </button>
+                    </template>
+
+                    <template x-if="pushSupported && vapidPublicKey && pushPermission !== 'granted'">
+                        <button type="button"
+                                @click="enablePushNotifications()"
+                                class="px-2.5 py-1 rounded-lg bg-[#52739a] hover:bg-[#446285] font-bold text-white transition">
+                            Aktifkan Pengingat
+                        </button>
+                    </template>
                 </div>
-                <a href="{{ route('rooms.scan.index') }}" class="px-3 py-2 rounded-xl bg-[#c86a73] hover:bg-[#b85a63] text-xs font-bold text-white shadow">
-                    Keluar
-                </a>
+
+                <div class="flex items-center gap-1.5 text-[#aeb9c4]">
+                    <span x-show="wifiVerified" x-cloak class="px-2 py-0.5 rounded-full bg-[#3f6f5c] text-[#d9f3e6] font-bold">Wi-Fi Sekolah</span>
+                    <span x-show="pushPermission === 'granted'" x-cloak class="text-[#a6dec3] font-semibold">Pengingat Aktif</span>
+                </div>
             </div>
         </div>
     </div>
@@ -273,28 +314,80 @@
 
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('globalRoomTracker', ({ initialActivity, heartbeatUrl, csrfToken }) => ({
+    Alpine.data('globalRoomTracker', ({ initialActivity, heartbeatUrl, pushSubscribeUrl, vapidPublicKey, csrfToken }) => ({
         activity: initialActivity,
         gpsStatus: initialActivity?.gps_status || 'unknown',
         gpsLabel: initialActivity?.gps_label || 'Menunggu GPS',
         distanceMeters: initialActivity?.distance_meters ?? null,
+        lastGpsAt: initialActivity?.last_gps_at || null,
+        wifiVerified: Boolean(initialActivity?.wifi_verified),
         elapsedFormatted: '00:00:00',
         timerHandle: null,
         heartbeatHandle: null,
         watchId: null,
         lastSentAt: 0,
+        lastCoords: null,
+        refreshingGps: false,
+        wakeLockSupported: 'wakeLock' in navigator,
+        wakeLockEnabled: (() => {
+            try { return localStorage.getItem('room_wake_lock') !== 'false'; } catch (_) { return true; }
+        })(),
+        wakeLockActive: false,
+        wakeLockSentinel: null,
+        pushSupported: ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window),
+        pushPermission: ('Notification' in window) ? Notification.permission : 'denied',
 
         init() {
             this.startTrackingIfActive();
+            this.bindLifecycleListeners();
+            if (this.pushSupported && this.pushPermission === 'granted' && vapidPublicKey) {
+                this.syncPushSubscription();
+            }
+
             window.addEventListener('room-activity-updated', (e) => {
                 this.activity = e.detail;
                 if (this.activity) {
                     this.gpsStatus = this.activity.gps_status || 'unknown';
                     this.gpsLabel = this.activity.gps_label || 'Menunggu GPS';
                     this.distanceMeters = this.activity.distance_meters ?? null;
+                    this.lastGpsAt = this.activity.last_gps_at || null;
+                    this.wifiVerified = Boolean(this.activity.wifi_verified);
                 }
                 this.stopTracking();
                 this.startTrackingIfActive();
+            });
+        },
+
+        bindLifecycleListeners() {
+            document.addEventListener('visibilitychange', () => {
+                if (!this.activity) return;
+                if (document.visibilityState === 'visible') {
+                    this.refreshGpsNow();
+                    this.restartWatcher();
+                    if (this.wakeLockEnabled && !this.wakeLockSentinel) {
+                        this.acquireWakeLock();
+                    }
+                } else {
+                    this.sendBeaconLastKnown();
+                }
+            });
+
+            document.addEventListener('pointerdown', () => {
+                if (this.activity && this.wakeLockSupported && this.wakeLockEnabled && !this.wakeLockSentinel) {
+                    this.acquireWakeLock();
+                }
+            }, { passive: true });
+
+            window.addEventListener('focus', () => {
+                if (this.activity && Date.now() - this.lastSentAt >= 5000) {
+                    this.refreshGpsNow();
+                }
+            });
+
+            window.addEventListener('pagehide', () => {
+                if (this.activity) {
+                    this.sendBeaconLastKnown();
+                }
             });
         },
 
@@ -304,25 +397,166 @@ document.addEventListener('alpine:init', () => {
             this.timerHandle = setInterval(() => this.updateClock(), 1000);
 
             if ('geolocation' in navigator) {
-                this.watchId = navigator.geolocation.watchPosition(
-                    (pos) => {
-                        const now = Date.now();
-                        if (now - this.lastSentAt >= 10000) {
-                            this.lastSentAt = now;
-                            this.sendHeartbeat(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
-                        }
-                    },
-                    () => {},
-                    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-                );
+                this.restartWatcher();
 
-                this.heartbeatHandle = setInterval(async () => {
-                    const gps = await window.getCurrentGps(6000);
-                    if (gps.latitude !== null && gps.longitude !== null) {
-                        this.sendHeartbeat(gps.latitude, gps.longitude, gps.accuracy);
-                    }
-                }, 15000);
+                const pingAgeMs = this.activity.last_gps_at_iso
+                    ? Math.max(0, Date.now() - new Date(this.activity.last_gps_at_iso).getTime())
+                    : Infinity;
+                if (pingAgeMs > 10000) {
+                    this.refreshGpsNow();
+                }
+
+                this.heartbeatHandle = setInterval(() => this.refreshGpsNow(), 15000);
             }
+
+            if (this.wakeLockSupported && this.wakeLockEnabled) {
+                this.acquireWakeLock();
+            }
+        },
+
+        restartWatcher() {
+            if (!('geolocation' in navigator)) return;
+            if (this.watchId !== null) {
+                navigator.geolocation.clearWatch(this.watchId);
+                this.watchId = null;
+            }
+            this.watchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    this.lastCoords = {
+                        latitude: pos.coords.latitude,
+                        longitude: pos.coords.longitude,
+                        accuracy: pos.coords.accuracy,
+                    };
+                    const now = Date.now();
+                    if (now - this.lastSentAt >= 10000) {
+                        this.lastSentAt = now;
+                        this.sendHeartbeat(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+                    }
+                },
+                () => {},
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+            );
+        },
+
+        async refreshGpsNow() {
+            if (!this.activity || this.refreshingGps) return;
+            this.refreshingGps = true;
+            try {
+                const gps = await window.getCurrentGps(6000, 18);
+                if (gps.latitude !== null && gps.longitude !== null) {
+                    this.lastCoords = {
+                        latitude: gps.latitude,
+                        longitude: gps.longitude,
+                        accuracy: gps.accuracy,
+                    };
+                    this.lastSentAt = Date.now();
+                    await this.sendHeartbeat(gps.latitude, gps.longitude, gps.accuracy);
+                }
+            } finally {
+                this.refreshingGps = false;
+            }
+        },
+
+        sendBeaconLastKnown() {
+            if (!this.activity || !this.lastCoords || !navigator.sendBeacon) return;
+            try {
+                const form = new FormData();
+                form.append('_token', csrfToken);
+                form.append('latitude', String(this.lastCoords.latitude));
+                form.append('longitude', String(this.lastCoords.longitude));
+                if (this.lastCoords.accuracy !== null && this.lastCoords.accuracy !== undefined) {
+                    form.append('accuracy', String(this.lastCoords.accuracy));
+                }
+                navigator.sendBeacon(heartbeatUrl, form);
+            } catch (_) {}
+        },
+
+        async toggleWakeLock() {
+            if (!this.wakeLockSupported) return;
+            if (this.wakeLockEnabled) {
+                this.wakeLockEnabled = false;
+                try { localStorage.setItem('room_wake_lock', 'false'); } catch (_) {}
+                await this.releaseWakeLock();
+            } else {
+                this.wakeLockEnabled = true;
+                try { localStorage.setItem('room_wake_lock', 'true'); } catch (_) {}
+                await this.acquireWakeLock();
+            }
+        },
+
+        async acquireWakeLock() {
+            if (!this.wakeLockSupported) return;
+            try {
+                this.wakeLockSentinel = await navigator.wakeLock.request('screen');
+                this.wakeLockActive = true;
+                this.wakeLockSentinel.addEventListener('release', () => {
+                    this.wakeLockSentinel = null;
+                    if (document.visibilityState === 'visible') {
+                        this.wakeLockActive = false;
+                    }
+                });
+            } catch (_) {
+                this.wakeLockActive = false;
+            }
+        },
+
+        async releaseWakeLock() {
+            try {
+                await this.wakeLockSentinel?.release();
+            } catch (_) {}
+            this.wakeLockSentinel = null;
+            this.wakeLockActive = false;
+        },
+
+        async enablePushNotifications() {
+            if (!this.pushSupported || !vapidPublicKey) return;
+            try {
+                const perm = await Notification.requestPermission();
+                this.pushPermission = perm;
+                if (perm === 'granted') {
+                    await this.syncPushSubscription();
+                }
+            } catch (_) {}
+        },
+
+        async syncPushSubscription() {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) {
+                    sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: this.urlBase64ToUint8Array(vapidPublicKey),
+                    });
+                }
+                const json = sub.toJSON();
+                if (!json?.endpoint || !json?.keys?.p256dh || !json?.keys?.auth) return;
+
+                await fetch(pushSubscribeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        endpoint: json.endpoint,
+                        keys: json.keys,
+                        content_encoding: 'aes128gcm',
+                    }),
+                });
+            } catch (_) {}
+        },
+
+        urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
         },
 
         stopTracking() {
@@ -331,6 +565,7 @@ document.addEventListener('alpine:init', () => {
             if (this.watchId !== null && 'geolocation' in navigator) {
                 navigator.geolocation.clearWatch(this.watchId);
             }
+            this.releaseWakeLock();
             this.timerHandle = null;
             this.heartbeatHandle = null;
             this.watchId = null;
@@ -362,6 +597,8 @@ document.addEventListener('alpine:init', () => {
                     this.gpsStatus = data.gps_status;
                     this.gpsLabel = data.gps_label;
                     this.distanceMeters = data.distance_meters;
+                    this.lastGpsAt = data.last_gps_at || this.lastGpsAt;
+                    this.wifiVerified = Boolean(data.wifi_verified);
                 } else if (data.active === false) {
                     this.activity = null;
                     this.stopTracking();

@@ -353,13 +353,26 @@
 
             <template x-if="selectedAvatar">
                 <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <img :src="selectedAvatar.avatar_url" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-blue-100">
-                        <div>
-                            <p class="font-extrabold text-slate-900" x-text="selectedAvatar.name"></p>
-                            <p class="text-xs text-blue-600 font-semibold" x-text="selectedAvatar.role_label + ' • ' + selectedAvatar.activity_note"></p>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <img :src="selectedAvatar.avatar_url" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-blue-100">
+                            <div>
+                                <p class="font-extrabold text-slate-900" x-text="selectedAvatar.name"></p>
+                                <p class="text-xs text-blue-600 font-semibold" x-text="selectedAvatar.role_label + ' • ' + selectedAvatar.activity_note"></p>
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            @click="remindAvatar(selectedAvatar)"
+                            :disabled="remindingId === selectedAvatar.activity_id"
+                            class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold disabled:opacity-50 transition"
+                        >
+                            <span x-text="remindingId === selectedAvatar.activity_id ? 'Mengirim...' : 'Kirim Pengingat GPS'"></span>
+                        </button>
                     </div>
+                    <template x-if="remindFeedback">
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-700" x-text="remindFeedback"></div>
+                    </template>
                     <div class="grid grid-cols-2 gap-2 text-xs">
                         <div class="rounded-xl bg-slate-50 p-2.5">
                             <p class="text-slate-400">Ruangan</p>
@@ -374,8 +387,14 @@
                             <p class="font-bold" :class="gpsTextClass(selectedAvatar.gps_status)" x-text="selectedAvatar.gps_label"></p>
                         </div>
                         <div class="rounded-xl bg-slate-50 p-2.5">
-                            <p class="text-slate-400">Jarak / Ping Terakhir</p>
-                            <p class="font-bold text-slate-800" x-text="(selectedAvatar.distance_meters !== null ? Math.round(selectedAvatar.distance_meters) + ' m' : '-') + ' • ' + (selectedAvatar.last_gps_at || '-')"></p>
+                            <p class="text-slate-400">Kesegaran Sinyal &amp; Jarak</p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                                      :class="freshnessBadgeClass(selectedAvatar.signal_freshness)"
+                                      x-text="selectedAvatar.signal_freshness_label || 'Live'"></span>
+                                <span x-show="selectedAvatar.wifi_verified" x-cloak class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Wi-Fi Sekolah</span>
+                            </div>
+                            <p class="font-bold text-slate-700 mt-1" x-text="(selectedAvatar.distance_meters !== null ? Math.round(selectedAvatar.distance_meters) + ' m' : '-') + ' • Ping ' + (selectedAvatar.last_gps_at || '-')"></p>
                         </div>
                     </div>
                 </div>
@@ -414,7 +433,12 @@
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background:${gpsColor(av.gps_status)}`"></span>
                             <div class="min-w-0">
-                                <p class="font-bold text-slate-900 truncate" x-text="av.name"></p>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <p class="font-bold text-slate-900 truncate" x-text="av.name"></p>
+                                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold"
+                                          :class="freshnessBadgeClass(av.signal_freshness)"
+                                          x-text="av.signal_freshness_label || 'Live'"></span>
+                                </div>
                                 <p class="text-slate-500 truncate" x-text="av.room_code + ' ' + av.room_name + ' • ' + av.activity_note"></p>
                             </div>
                         </div>
@@ -461,6 +485,8 @@ document.addEventListener('alpine:init', () => {
         searchFocused: false,
         fsSearchFocused: false,
         searchNotice: null,
+        remindingId: null,
+        remindFeedback: '',
         nowTick: Date.now(),
         renderer: null,
 
@@ -494,6 +520,7 @@ document.addEventListener('alpine:init', () => {
                         onSelectAvatar: (av) => {
                             this.selectedAvatar = av;
                             this.selectedRoom = null;
+                            this.remindFeedback = '';
                         },
                     });
                 }
@@ -754,6 +781,33 @@ document.addEventListener('alpine:init', () => {
             if (status === 'weak_signal') return 'text-amber-600';
             if (status === 'out_of_range') return 'text-rose-600';
             return 'text-slate-600';
+        },
+
+        freshnessBadgeClass(freshness) {
+            if (freshness === 'live') return 'bg-emerald-100 text-emerald-800';
+            if (freshness === 'standby') return 'bg-sky-100 text-sky-800';
+            return 'bg-amber-100 text-amber-800';
+        },
+
+        async remindAvatar(av) {
+            if (!av?.activity_id || this.remindingId) return;
+            this.remindingId = av.activity_id;
+            this.remindFeedback = '';
+            try {
+                const res = await fetch(`/api/map/remind/${av.activity_id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    },
+                });
+                const data = await res.json();
+                this.remindFeedback = data.message || 'Selesai memproses pengingat.';
+            } catch (_) {
+                this.remindFeedback = 'Gagal mengirim pengingat Push.';
+            } finally {
+                this.remindingId = null;
+            }
         },
 
         formatTimer(iso) {

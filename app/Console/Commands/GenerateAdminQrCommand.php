@@ -17,6 +17,7 @@ class GenerateAdminQrCommand extends Command
     protected $signature = 'qr:admin
                             {--nip=ADM001 : NUPTK/ID Admin}
                             {--name=Administrator Sekolah : Nama Admin jika akun baru dibuat}
+                            {--output-dir= : Direktori penyimpanan file QR output}
                             {--reset : Putar ulang secret QR sehingga kartu admin lama tidak berlaku}';
 
     protected $description = 'Generate kartu QR login terenkripsi untuk Admin pertama / pemulihan akses Admin';
@@ -53,14 +54,18 @@ class GenerateAdminQrCommand extends Command
         $payload = $qrTokenService->makeLoginPayload($admin);
         $svg = $qrTokenService->renderSvg($payload, 'w-64 h-64');
 
-        $appDir = storage_path('app');
+        $outputDir = trim((string) $this->option('output-dir'));
+        $appDir = $outputDir !== ''
+            ? rtrim($outputDir, '/\\')
+            : (app()->runningUnitTests() ? storage_path('framework/testing/qr-admin') : storage_path('app'));
+
         if (! is_dir($appDir)) {
             @mkdir($appDir, 0775, true);
         }
 
-        $svgPath = storage_path('app/admin-qr-login.svg');
-        $pngPath = storage_path('app/admin-qr-login.png');
-        $htmlPath = storage_path('app/admin-qr-card.html');
+        $svgPath = $appDir.DIRECTORY_SEPARATOR.'admin-qr-login.svg';
+        $pngPath = $appDir.DIRECTORY_SEPARATOR.'admin-qr-login.png';
+        $htmlPath = $appDir.DIRECTORY_SEPARATOR.'admin-qr-card.html';
 
         $savedFiles = [];
 

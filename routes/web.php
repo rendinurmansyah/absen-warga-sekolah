@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\QrLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaveReportController;
 use App\Http\Controllers\MapSimulationController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomScanController;
 use App\Models\Setting;
@@ -93,6 +94,9 @@ Route::middleware(['auth', 'role'])->group(function (): void {
     Route::post('/ruangan/scan', [RoomScanController::class, 'scan'])->name('rooms.scan.submit');
     Route::post('/ruangan/heartbeat', [RoomScanController::class, 'heartbeat'])->name('rooms.heartbeat');
 
+    Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::delete('/push/subscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+
     Route::get('/izin', [LeaveReportController::class, 'index'])->name('leave.index');
     Route::post('/izin', [LeaveReportController::class, 'store'])->name('leave.store');
     Route::post('/izin/{leaveReport}/wa-sent', [LeaveReportController::class, 'markWaSent'])->name('leave.wa-sent');
@@ -103,6 +107,7 @@ Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(functi
 
     Route::get('/map', [MapSimulationController::class, 'index'])->name('map.index');
     Route::get('/api/map/live', [MapSimulationController::class, 'liveData'])->name('map.live');
+    Route::post('/api/map/remind/{roomActivity}', [PushSubscriptionController::class, 'remindRoomActivity'])->name('map.remind');
 
     Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/laporan/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export');

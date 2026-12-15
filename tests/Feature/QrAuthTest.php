@@ -117,14 +117,19 @@ class QrAuthTest extends TestCase
 
     public function test_artisan_qr_admin_command_bootstraps_admin_and_files(): void
     {
-        $this->artisan('qr:admin', ['--nip' => 'ADM999', '--name' => 'Super Admin'])
-            ->assertSuccessful();
+        $testDir = storage_path('framework/testing/qr-admin-test');
+
+        $this->artisan('qr:admin', [
+            '--nip' => 'ADM999',
+            '--name' => 'Super Admin',
+            '--output-dir' => $testDir,
+        ])->assertSuccessful();
 
         $this->assertDatabaseHas('users', [
             'nip' => 'ADM999',
             'role' => UserRole::Admin->value,
         ]);
-        $this->assertFileExists(storage_path('app/admin-qr-login.png'));
-        $this->assertFileExists(storage_path('app/admin-qr-card.html'));
+        $this->assertFileExists($testDir.DIRECTORY_SEPARATOR.'admin-qr-login.png');
+        $this->assertFileExists($testDir.DIRECTORY_SEPARATOR.'admin-qr-card.html');
     }
 }
