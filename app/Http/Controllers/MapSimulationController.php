@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attendance;
 use App\Models\Building;
+use App\Models\LeaveReport;
+use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
 use App\Models\Schedule;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
@@ -123,6 +127,83 @@ class MapSimulationController extends Controller
 
         $buildingCounts = collect($avatars)->groupBy('building_id')->map->count();
         $roomCounts = collect($avatars)->groupBy('room_id')->map->count();
+        $avatarsByUserId = collect($avatars)->keyBy('user_id');
+
+        $todayAttendances = Attendance::query()
+            ->whereDate('date', today())
+            ->get()
+            ->keyBy('user_id');
+
+        $todayLeaves = LeaveReport::query()
+            ->whereDate('date', today())
+            ->get()
+            ->keyBy('user_id');
+
+        $activePermits = OutOfSchoolPermit::query()
+            ->where('status', 'active')
+            ->latest('departed_at')
+            ->get()
+            ->keyBy('user_id');
+
+        $members = User::query()
+            ->with('workRoom.building')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $member) use ($avatarsByUserId, $todayAttendances, $todayLeaves, $activePermits): array {
+                $activeAvatar = $avatarsByUserId->get($member->id);
+                $attendance = $todayAttendances->get($member->id);
+                $leave = $todayLeaves->get($member->id);
+                $permit = $activePermits->get($member->id);
+
+                if ($activeAvatar) {
+                    $presenceStatus = 'in_room';
+                    $presenceLabel = ($activeAvatar['room_code'] ?? '').' • '.($activeAvatar['room_name'] ?? 'Di Ruangan');
+                } elseif ($permit) {
+                    $presenceStatus = 'out_permit';
+                    $presenceLabel = $permit->typeLabel().($permit->departed_at ? ' ('.$permit->departed_at->format('H:i').')' : '');
+                } elseif ($attendance && $attendance->check_out_at) {
+                    $presenceStatus = 'checked_out';
+                    $presenceLabel = 'Sudah Pulang ('.$attendance->check_out_at->format('H:i').')';
+                } elseif ($attendance && $attendance->check_in_at) {
+                    $presenceStatus = 'checked_in';
+                    $presenceLabel = 'Hadir '.$attendance->check_in_at->format('H:i').' • Belum scan ruangan';
+                } elseif ($leave) {
+                    $presenceStatus = 'on_leave';
+                    $presenceLabel = 'Izin: '.($leave->type?->label() ?? 'Tidak Masuk');
+                } else {
+                    $presenceStatus = 'not_present';
+                    $presenceLabel = 'Belum absen masuk hari ini';
+                }
+
+                return [
+                    'user_id' => $member->id,
+                    'name' => $member->name,
+                    'nip' => $member->nip,
+                    'role' => $member->role?->value ?? 'guru',
+                    'role_label' => $member->role?->label() ?? 'Guru',
+                    'employment_short' => $member->isGuru() ? ($member->isGuruTidakTetap() ? 'GTT' : 'GTY') : null,
+                    'position' => $member->position,
+                    'avatar_url' => $member->avatar_url,
+                    'presence_status' => $presenceStatus,
+                    'presence_label' => $presenceLabel,
+                    'activity_id' => $activeAvatar['activity_id'] ?? null,
+                    'room_id' => $activeAvatar['room_id'] ?? null,
+                    'room_code' => $activeAvatar['room_code'] ?? null,
+                    'room_name' => $activeAvatar['room_name'] ?? null,
+                    'building_id' => $activeAvatar['building_id'] ?? null,
+                    'floor' => $activeAvatar['floor'] ?? null,
+                    'gps_status' => $activeAvatar['gps_status'] ?? null,
+                    'entered_at_iso' => $activeAvatar['entered_at_iso'] ?? null,
+                    'work_room_id' => $member->workRoom?->id,
+                    'work_room_code' => $member->workRoom?->code,
+                    'work_room_name' => $member->workRoom?->name,
+                    'work_building_id' => $member->workRoom?->building_id,
+                    'work_floor' => $member->workRoom?->floor,
+                ];
+            })
+            ->values()
+            ->all();
 
         return [
             'updated_at' => now()->format('H:i:s'),
@@ -132,6 +213,7 @@ class MapSimulationController extends Controller
             'building_counts' => $buildingCounts,
             'room_counts' => $roomCounts,
             'avatars' => $avatars,
+            'members' => $members,
         ];
     }
 }

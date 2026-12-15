@@ -64,33 +64,6 @@
             </div>
         </form>
     </div>
-
-    {{-- Local Development Demo QR Cards --}}
-    @if($demoUsers->isNotEmpty())
-        <div class="rounded-3xl bg-white/90 border border-[#e4ddd1] p-4 space-y-3 shadow-sm" x-data="{ openDemo: false }">
-            <button type="button" @click="openDemo = !openDemo" class="w-full flex items-center justify-between text-xs font-semibold text-[#9a6a38]">
-                <span>Mode Demo Lokal: Lihat &amp; Uji Kartu QR Terenkripsi</span>
-                <span x-text="openDemo ? 'Tutup' : 'Buka'"></span>
-            </button>
-
-            <div x-show="openDemo" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                @foreach($demoUsers as $demo)
-                    <div class="rounded-2xl bg-[#faf7f2] border border-[#e6dfd2] p-3 flex flex-col items-center text-center gap-2">
-                        <div class="bg-white p-2 rounded-xl border border-[#ece5d9]">
-                            {!! $demo['svg'] !!}
-                        </div>
-                        <div class="min-w-0 w-full">
-                            <p class="text-xs font-bold text-[#2f353e] truncate">{{ $demo['name'] }}</p>
-                            <p class="text-[11px] text-[#52739a]">{{ $demo['role'] }}</p>
-                        </div>
-                        <button type="button" @click="submitPayload(@js($demo['payload']))" class="w-full py-1.5 px-2.5 rounded-lg bg-[#52739a] hover:bg-[#446285] text-[11px] font-semibold text-white transition">
-                            Simulasi Scan Kartu
-                        </button>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    @endif
 </div>
 
 <script>

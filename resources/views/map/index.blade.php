@@ -56,6 +56,111 @@
             </div>
         </div>
 
+        {{-- Pencarian Guru / Staff di Virtual Map --}}
+        <div class="relative" @click.outside="searchFocused = false">
+            <div class="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3.5 py-2 focus-within:bg-white focus-within:border-blue-400 transition">
+                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input
+                    type="text"
+                    x-model="searchQuery"
+                    @focus="searchFocused = true"
+                    @keydown.enter.prevent="focusFirstMatch()"
+                    @keydown.escape="searchFocused = false"
+                    placeholder="Cari nama guru / staff, NUPTK, mapel, atau kode ruangan..."
+                    class="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:shadow-none"
+                >
+                <button
+                    type="button"
+                    x-show="searchQuery.trim().length > 0"
+                    x-cloak
+                    @click="clearSearch()"
+                    class="px-2 py-0.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-[11px] font-bold text-slate-600 shrink-0"
+                >
+                    Reset
+                </button>
+            </div>
+
+            {{-- Dropdown Hasil Pencarian Cepat --}}
+            <div
+                x-show="searchFocused && searchQuery.trim().length > 0"
+                x-cloak
+                class="absolute left-0 right-0 mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-xl max-h-80 overflow-y-auto divide-y divide-slate-100"
+            >
+                <template x-if="filteredMembers().length === 0">
+                    <div class="p-4 text-center text-xs text-slate-500">
+                        Tidak ada guru atau staff yang cocok dengan "<span class="font-bold text-slate-700" x-text="searchQuery"></span>".
+                    </div>
+                </template>
+                <template x-for="m in filteredMembers().slice(0, 12)" :key="'search-m-' + m.user_id">
+                    <button
+                        type="button"
+                        @click="focusMember(m)"
+                        class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-3 text-xs transition"
+                    >
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img :src="m.avatar_url" :alt="m.name" class="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200 shrink-0">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-slate-900 truncate" x-text="m.name"></span>
+                                    <template x-if="m.employment_short">
+                                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold"
+                                              :class="m.employment_short === 'GTT' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'"
+                                              x-text="m.employment_short"></span>
+                                    </template>
+                                </div>
+                                <p class="text-[11px] text-slate-500 truncate" x-text="m.role_label + (m.nip ? ' • ' + m.nip : '') + (m.position ? ' • ' + m.position : '')"></p>
+                            </div>
+                        </div>
+
+                        <div class="text-right shrink-0 space-y-0.5">
+                            <span
+                                class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                :class="{
+                                    'bg-emerald-100 text-emerald-800': m.presence_status === 'in_room' && m.gps_status === 'valid',
+                                    'bg-amber-100 text-amber-800': m.presence_status === 'in_room' && m.gps_status !== 'valid' && m.gps_status !== 'out_of_range',
+                                    'bg-rose-100 text-rose-800': m.presence_status === 'in_room' && m.gps_status === 'out_of_range',
+                                    'bg-blue-100 text-blue-800': m.presence_status === 'checked_in',
+                                    'bg-orange-100 text-orange-800': m.presence_status === 'out_permit',
+                                    'bg-purple-100 text-purple-800': m.presence_status === 'on_leave',
+                                    'bg-slate-100 text-slate-600': m.presence_status === 'checked_out' || m.presence_status === 'not_present'
+                                }"
+                                x-text="m.presence_label"
+                            ></span>
+                            <template x-if="m.presence_status === 'in_room'">
+                                <p class="text-[10px] font-bold text-blue-600">Klik untuk sorot di peta &rarr;</p>
+                            </template>
+                        </div>
+                    </button>
+                </template>
+                <template x-if="filteredMembers().length > 12">
+                    <div class="px-3.5 py-2 text-[11px] text-slate-400 text-center bg-slate-50">
+                        Menampilkan 12 dari <span x-text="filteredMembers().length"></span> hasil. Ketik lebih spesifik untuk mempersempit.
+                    </div>
+                </template>
+            </div>
+
+            {{-- Info status bila pegawai yang dicari belum berada di dalam ruangan --}}
+            <template x-if="searchNotice">
+                <div class="mt-2 rounded-2xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-950">
+                    <span x-text="searchNotice.text"></span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <template x-if="searchNotice.workRoom">
+                            <button
+                                type="button"
+                                @click="focusWorkRoom(searchNotice.workRoom)"
+                                class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold"
+                            >
+                                Lihat Ruang Kerja (<span x-text="searchNotice.workRoom.code"></span>)
+                            </button>
+                        </template>
+                        <button type="button" @click="searchNotice = null" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white text-slate-600 font-bold">&times;</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
         {{-- Switcher Overview Sekolah / Gedung 1..8 --}}
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
             <button type="button"
@@ -142,6 +247,39 @@
         {{-- Bar Navigasi Cepat Gedung & Lantai Saat Mode Fullscreen --}}
         <div x-show="isFullscreen" x-cloak class="px-4 py-2 bg-white/90 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
             <div class="flex flex-wrap items-center gap-1.5">
+                <div class="relative mr-1" @click.outside="fsSearchFocused = false">
+                    <input
+                        type="text"
+                        x-model="searchQuery"
+                        @focus="fsSearchFocused = true"
+                        @keydown.enter.prevent="focusFirstMatch()"
+                        @keydown.escape="fsSearchFocused = false"
+                        placeholder="Cari guru / staff..."
+                        class="w-44 sm:w-56 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
+                    >
+                    <div
+                        x-show="fsSearchFocused && searchQuery.trim().length > 0"
+                        x-cloak
+                        class="absolute left-0 mt-1 w-72 sm:w-80 z-50 rounded-xl bg-white border border-stone-200 shadow-2xl max-h-64 overflow-y-auto divide-y divide-slate-100"
+                    >
+                        <template x-if="filteredMembers().length === 0">
+                            <p class="p-3 text-center text-[11px] text-slate-500">Tidak ditemukan.</p>
+                        </template>
+                        <template x-for="m in filteredMembers().slice(0, 8)" :key="'fs-search-m-' + m.user_id">
+                            <button
+                                type="button"
+                                @click="focusMember(m); fsSearchFocused = false"
+                                class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between gap-2 text-[11px]"
+                            >
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-900 truncate" x-text="m.name"></p>
+                                    <p class="text-[10px] text-slate-500 truncate" x-text="m.presence_label"></p>
+                                </div>
+                                <span x-show="m.presence_status === 'in_room'" class="text-[10px] font-bold text-blue-600 shrink-0">Sorot &rarr;</span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
                 <button type="button"
                         @click="selectSchoolOverview()"
                         class="px-2.5 py-1 rounded-lg font-bold transition"
@@ -257,12 +395,19 @@
         </div>
 
         <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
-            <h2 class="text-sm font-extrabold text-slate-900 mb-3">Aktivitas Warga Sekolah Live</h2>
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm font-extrabold text-slate-900">Aktivitas Warga Sekolah Live</h2>
+                <span x-show="searchQuery.trim().length > 0" x-cloak class="text-[11px] font-semibold text-blue-700"
+                      x-text="'Filter: ' + filteredLiveAvatars().length + ' / ' + live.avatars.length"></span>
+            </div>
             <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
                 <template x-if="live.avatars.length === 0">
                     <p class="text-xs text-slate-500">Belum ada guru atau staff yang sedang melakukan scan masuk ruangan.</p>
                 </template>
-                <template x-for="av in live.avatars" :key="'list-' + av.activity_id">
+                <template x-if="live.avatars.length > 0 && filteredLiveAvatars().length === 0">
+                    <p class="text-xs text-slate-500">Tidak ada warga aktif di ruangan yang cocok dengan pencarian Anda.</p>
+                </template>
+                <template x-for="av in filteredLiveAvatars()" :key="'list-' + av.activity_id">
                     <button type="button"
                             @click="focusAvatar(av)"
                             class="w-full text-left rounded-2xl border border-slate-100 hover:border-blue-300 bg-slate-50/80 px-3 py-2.5 flex items-center justify-between gap-2 text-xs transition">
@@ -312,6 +457,10 @@ document.addEventListener('alpine:init', () => {
         showReferenceModal: false,
         isFullscreen: false,
         nativeFullscreenActive: false,
+        searchQuery: '',
+        searchFocused: false,
+        fsSearchFocused: false,
+        searchNotice: null,
         nowTick: Date.now(),
         renderer: null,
 
@@ -458,6 +607,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         focusAvatar(av) {
+            this.searchNotice = null;
             this.selectedBuildingId = av.building_id;
             this.selectedFloor = av.floor || 1;
             this.viewMode = 'building';
@@ -471,6 +621,117 @@ document.addEventListener('alpine:init', () => {
                 selectedRoomId: null,
             });
             this.renderer?.resetView();
+            if (!this.isFullscreen) {
+                this.$refs.mapStage?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        },
+
+        clearSearch() {
+            this.searchQuery = '';
+            this.searchFocused = false;
+            this.fsSearchFocused = false;
+            this.searchNotice = null;
+        },
+
+        filteredMembers() {
+            const q = this.searchQuery.trim().toLowerCase();
+            const list = Array.isArray(this.live.members) ? this.live.members : [];
+            if (!q) return list;
+
+            const rank = (status) => {
+                if (status === 'in_room') return 0;
+                if (status === 'checked_in') return 1;
+                if (status === 'out_permit') return 2;
+                if (status === 'on_leave') return 3;
+                if (status === 'checked_out') return 4;
+                return 5;
+            };
+
+            return list
+                .filter((m) => {
+                    const haystack = [
+                        m.name,
+                        m.nip,
+                        m.role_label,
+                        m.employment_short,
+                        m.position,
+                        m.room_code,
+                        m.room_name,
+                        m.work_room_code,
+                        m.work_room_name,
+                        m.presence_label,
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    return haystack.includes(q);
+                })
+                .sort((a, b) => rank(a.presence_status) - rank(b.presence_status));
+        },
+
+        filteredLiveAvatars() {
+            const q = this.searchQuery.trim().toLowerCase();
+            const avatars = Array.isArray(this.live.avatars) ? this.live.avatars : [];
+            if (!q) return avatars;
+
+            return avatars.filter((av) => {
+                const haystack = [
+                    av.name,
+                    av.role_label,
+                    av.room_code,
+                    av.room_name,
+                    av.activity_note,
+                ].filter(Boolean).join(' ').toLowerCase();
+                return haystack.includes(q);
+            });
+        },
+
+        focusFirstMatch() {
+            const matches = this.filteredMembers();
+            if (matches.length === 0) return;
+            this.focusMember(matches[0]);
+        },
+
+        focusMember(member) {
+            this.searchFocused = false;
+            this.fsSearchFocused = false;
+
+            if (member.presence_status === 'in_room' && member.activity_id) {
+                const avatar = (this.live.avatars || []).find((a) => Number(a.activity_id) === Number(member.activity_id));
+                if (avatar) {
+                    this.focusAvatar(avatar);
+                    return;
+                }
+            }
+
+            this.searchNotice = {
+                text: `${member.name} (${member.role_label}): ${member.presence_label}.`,
+                workRoom: member.work_room_id ? {
+                    id: member.work_room_id,
+                    code: member.work_room_code,
+                    name: member.work_room_name,
+                    building_id: member.work_building_id,
+                    floor: member.work_floor || 1,
+                } : null,
+            };
+        },
+
+        focusWorkRoom(workRoom) {
+            if (!workRoom || !workRoom.building_id) return;
+            this.selectedBuildingId = workRoom.building_id;
+            this.selectedFloor = workRoom.floor || 1;
+            this.viewMode = 'building';
+            this.selectedAvatar = null;
+            const b = this.currentBuilding();
+            this.selectedRoom = b?.rooms.find((r) => Number(r.id) === Number(workRoom.id)) || null;
+            this.renderer?.setState({
+                viewMode: 'building',
+                selectedBuildingId: workRoom.building_id,
+                selectedFloor: workRoom.floor || 1,
+                selectedAvatarId: null,
+                selectedRoomId: workRoom.id,
+            });
+            this.renderer?.resetView();
+            if (!this.isFullscreen) {
+                this.$refs.mapStage?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         },
 
         currentBuilding() {

@@ -698,6 +698,19 @@ export function createIsoOfficeRenderer(canvas, options = {}) {
         const pos = iso(worldX, worldY, worldZ);
         const color = gpsColor(avatar.gps_status);
         const pulse = (Math.sin(timeSec * 4 + idx) + 1) * 0.5;
+        const isSelected = Number(state.selectedAvatarId) === Number(avatar.activity_id);
+
+        if (isSelected && !compact) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(pos.x, pos.y + 2, 22 + pulse * 6, 11 + pulse * 3, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+            ctx.fill();
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.restore();
+        }
 
         ctx.save();
         ctx.beginPath();

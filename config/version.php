@@ -1,8 +1,26 @@
 <?php
 
 return [
-    'current' => 'v1.11.0',
+    'current' => 'v1.11.2',
     'history' => [
+        [
+            'version' => 'v1.11.2',
+            'date' => '2026-12-15',
+            'title' => 'Versi Fresh Siap Deploy & Hapus Demo Login',
+            'items' => [
+                'Menghapus panel Mode Demo Lokal & kartu QR demo dari halaman Login QR ([qr-login.blade.php](resources/views/auth/qr-login.blade.php) & [QrLoginController.php](app/Http/Controllers/Auth/QrLoginController.php)) agar halaman login bersih untuk produksi.',
+                'Memisahkan data contoh/demo ke DemoSeeder sehingga DatabaseSeeder menghasilkan kondisi fresh siap deploy (pengaturan standar, token QR gerbang acak, dan 1 akun Admin awal tanpa data dummy absensi/pegawai).',
+            ],
+        ],
+        [
+            'version' => 'v1.11.1',
+            'date' => '2026-12-15',
+            'title' => 'Pencarian Guru & Staff pada Virtual Map Sekolah',
+            'items' => [
+                'Menambahkan kolom pencarian cepat guru dan staff (berdasarkan nama, NUPTK, role/jabatan, atau kode/nama ruangan) di halaman Virtual Map Sekolah maupun di dalam mode Fullscreen.',
+                'Menampilkan status kehadiran live tiap pegawai pada hasil pencarian (sedang berada di ruangan, hadir belum masuk ruangan, izin keluar, izin/sakit, sudah pulang, atau belum absen) beserta lompat langsung & sorotan biru pada avatar/ruang kerja di denah.',
+            ],
+        ],
         [
             'version' => 'v1.11.0',
             'date' => '2026-12-09',

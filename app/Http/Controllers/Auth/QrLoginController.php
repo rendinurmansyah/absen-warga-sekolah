@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
-use App\Models\User;
 use App\Services\QrTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,30 +21,8 @@ class QrLoginController extends Controller
             return redirect()->route('home');
         }
 
-        $demoUsers = collect();
-        if (app()->isLocal()) {
-            $demoUsers = User::query()
-                ->where('is_active', true)
-                ->orderBy('role')
-                ->orderBy('name')
-                ->get()
-                ->map(function (User $user): array {
-                    $payload = $this->qrTokenService->makeLoginPayload($user);
-
-                    return [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'role' => $user->role->label(),
-                        'nip' => $user->nip,
-                        'payload' => $payload,
-                        'svg' => $this->qrTokenService->renderSvg($payload, 'w-28 h-28'),
-                    ];
-                });
-        }
-
         return view('auth.qr-login', [
             'schoolName' => Setting::getValue('school_name', 'Absensi Warga Sekolah'),
-            'demoUsers' => $demoUsers,
         ]);
     }
 

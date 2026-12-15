@@ -4,6 +4,19 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.11.2] - 2026-12-15
+### Diubah
+- Menghapus blok **Mode Demo Lokal** beserta daftar kartu QR demo dari [qr-login.blade.php](resources/views/auth/qr-login.blade.php) dan [QrLoginController.php](app/Http/Controllers/Auth/QrLoginController.php).
+- Menyiapkan [DatabaseSeeder.php](database/seeders/DatabaseSeeder.php) versi fresh siap deploy (hanya membuat pengaturan awal, token QR acak, dan 1 akun Admin awal tanpa data dummy) serta memindahkan data simulasi ke [DemoSeeder.php](database/seeders/DemoSeeder.php).
+
+---
+
+## [v1.11.1] - 2026-12-15
+### Ditambahkan
+- Fitur pencarian cepat guru dan staff pada **Virtual Map Sekolah** ([map/index.blade.php](resources/views/map/index.blade.php), [MapSimulationController.php](app/Http/Controllers/MapSimulationController.php), dan [iso-office-map.js](resources/js/iso-office-map.js)) baik di mode normal maupun mode Fullscreen, lengkap dengan daftar status kehadiran real-time, filter daftar aktivitas live, serta sorotan lingkaran biru saat melompat ke avatar di dalam ruangan.
+
+---
+
 ## [v1.11.0] - 2026-12-09
 ### Ditambahkan
 - Klasifikasi `employment_type` (`tetap` vs `tidak_tetap` / GTT) melalui [EmploymentType.php](app/Enums/EmploymentType.php), form Data Pegawai, dan [CsvImportService.php](app/Services/CsvImportService.php).

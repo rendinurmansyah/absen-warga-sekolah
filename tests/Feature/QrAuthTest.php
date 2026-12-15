@@ -14,11 +14,30 @@ class QrAuthTest extends TestCase
 
     public function test_login_page_only_supports_qr_and_has_no_password_field(): void
     {
+        User::factory()->create(['name' => 'Pegawai Uji']);
+
         $response = $this->get(route('login'));
 
         $response->assertOk();
         $response->assertDontSee('type="password"', false);
+        $response->assertDontSee('Mode Demo Lokal');
+        $response->assertDontSee('Simulasi Scan Kartu');
         $response->assertSee('Scanner Kartu Login');
+    }
+
+    public function test_fresh_database_seeder_contains_only_clean_admin_and_no_demo_activity(): void
+    {
+        $this->seed();
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseHas('users', [
+            'nip' => 'ADM001',
+            'role' => UserRole::Admin->value,
+        ]);
+        $this->assertDatabaseCount('attendances', 0);
+        $this->assertDatabaseCount('room_activities', 0);
+        $this->assertDatabaseCount('schedules', 0);
+        $this->assertDatabaseCount('leave_reports', 0);
     }
 
     public function test_users_can_login_with_valid_encrypted_qr_payload(): void

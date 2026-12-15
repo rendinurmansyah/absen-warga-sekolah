@@ -7,9 +7,11 @@ use App\Enums\GpsStatus;
 use App\Models\Attendance;
 use App\Models\Building;
 use App\Models\Room;
+use App\Models\RoomActivity;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\QrTokenService;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -174,7 +176,7 @@ class RoomAndGpsFlowTest extends TestCase
 
     public function test_seeded_denah_creates_all_eight_buildings_and_renders_isometric_map(): void
     {
-        $this->seed();
+        $this->seed(DemoSeeder::class);
 
         $this->assertDatabaseCount('buildings', 8);
         $this->assertDatabaseHas('rooms', ['code' => 'G1.1.2', 'name' => 'Ruang Kepala Sekolah']);
@@ -325,5 +327,64 @@ class RoomAndGpsFlowTest extends TestCase
 
         $room->refresh();
         $this->assertSame(5, $room->radius_meters);
+    }
+
+    public function test_virtual_map_search_payload_includes_live_member_statuses_and_room_locations(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Admin Pencari']);
+        $building = Building::factory()->create(['name' => 'Gedung Utara', 'code' => 'GD-U']);
+        $room = Room::factory()->create([
+            'building_id' => $building->id,
+            'code' => 'U-101',
+            'name' => 'Ruang Matematika',
+            'floor' => 1,
+        ]);
+
+        $guruInRoom = User::factory()->create(['name' => 'Budi Santoso']);
+        $staffCheckedIn = User::factory()->staff()->create([
+            'name' => 'Siti Aminah',
+            'work_room_id' => $room->id,
+        ]);
+        $guruAbsent = User::factory()->guruTidakTetap()->create(['name' => 'Rina Honorer']);
+
+        Attendance::create([
+            'user_id' => $staffCheckedIn->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 5),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        RoomActivity::create([
+            'user_id' => $guruInRoom->id,
+            'room_id' => $room->id,
+            'entered_at' => now()->subMinutes(10),
+            'last_gps_status' => GpsStatus::Valid,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('map.index'))
+            ->assertOk()
+            ->assertSee('Cari nama guru / staff', false)
+            ->assertSee('focusMember', false);
+
+        $liveResponse = $this->actingAs($admin)
+            ->getJson(route('map.live'))
+            ->assertOk();
+
+        $members = collect($liveResponse->json('members'));
+        $budi = $members->firstWhere('user_id', $guruInRoom->id);
+        $siti = $members->firstWhere('user_id', $staffCheckedIn->id);
+        $rina = $members->firstWhere('user_id', $guruAbsent->id);
+
+        $this->assertSame('in_room', $budi['presence_status']);
+        $this->assertSame($room->id, $budi['room_id']);
+        $this->assertSame('checked_in', $siti['presence_status']);
+        $this->assertSame($room->id, $siti['work_room_id']);
+        $this->assertSame('not_present', $rina['presence_status']);
+        $this->assertSame('GTT', $rina['employment_short']);
     }
 }
