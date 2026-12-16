@@ -109,6 +109,10 @@
                                               :class="m.employment_short === 'GTT' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'"
                                               x-text="m.employment_short"></span>
                                     </template>
+                                    <template x-if="m.unit_label">
+                                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700"
+                                              x-text="m.unit_label"></span>
+                                    </template>
                                 </div>
                                 <p class="text-[11px] text-slate-500 truncate" x-text="m.role_label + (m.nip ? ' • ' + m.nip : '') + (m.position ? ' • ' + m.position : '')"></p>
                             </div>
@@ -681,6 +685,7 @@ document.addEventListener('alpine:init', () => {
                         m.nip,
                         m.role_label,
                         m.employment_short,
+                        m.unit_label,
                         m.position,
                         m.room_code,
                         m.room_name,
@@ -702,6 +707,7 @@ document.addEventListener('alpine:init', () => {
                 const haystack = [
                     av.name,
                     av.role_label,
+                    av.unit_label,
                     av.room_code,
                     av.room_name,
                     av.activity_note,

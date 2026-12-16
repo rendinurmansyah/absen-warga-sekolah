@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\EmploymentType;
+use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
@@ -62,10 +63,12 @@ class MasterDataController extends Controller
     public function users(Request $request): View
     {
         $roleFilter = $request->string('role')->toString();
+        $unitFilter = $request->string('unit')->toString();
 
         $users = User::query()
             ->with(['workRoom.building', 'todaySpecialAttendanceGrant'])
             ->when($roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
+            ->when($unitFilter !== '', fn ($q) => $q->where('unit', $unitFilter))
             ->orderBy('role')
             ->orderBy('name')
             ->get();
@@ -77,10 +80,12 @@ class MasterDataController extends Controller
             'rooms' => $rooms,
             'roles' => UserRole::cases(),
             'employmentTypes' => EmploymentType::cases(),
+            'units' => SchoolUnit::cases(),
             'assignableRoles' => request()->user()?->isAdmin()
                 ? UserRole::cases()
                 : array_values(array_filter(UserRole::cases(), fn (UserRole $r): bool => $r !== UserRole::Admin)),
             'roleFilter' => $roleFilter,
+            'unitFilter' => $unitFilter,
         ]);
     }
 
@@ -92,6 +97,7 @@ class MasterDataController extends Controller
             'email' => ['nullable', 'email', 'max:150', 'unique:users,email'],
             'role' => ['required', Rule::enum(UserRole::class)],
             'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
+            'unit' => ['nullable', Rule::enum(SchoolUnit::class)],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:500'],
@@ -130,6 +136,7 @@ class MasterDataController extends Controller
             'email' => $validated['email'] ?? null,
             'role' => $validated['role'],
             'employment_type' => $employmentType,
+            'unit' => $validated['unit'] ?? null,
             'photo_path' => $photoPath,
             'phone' => $validated['phone'] ?? null,
             'gender' => $validated['gender'] ?? null,
@@ -156,6 +163,7 @@ class MasterDataController extends Controller
             'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::enum(UserRole::class)],
             'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
+            'unit' => ['nullable', Rule::enum(SchoolUnit::class)],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:500'],
@@ -199,6 +207,7 @@ class MasterDataController extends Controller
             'email' => $validated['email'] ?? null,
             'role' => $validated['role'],
             'employment_type' => $employmentType,
+            'unit' => $validated['unit'] ?? null,
             'photo_path' => $photoPath,
             'phone' => $validated['phone'] ?? null,
             'gender' => $validated['gender'] ?? null,
@@ -410,6 +419,7 @@ class MasterDataController extends Controller
             'schoolName' => Setting::getValue('school_name', 'SMA Negeri Nusantara 1'),
             'buildings' => $buildings,
             'roles' => UserRole::cases(),
+            'units' => SchoolUnit::cases(),
             'gatePayload' => $gatePayload,
             'gateQrSvg' => $gateQrSvg,
             'outPermitPayload' => $outPermitPayload,
@@ -460,10 +470,10 @@ class MasterDataController extends Controller
                 ."GD-B,2,B-202,Ruang Multimedia,lab,120,140,160,110,-6.2085250,106.8459000,35\n";
             $filename = 'template-import-ruangan.csv';
         } else {
-            $csv = "nuptk,name,role,employment_type,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
-                ."198901012015011009,Drs. Hendra Wijaya,guru,tetap,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
-                ."199205052019012003,Rina Lestari S.Pd,guru,tidak_tetap,081234567803,P,Guru Tidak Tetap (GTT),,Bahasa Inggris,,,'Jl. Melati No. 7'\n"
-                ."199502022020012010,Maya Sari,staff,tetap,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
+            $csv = "nuptk,name,role,employment_type,unit,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
+                ."198901012015011009,Drs. Hendra Wijaya,guru,tetap,smk_amaliah_1,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"
+                ."199205052019012003,Rina Lestari S.Pd,guru,tidak_tetap,smk_amaliah_2,081234567803,P,Guru Tidak Tetap (GTT),,Bahasa Inggris,,,'Jl. Melati No. 7'\n"
+                ."199502022020012010,Maya Sari,staff,tetap,smk_amaliah_1_2,081234567802,P,Staff Administrasi,Arsiparis,,A-102,Pagi 07:00-15:00,'Jl. Kebangsaan No. 4'\n";
             $filename = 'template-import-guru-staff.csv';
         }
 

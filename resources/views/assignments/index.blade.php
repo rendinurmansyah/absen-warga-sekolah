@@ -53,6 +53,9 @@
                         <td class="py-2.5 pr-3 font-bold text-slate-900">
                             {{ $gtt->name }}
                             <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                            @if($gtt->unit)
+                                <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">{{ $gtt->unit->shortLabel() }}</span>
+                            @endif
                         </td>
                         <td class="py-2.5 pr-3 font-mono">
                             @if($gtt->schedules->isNotEmpty())
@@ -236,7 +239,12 @@
                         @method('PUT')
                         <div>
                             <p class="text-xs font-extrabold text-slate-900">{{ $staff->name }}</p>
-                            <p class="text-[11px] text-slate-500">{{ $staff->position ?? 'Staff' }} &bull; NUPTK: {{ $staff->nip ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-500">
+                                {{ $staff->position ?? 'Staff' }} &bull; NUPTK: {{ $staff->nip ?? '-' }}
+                                @if($staff->unit)
+                                    &bull; <span class="font-semibold text-emerald-700">{{ $staff->unit->label() }}</span>
+                                @endif
+                            </p>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">Ruangan Kerja</label>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EmploymentType;
+use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,6 +24,7 @@ use Illuminate\Support\Str;
     'password',
     'role',
     'employment_type',
+    'unit',
     'photo_path',
     'phone',
     'gender',
@@ -64,6 +66,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'employment_type' => EmploymentType::class,
+            'unit' => SchoolUnit::class,
             'subjects' => 'array',
             'is_active' => 'boolean',
             'token_version' => 'integer',

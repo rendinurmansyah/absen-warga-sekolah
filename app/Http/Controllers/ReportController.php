@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\EmploymentType;
+use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use App\Models\Attendance;
 use App\Models\LeaveReport;
@@ -25,11 +26,13 @@ class ReportController extends Controller
         $startDate = $request->string('start_date')->toString() ?: today()->subDays(6)->toDateString();
         $endDate = $request->string('end_date')->toString() ?: today()->toDateString();
         $userId = $request->integer('user_id') ?: null;
+        $unitFilter = SchoolUnit::tryFrom($request->string('unit')->toString())?->value;
 
         $users = User::query()
             ->where('is_active', true)
+            ->when($unitFilter, fn ($q) => $q->where('unit', $unitFilter))
             ->orderBy('name')
-            ->get(['id', 'name', 'nip', 'role', 'employment_type']);
+            ->get(['id', 'name', 'nip', 'role', 'employment_type', 'unit']);
         $selectedUser = $userId ? $users->firstWhere('id', $userId) : null;
 
         $todayDow = today()->dayOfWeekIso;
@@ -90,6 +93,7 @@ class ReportController extends Controller
             ->whereDate('date', '>=', $chartDates->first())
             ->whereDate('date', '<=', $chartDates->last())
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->groupBy('date')
             ->get()
             ->keyBy(fn ($r) => $r->date->toDateString());
@@ -107,6 +111,7 @@ class ReportController extends Controller
             ->with('room')
             ->whereBetween('entered_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->groupBy('room_id')
             ->orderByDesc('visit_count')
             ->limit(6)
@@ -122,6 +127,7 @@ class ReportController extends Controller
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->orderByDesc('date')
             ->orderByDesc('check_in_at')
             ->limit(100)
@@ -131,6 +137,7 @@ class ReportController extends Controller
             ->with(['user', 'room.building'])
             ->whereBetween('entered_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->orderByDesc('entered_at')
             ->limit(100)
             ->get();
@@ -140,6 +147,7 @@ class ReportController extends Controller
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->orderByDesc('date')
             ->limit(50)
             ->get();
@@ -149,6 +157,7 @@ class ReportController extends Controller
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unitFilter, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unitFilter)))
             ->orderByDesc('departed_at')
             ->limit(50)
             ->get();
@@ -157,6 +166,8 @@ class ReportController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
             'userId' => $userId,
+            'unitFilter' => $unitFilter,
+            'units' => SchoolUnit::cases(),
             'users' => $users,
             'selectedUser' => $selectedUser,
             'filteredSummary' => [
@@ -192,7 +203,8 @@ class ReportController extends Controller
         $startDate = $request->string('start_date')->toString() ?: today()->startOfMonth()->toDateString();
         $endDate = $request->string('end_date')->toString() ?: today()->toDateString();
         $userId = $request->integer('user_id') ?: null;
+        $unitFilter = SchoolUnit::tryFrom($request->string('unit')->toString())?->value;
 
-        return $this->excelExportService->downloadRecap($startDate, $endDate, $userId);
+        return $this->excelExportService->downloadRecap($startDate, $endDate, $userId, $unitFilter);
     }
 }

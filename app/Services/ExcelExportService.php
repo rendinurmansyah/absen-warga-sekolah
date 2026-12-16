@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ExcelExportService
 {
-    public function downloadRecap(?string $startDate = null, ?string $endDate = null, ?int $userId = null): Response
+    public function downloadRecap(?string $startDate = null, ?string $endDate = null, ?int $userId = null, ?string $unit = null): Response
     {
         $start = $startDate ?: today()->startOfMonth()->toDateString();
         $end = $endDate ?: today()->toDateString();
@@ -24,11 +24,12 @@ class ExcelExportService
             ->whereDate('date', '>=', $start)
             ->whereDate('date', '<=', $end)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unit, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unit)))
             ->orderByDesc('date')
             ->get();
 
         $attendanceSheet = [
-            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Status Kepegawaian</b>', '<b>Jadwal / Mode</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Status Kepegawaian</b>', '<b>Unit</b>', '<b>Jadwal / Mode</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
         ];
 
         foreach ($attendances as $row) {
@@ -46,6 +47,7 @@ class ExcelExportService
                 $row->user?->name ?? '-',
                 $row->user?->role?->label() ?? '-',
                 $row->user?->isGuru() ? ($row->user?->isGuruTidakTetap() ? 'GTT' : 'GTY') : 'Tetap',
+                $row->user?->unit?->label() ?? '-',
                 $modeLabel,
                 $row->check_in_at?->format('H:i:s') ?? '-',
                 $row->check_out_at?->format('H:i:s') ?? '-',
@@ -59,6 +61,7 @@ class ExcelExportService
             ->with(['user', 'room.building'])
             ->whereBetween('entered_at', [$start.' 00:00:00', $end.' 23:59:59'])
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unit, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unit)))
             ->orderByDesc('entered_at')
             ->get();
 
@@ -89,6 +92,7 @@ class ExcelExportService
             ->whereDate('date', '>=', $start)
             ->whereDate('date', '<=', $end)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unit, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unit)))
             ->orderByDesc('date')
             ->get();
 
@@ -112,6 +116,7 @@ class ExcelExportService
             ->whereDate('date', '>=', $start)
             ->whereDate('date', '<=', $end)
             ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unit, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unit)))
             ->orderByDesc('departed_at')
             ->get();
 
@@ -143,7 +148,8 @@ class ExcelExportService
         $xlsx->addSheet($outPermitSheet, 'Izin Keluar Sekolah');
 
         $userSlug = $selectedUser ? '-'.Str::slug($selectedUser->name) : '';
-        $filename = "rekap-absensi{$userSlug}-{$start}-sd-{$end}.xlsx";
+        $unitSlug = $unit ? '-'.Str::slug($unit) : '';
+        $filename = "rekap-absensi{$unitSlug}{$userSlug}-{$start}-sd-{$end}.xlsx";
         $binary = $xlsx->__toString();
 
         return response($binary, 200, [

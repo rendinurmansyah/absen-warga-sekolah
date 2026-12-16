@@ -34,6 +34,12 @@
                     <option value="{{ $type->value }}">{{ $type->label() }}</option>
                 @endforeach
             </select>
+            <select name="unit" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" title="Unit Sekolah">
+                <option value="">Unit (Opsional)</option>
+                @foreach($units as $unit)
+                    <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
+                @endforeach
+            </select>
             <select name="gender" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
                 <option value="">Jenis Kelamin</option>
                 <option value="L">Laki-laki</option>
@@ -58,12 +64,20 @@
             <button type="submit" class="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">+ Tambah &amp; Generate QR</button>
         </form>
 
-        {{-- Filter Role --}}
-        <div class="flex flex-wrap gap-2 text-xs">
-            <a href="{{ route('admin.users') }}" class="px-3 py-1.5 rounded-lg font-bold {{ $roleFilter === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">Semua</a>
-            @foreach($roles as $role)
-                <a href="{{ route('admin.users', ['role' => $role->value]) }}" class="px-3 py-1.5 rounded-lg font-bold {{ $roleFilter === $role->value ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $role->label() }}</a>
-            @endforeach
+        {{-- Filter Role & Unit --}}
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.users', array_filter(['unit' => $unitFilter])) }}" class="px-3 py-1.5 rounded-lg font-bold {{ $roleFilter === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">Semua Role</a>
+                @foreach($roles as $role)
+                    <a href="{{ route('admin.users', array_filter(['role' => $role->value, 'unit' => $unitFilter])) }}" class="px-3 py-1.5 rounded-lg font-bold {{ $roleFilter === $role->value ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $role->label() }}</a>
+                @endforeach
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                <a href="{{ route('admin.users', array_filter(['role' => $roleFilter])) }}" class="px-2.5 py-1.5 rounded-lg font-bold {{ $unitFilter === '' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">Semua Unit</a>
+                @foreach($units as $unit)
+                    <a href="{{ route('admin.users', array_filter(['role' => $roleFilter, 'unit' => $unit->value])) }}" class="px-2.5 py-1.5 rounded-lg font-bold {{ $unitFilter === $unit->value ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $unit->shortLabel() }}</a>
+                @endforeach
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -88,6 +102,7 @@
                             'email' => $item->email ?? '',
                             'role' => $item->role->value,
                             'employment_type' => $item->employment_type?->value ?? \App\Enums\EmploymentType::Tetap->value,
+                            'unit' => $item->unit?->value ?? '',
                             'gender' => $item->gender ?? '',
                             'phone' => $item->phone ?? '',
                             'address' => $item->address ?? '',
@@ -117,6 +132,9 @@
                                 <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
                             @elseif($item->isGuru())
                                 <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">GTY</span>
+                            @endif
+                            @if($item->unit)
+                                <span class="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{{ $item->unit->label() }}</span>
                             @endif
                         </td>
                         <td class="py-2.5 pr-3">
@@ -235,6 +253,15 @@
                         <select name="employment_type" x-model="editing.employment_type" class="w-full rounded-xl border border-slate-200 px-3 py-2">
                             @foreach($employmentTypes as $type)
                                 <option value="{{ $type->value }}">{{ $type->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Unit Sekolah</label>
+                        <select name="unit" x-model="editing.unit" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+                            <option value="">-- Belum Ditentukan --</option>
+                            @foreach($units as $unit)
+                                <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
                             @endforeach
                         </select>
                     </div>

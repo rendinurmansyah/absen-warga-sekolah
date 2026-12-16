@@ -22,24 +22,33 @@
                     <input type="date" name="end_date" value="{{ $endDate }}" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
                 </div>
                 <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">Unit</label>
+                    <select name="unit" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                        <option value="">Semua Unit</option>
+                        @foreach($units as $unit)
+                            <option value="{{ $unit->value }}" @selected($unitFilter === $unit->value)>{{ $unit->label() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
                     <label class="block text-[11px] font-bold text-slate-500 mb-1">Filter Per User</label>
                     <select name="user_id" class="rounded-xl border border-slate-200 px-3 py-2 text-xs min-w-[200px]">
                         <option value="">Semua Warga Sekolah</option>
                         @foreach($users as $u)
                             <option value="{{ $u->id }}" @selected((int) $userId === (int) $u->id)>
-                                {{ $u->name }} ({{ $u->role?->label() }}{{ $u->isGuru() ? ' - ' . ($u->isGuruTidakTetap() ? 'GTT' : 'GTY') : '' }}{{ $u->nip ? ' • ' . $u->nip : '' }})
+                                {{ $u->name }} ({{ $u->role?->label() }}{{ $u->isGuru() ? ' - ' . ($u->isGuruTidakTetap() ? 'GTT' : 'GTY') : '' }}{{ $u->unit ? ' • ' . $u->unit->shortLabel() : '' }}{{ $u->nip ? ' • ' . $u->nip : '' }})
                             </option>
                         @endforeach
                     </select>
                 </div>
                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Filter</button>
-                @if($selectedUser)
+                @if($selectedUser || $unitFilter)
                     <a href="{{ route('reports.index', ['start_date' => $startDate, 'end_date' => $endDate]) }}"
                        class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-                        Semua User
+                        Reset Filter
                     </a>
                 @endif
-                <a href="{{ route('reports.export', array_filter(['start_date' => $startDate, 'end_date' => $endDate, 'user_id' => $userId])) }}"
+                <a href="{{ route('reports.export', array_filter(['start_date' => $startDate, 'end_date' => $endDate, 'user_id' => $userId, 'unit' => $unitFilter])) }}"
                    class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">
                     Export Excel (.xlsx)
                 </a>
@@ -142,6 +151,9 @@
                                 <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
                             @elseif($row->user?->isGuru())
                                 <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">GTY</span>
+                            @endif
+                            @if($row->user?->unit)
+                                <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">{{ $row->user->unit->shortLabel() }}</span>
                             @endif
                             @if($row->attendance_mode === 'gtt_schedule' && $row->scheduled_start_time && $row->scheduled_end_time)
                                 <span class="block text-[10px] font-mono text-slate-400">Jadwal {{ substr($row->scheduled_start_time, 0, 5) }}-{{ substr($row->scheduled_end_time, 0, 5) }}</span>

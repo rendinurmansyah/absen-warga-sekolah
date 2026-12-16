@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.13.0] - 2026-12-16
+### Ditambahkan
+- Data **Unit Sekolah** (`SMK Amaliah 1`, `SMK Amaliah 2`, dan `SMK Amaliah 1 & 2`) melalui [SchoolUnit.php](app/Enums/SchoolUnit.php) serta kolom `unit` pada tabel `users`.
+- Pilihan & filter Unit di [users.blade.php](resources/views/admin/users.blade.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), [CsvImportService.php](app/Services/CsvImportService.php), [qr-center.blade.php](resources/views/admin/qr-center.blade.php), [home.blade.php](resources/views/home.blade.php), [assignments/index.blade.php](resources/views/assignments/index.blade.php), [MapSimulationController.php](app/Http/Controllers/MapSimulationController.php), [ReportController.php](app/Http/Controllers/ReportController.php), [reports/index.blade.php](resources/views/reports/index.blade.php), dan [ExcelExportService.php](app/Services/ExcelExportService.php).
+
+---
+
 ## [v1.12.0] - 2026-12-15
 ### Ditambahkan
 - **Lifecycle-Aware GPS PWA** di [layouts/app.blade.php](resources/views/layouts/app.blade.php): heartbeat langsung saat kembali ke PWA (`visibilitychange`/`focus`), `navigator.sendBeacon()` saat layar terkunci (`pagehide`), tombol **Segarkan GPS**, dan toggle **Jaga Layar** (Screen Wake Lock API).

@@ -32,6 +32,9 @@
                         @if($user->nip)
                             <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-600">NUPTK: {{ $user->nip }}</span>
                         @endif
+                        @if($user->unit)
+                            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-xs font-bold text-emerald-700 border border-emerald-200">{{ $user->unit->label() }}</span>
+                        @endif
                         @if($user->additional_duty)
                             <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-xs font-bold text-indigo-700">{{ $user->additional_duty }}</span>
                         @endif

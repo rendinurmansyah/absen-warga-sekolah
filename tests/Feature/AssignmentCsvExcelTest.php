@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AttendanceStatus;
 use App\Enums\LeaveType;
+use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use App\Models\Attendance;
 use App\Models\Building;
@@ -495,5 +496,96 @@ class AssignmentCsvExcelTest extends TestCase
                 ->assertOk()
                 ->assertDontSee(route('docs.index'), false);
         }
+    }
+
+    public function test_school_unit_can_be_managed_imported_filtered_and_exported(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        // 1. Admin menambah guru dengan unit SMK Amaliah 1
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'nip' => 'UNIT001',
+                'name' => 'Guru Unit Satu',
+                'role' => UserRole::Guru->value,
+                'unit' => SchoolUnit::Amaliah1->value,
+            ])
+            ->assertRedirect();
+
+        $guru1 = User::query()->where('nip', 'UNIT001')->firstOrFail();
+        $this->assertSame(SchoolUnit::Amaliah1, $guru1->unit);
+
+        // 2. Admin memperbarui unit ke SMK Amaliah 1 & 2
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $guru1), [
+                'nip' => 'UNIT001',
+                'name' => 'Guru Unit Satu',
+                'role' => UserRole::Guru->value,
+                'unit' => SchoolUnit::Amaliah1Dan2->value,
+                'is_active' => true,
+            ])
+            ->assertRedirect();
+
+        $guru1->refresh();
+        $this->assertSame(SchoolUnit::Amaliah1Dan2, $guru1->unit);
+
+        // 3. Import CSV dengan berbagai format penulisan unit
+        $csv = "nuptk,name,role,employment_type,unit\n"
+            ."UNIT002,Guru Amaliah Dua,guru,tetap,SMK Amaliah 2\n"
+            ."UNIT003,Staff Amaliah Satu,staff,tetap,Amaliah 1\n";
+
+        $file = UploadedFile::fake()->createWithContent('users-unit.csv', $csv);
+        $this->actingAs($admin)
+            ->post(route('admin.imports.users'), ['csv_file' => $file])
+            ->assertRedirect();
+
+        $guru2 = User::query()->where('nip', 'UNIT002')->firstOrFail();
+        $staff1 = User::query()->where('nip', 'UNIT003')->firstOrFail();
+        $this->assertSame(SchoolUnit::Amaliah2, $guru2->unit);
+        $this->assertSame(SchoolUnit::Amaliah1, $staff1->unit);
+
+        // 4. Filter unit di Data Pegawai
+        $this->actingAs($admin)
+            ->get(route('admin.users', ['unit' => SchoolUnit::Amaliah2->value]))
+            ->assertOk()
+            ->assertSee('Guru Amaliah Dua')
+            ->assertDontSee('Staff Amaliah Satu');
+
+        // 5. Filter unit di Laporan & Export Excel
+        Attendance::create([
+            'user_id' => $guru2->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 0),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        Attendance::create([
+            'user_id' => $staff1->id,
+            'date' => today(),
+            'check_in_at' => now()->setTime(7, 5),
+            'scan_count' => 1,
+            'status' => AttendanceStatus::BelumPulang,
+            'is_late' => false,
+            'is_valid' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('reports.index', ['unit' => SchoolUnit::Amaliah2->value]))
+            ->assertOk()
+            ->assertSee('Guru Amaliah Dua')
+            ->assertDontSee('Staff Amaliah Satu');
+
+        $exportResponse = $this->actingAs($admin)
+            ->get(route('reports.export', ['unit' => SchoolUnit::Amaliah2->value]))
+            ->assertOk();
+        $this->assertStringContainsString('smk-amaliah-2', (string) $exportResponse->headers->get('content-disposition'));
+
+        // 6. Virtual Map payload memuat unit_label
+        $live = $this->actingAs($admin)->getJson(route('map.live'))->assertOk();
+        $members = collect($live->json('members'));
+        $this->assertSame('SMK Amaliah 2', $members->firstWhere('user_id', $guru2->id)['unit_label']);
     }
 }

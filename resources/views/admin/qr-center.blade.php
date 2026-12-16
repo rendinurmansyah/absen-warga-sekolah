@@ -246,6 +246,12 @@
                         <option value="{{ $role->value }}">{{ $role->label() }}</option>
                     @endforeach
                 </select>
+                <select x-model="unitFilter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">
+                    <option value="">Semua Unit</option>
+                    @foreach($units as $unit)
+                        <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
+                    @endforeach
+                </select>
                 <button type="button" @click="printUsers()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm">
                     Cetak Kartu Login (Ukuran ID Card)
                 </button>
@@ -254,12 +260,16 @@
 
         <div class="idcard-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach($userQrs as $item)
-                @php $uId = $item['user']->id; $uRole = $item['user']->role->value; @endphp
-                <div x-show="shouldShowUser({{ $uId }}, @js($uRole))"
+                @php
+                    $uId = $item['user']->id;
+                    $uRole = $item['user']->role->value;
+                    $uUnit = $item['user']->unit?->value ?? '';
+                @endphp
+                <div x-show="shouldShowUser({{ $uId }}, @js($uRole), @js($uUnit))"
                      class="idcard-item rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col justify-between gap-2 shadow-xs">
                     {{-- Header Strip Kartu ID --}}
                     <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                        <span class="text-[9px] font-extrabold uppercase tracking-wide text-blue-800 truncate">{{ $schoolName }}</span>
+                        <span class="text-[9px] font-extrabold uppercase tracking-wide text-blue-800 truncate">{{ $item['user']->unit?->label() ?? $schoolName }}</span>
                         <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[8.5px] font-extrabold uppercase shrink-0">{{ $item['user']->role->label() }}</span>
                     </div>
 
@@ -298,6 +308,7 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('qrPrintManager', () => ({
         buildingFilter: '',
         roleFilter: '',
+        unitFilter: '',
         activeSingleRoomId: null,
         activeSingleUserId: null,
 
@@ -319,12 +330,15 @@ document.addEventListener('alpine:init', () => {
             return true;
         },
 
-        shouldShowUser(userId, role) {
+        shouldShowUser(userId, role, unit = '') {
             if (this.activeSingleUserId !== null) {
                 return Number(this.activeSingleUserId) === Number(userId);
             }
-            if (this.roleFilter !== '') {
-                return this.roleFilter === role;
+            if (this.roleFilter !== '' && this.roleFilter !== role) {
+                return false;
+            }
+            if (this.unitFilter !== '' && this.unitFilter !== unit) {
+                return false;
             }
             return true;
         },

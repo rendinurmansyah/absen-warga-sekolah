@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.12.0',
+    'current' => 'v1.13.0',
     'history' => [
+        [
+            'version' => 'v1.13.0',
+            'date' => '2026-12-16',
+            'title' => 'Penambahan Data Unit Sekolah (SMK Amaliah 1 & SMK Amaliah 2)',
+            'items' => [
+                'Menambahkan enum SchoolUnit (SMK Amaliah 1, SMK Amaliah 2, dan SMK Amaliah 1 & 2) beserta kolom unit pada data guru & staff.',
+                'Menambahkan input, tampilan badge, dan filter Unit di Data Pegawai (/admin/users), Import CSV & template CSV, Pusat Cetak Kartu QR (/admin/qr-center), Profil Saya (/home), Penugasan (/penugasan), Virtual Map (/map), Laporan (/laporan), serta kolom Unit pada Export Excel.',
+            ],
+        ],
         [
             'version' => 'v1.12.0',
             'date' => '2026-12-15',

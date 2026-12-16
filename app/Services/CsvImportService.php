@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EmploymentType;
+use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use App\Models\Building;
 use App\Models\Room;
@@ -41,6 +42,8 @@ class CsvImportService
                 ? EmploymentType::TidakTetap
                 : EmploymentType::Tetap;
 
+            $unit = SchoolUnit::fromFlexible($row['unit'] ?? $row['unit_sekolah'] ?? null);
+
             $subjectsRaw = trim((string) ($row['subjects'] ?? $row['mapel'] ?? ''));
             $subjects = $subjectsRaw !== ''
                 ? array_values(array_filter(array_map('trim', preg_split('/[|,]/', $subjectsRaw) ?: [])))
@@ -57,6 +60,7 @@ class CsvImportService
                 'email' => trim((string) ($row['email'] ?? '')) ?: null,
                 'role' => $role,
                 'employment_type' => $employmentType,
+                'unit' => $unit,
                 'phone' => trim((string) ($row['phone'] ?? $row['telepon'] ?? '')) ?: null,
                 'gender' => strtoupper(trim((string) ($row['gender'] ?? $row['jk'] ?? ''))) ?: null,
                 'address' => trim((string) ($row['address'] ?? $row['alamat'] ?? '')) ?: null,
