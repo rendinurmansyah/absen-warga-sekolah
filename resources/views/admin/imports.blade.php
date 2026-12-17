@@ -24,7 +24,7 @@
         </section>
     @endif
 
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
         {{-- Import Guru & Staff --}}
         <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
             <div>
@@ -57,6 +57,28 @@
                 <input type="file" name="csv_file" accept=".csv,.txt" required class="w-full text-xs text-slate-600">
                 <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
                     Upload &amp; Import Ruangan
+                </button>
+            </form>
+        </div>
+
+        {{-- Import Jadwal Mengajar Guru --}}
+        <div class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Import CSV Jadwal Mengajar</h2>
+                <p class="text-xs text-slate-500 mt-1">Kolom: <code class="text-[11px] bg-slate-100 px-1 rounded">nuptk, nama_guru, kode_ruangan, hari, jam_mulai, jam_selesai, mapel, kelas, catatan</code></p>
+            </div>
+            <a href="{{ route('admin.imports.template', 'schedules') }}" class="inline-block px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                Download Template CSV Jadwal
+            </a>
+            <form method="POST" action="{{ route('admin.imports.schedules') }}" enctype="multipart/form-data" class="space-y-3 pt-2 border-t border-slate-100">
+                @csrf
+                <input type="file" name="csv_file" accept=".csv,.txt" required class="w-full text-xs text-slate-600">
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                    <input type="checkbox" name="replace_existing" value="1" class="rounded border-slate-300">
+                    Ganti jadwal lama milik guru di file
+                </label>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                    Upload &amp; Import Jadwal
                 </button>
             </form>
         </div>

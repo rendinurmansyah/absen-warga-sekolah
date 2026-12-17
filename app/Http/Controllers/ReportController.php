@@ -7,6 +7,7 @@ use App\Enums\EmploymentType;
 use App\Enums\SchoolUnit;
 use App\Enums\UserRole;
 use App\Models\Attendance;
+use App\Models\EarlyCheckoutRequest;
 use App\Models\LeaveReport;
 use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
@@ -194,6 +195,7 @@ class ReportController extends Controller
             'roomActivities' => $roomActivities,
             'leaveReports' => $leaveReports,
             'outPermits' => $outPermits,
+            'earlyCheckoutApprovals' => EarlyCheckoutRequest::forApprovalBoard(),
             'statusCases' => AttendanceStatus::cases(),
         ]);
     }

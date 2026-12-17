@@ -11,6 +11,7 @@ use App\Models\Building;
 use App\Models\LeaveReport;
 use App\Models\Room;
 use App\Models\RoomActivity;
+use App\Models\Schedule;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -469,7 +470,9 @@ class AssignmentCsvExcelTest extends TestCase
             ->assertOk()
             ->assertSee('Dokumentasi Lengkap Aplikasi')
             ->assertSee('docs/screenshots/01-login-qr.png', false)
-            ->assertSee('docs/screenshots/10-gedung-ruangan-gps.png', false);
+            ->assertSee('docs/screenshots/10-gedung-ruangan-gps.png', false)
+            ->assertSee('docs/screenshots/15-import-csv.png', false)
+            ->assertSee('Izin Pulang Lebih Awal');
 
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
@@ -587,5 +590,101 @@ class AssignmentCsvExcelTest extends TestCase
         $live = $this->actingAs($admin)->getJson(route('map.live'))->assertOk();
         $members = collect($live->json('members'));
         $this->assertSame('SMK Amaliah 2', $members->firstWhere('user_id', $guru2->id)['unit_label']);
+    }
+
+    public function test_kurikulum_and_admin_can_import_teacher_schedules_via_csv(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kurikulum = User::factory()->kurikulum()->create();
+        $petugas = User::factory()->petugas()->create();
+        $guruA = User::factory()->create(['nip' => 'GR001', 'name' => 'Budi Pengajar']);
+        $guruB = User::factory()->guruTidakTetap()->create(['nip' => 'GR002', 'name' => 'Sari Pengajar']);
+
+        $building = Building::factory()->create(['code' => 'GD-1']);
+        $room1 = Room::factory()->create(['building_id' => $building->id, 'code' => 'R-101', 'name' => 'Kelas X-1']);
+        $room2 = Room::factory()->create(['building_id' => $building->id, 'code' => 'R-102', 'name' => 'Lab Komputer']);
+
+        // Jadwal lama milik guruA untuk menguji mode replace_existing nantinya
+        Schedule::create([
+            'user_id' => $guruA->id,
+            'room_id' => $room1->id,
+            'day_of_week' => 4,
+            'start_time' => '13:00:00',
+            'end_time' => '14:30:00',
+            'subject_name' => 'Jadwal Lama',
+            'class_name' => 'X-OLD',
+        ]);
+
+        // Petugas tidak boleh mengimpor jadwal
+        $dummyCsv = UploadedFile::fake()->createWithContent('jadwal.csv', "nuptk,kode_ruangan,hari,jam_mulai,jam_selesai,mapel,kelas\n");
+        $this->actingAs($petugas)
+            ->post(route('assignments.schedules.import'), ['csv_file' => $dummyCsv])
+            ->assertForbidden();
+
+        // Kurikulum download template & upload CSV jadwal (pemisah titik koma, format hari & jam fleksibel)
+        $this->actingAs($kurikulum)
+            ->get(route('assignments.schedules.template'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csvContent = "nuptk;nama_guru;kode_ruangan;hari;jam_mulai;jam_selesai;mapel;kelas;catatan\n"
+            ."GR001;;R-101;Senin;7:30;09.00;Matematika;X-1;Sesi Pagi\n"
+            .";Sari Pengajar;Lab Komputer;3;09:30;11:00;Informatika;XI-RPL;\n"
+            ."TIDAKADA;;R-101;Senin;08:00;09:00;Biologi;X-2;\n";
+
+        $file = UploadedFile::fake()->createWithContent('jadwal-guru.csv', $csvContent);
+
+        $this->actingAs($kurikulum)
+            ->post(route('assignments.schedules.import'), ['csv_file' => $file])
+            ->assertRedirect()
+            ->assertSessionHas('import_result', function (array $res): bool {
+                return $res['imported'] === 2 && $res['updated'] === 0 && $res['skipped'] === 1;
+            });
+
+        $this->assertDatabaseHas('schedules', [
+            'user_id' => $guruA->id,
+            'room_id' => $room1->id,
+            'day_of_week' => 1,
+            'start_time' => '07:30:00',
+            'end_time' => '09:00:00',
+            'subject_name' => 'Matematika',
+            'class_name' => 'X-1',
+        ]);
+
+        $this->assertDatabaseHas('schedules', [
+            'user_id' => $guruB->id,
+            'room_id' => $room2->id,
+            'day_of_week' => 3,
+            'start_time' => '09:30:00',
+            'end_time' => '11:00:00',
+            'subject_name' => 'Informatika',
+            'class_name' => 'XI-RPL',
+        ]);
+
+        // Re-import lewat menu Admin Imports dengan replace_existing=1 mengganti jadwal lama milik guruA
+        $replaceCsv = "nuptk,kode_ruangan,hari,jam_mulai,jam_selesai,mapel,kelas\n"
+            ."GR001,R-102,Jumat,08:00,09:30,Matematika Lanjut,XII-1\n";
+        $replaceFile = UploadedFile::fake()->createWithContent('replace.csv', $replaceCsv);
+
+        $this->actingAs($admin)
+            ->post(route('admin.imports.schedules'), [
+                'csv_file' => $replaceFile,
+                'replace_existing' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('schedules', [
+            'user_id' => $guruA->id,
+            'subject_name' => 'Jadwal Lama',
+        ]);
+        $this->assertDatabaseHas('schedules', [
+            'user_id' => $guruA->id,
+            'day_of_week' => 5,
+            'subject_name' => 'Matematika Lanjut',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.imports.template', 'schedules'))
+            ->assertOk();
     }
 }

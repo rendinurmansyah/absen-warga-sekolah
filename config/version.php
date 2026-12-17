@@ -1,8 +1,28 @@
 <?php
 
 return [
-    'current' => 'v1.13.0',
+    'current' => 'v1.15.0',
     'history' => [
+        [
+            'version' => 'v1.15.0',
+            'date' => '2026-12-17',
+            'title' => 'Izin Pulang Lebih Awal dengan Persetujuan Kurikulum & Staf Kepegawaian',
+            'items' => [
+                'Menambahkan pengajuan Izin Pulang Lebih Awal (Sakit, Urusan Keluarga, Keperluan Mendesak, Dinas, Lainnya) pada halaman /absen untuk seluruh Guru Tetap (GTY), Guru Tidak Tetap (GTT), dan Staff yang sudah absen masuk.',
+                'Menambahkan panel approval khusus Kurikulum, Staf Kepegawaian, dan Admin pada /penugasan, /laporan, dan Dashboard Admin.',
+                'Setelah pengajuan disetujui, pemohon tetap wajib melakukan scan QR Gerbang Pulang (scan ke-2) dengan GPS aktif agar absensi disahkan berstatus Pulang Cepat (Sah), menutup sesi ruangan aktif, dan terekam pada laporan & sheet Excel Izin Pulang Awal.',
+                'Memperbarui halaman Dokumentasi & Panduan Lengkap Aplikasi (/dokumentasi) beserta 15 screenshot antarmuka terbaru (v1.10.1 s.d. v1.15.0).',
+            ],
+        ],
+        [
+            'version' => 'v1.14.0',
+            'date' => '2026-12-16',
+            'title' => 'Import Massal Jadwal Mengajar Guru via CSV',
+            'items' => [
+                'Menambahkan fitur import jadwal mengajar guru secara massal via file CSV pada halaman Kelola Jadwal (/penugasan) untuk Kurikulum & Admin serta menu Import CSV (/admin/imports).',
+                'Mendukung pencocokan guru lewat NUPTK atau nama, ruangan lewat kode atau nama, format hari Senin-Minggu / 1-7, format jam fleksibel (07:30 / 7:30 / 07.30), template CSV siap unduh, mode upsert, serta opsi ganti jadwal lama guru.',
+            ],
+        ],
         [
             'version' => 'v1.13.0',
             'date' => '2026-12-16',

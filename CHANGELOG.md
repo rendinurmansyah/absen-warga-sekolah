@@ -4,6 +4,20 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.15.0] - 2026-12-17
+### Ditambahkan
+- Fitur **Izin Pulang Lebih Awal** melalui [EarlyCheckoutRequest.php](app/Models/EarlyCheckoutRequest.php), [EarlyCheckoutController.php](app/Http/Controllers/EarlyCheckoutController.php), [AttendanceService.php](app/Services/AttendanceService.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan komponen approval [early-checkout-approvals.blade.php](resources/views/components/early-checkout-approvals.blade.php) untuk Kurikulum, Staf Kepegawaian, & Admin.
+- Status absensi baru `AttendanceStatus::PulangCepat` (`Pulang Cepat (Sah)`), penutupan sesi ruangan otomatis saat scan pulang lebih awal, tampilan catatan di laporan, serta sheet **Izin Pulang Awal** pada [ExcelExportService.php](app/Services/ExcelExportService.php).
+- Pembaruan halaman Dokumentasi Aplikasi ([docs/index.blade.php](resources/views/docs/index.blade.php)) lengkap dengan 15 screenshot antarmuka terbaru di `public/docs/screenshots/` mencakup fitur Fullscreen & Pencarian Virtual Map, GTY/GTT & Absen Khusus, Unit SMK Amaliah 1 & 2, PWA Wake Lock / Push, Import CSV Jadwal Mengajar, serta Izin Pulang Lebih Awal.
+
+---
+
+## [v1.14.0] - 2026-12-16
+### Ditambahkan
+- Fitur **Import Massal Jadwal Mengajar Guru (CSV)** melalui [CsvImportService.php](app/Services/CsvImportService.php) (`importSchedules()`, `scheduleTemplateCsv()`), [AcademicAssignmentController.php](app/Http/Controllers/AcademicAssignmentController.php), [MasterDataController.php](app/Http/Controllers/Admin/MasterDataController.php), [assignments/index.blade.php](resources/views/assignments/index.blade.php), dan [imports.blade.php](resources/views/admin/imports.blade.php) lengkap dengan template CSV, mode upsert, serta opsi ganti jadwal lama guru.
+
+---
+
 ## [v1.13.0] - 2026-12-16
 ### Ditambahkan
 - Data **Unit Sekolah** (`SMK Amaliah 1`, `SMK Amaliah 2`, dan `SMK Amaliah 1 & 2`) melalui [SchoolUnit.php](app/Enums/SchoolUnit.php) serta kolom `unit` pada tabel `users`.

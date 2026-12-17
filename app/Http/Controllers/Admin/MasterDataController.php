@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Building;
+use App\Models\EarlyCheckoutRequest;
 use App\Models\LeaveReport;
 use App\Models\Room;
 use App\Models\RoomActivity;
@@ -57,6 +58,7 @@ class MasterDataController extends Controller
             'activeRooms' => $activeRooms,
             'todayAttendances' => $todayAttendances->take(8),
             'todayLeaves' => $todayLeaves,
+            'earlyCheckoutApprovals' => EarlyCheckoutRequest::forApprovalBoard(),
         ]);
     }
 
@@ -462,6 +464,24 @@ class MasterDataController extends Controller
         ]);
     }
 
+    public function importSchedulesCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'replace_existing' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $this->csvImportService->importSchedules(
+            $request->file('csv_file'),
+            $request->boolean('replace_existing')
+        );
+
+        return back()->with('import_result', [
+            'title' => 'Import Jadwal Mengajar Guru',
+            ...$result,
+        ]);
+    }
+
     public function downloadCsvTemplate(string $type): Response
     {
         if ($type === 'rooms') {
@@ -469,6 +489,9 @@ class MasterDataController extends Controller
                 ."GD-A,1,A-105,Ruang BK,kantor,120,140,140,100,-6.2087700,106.8456100,35\n"
                 ."GD-B,2,B-202,Ruang Multimedia,lab,120,140,160,110,-6.2085250,106.8459000,35\n";
             $filename = 'template-import-ruangan.csv';
+        } elseif ($type === 'schedules') {
+            $csv = $this->csvImportService->scheduleTemplateCsv();
+            $filename = 'template-import-jadwal-guru.csv';
         } else {
             $csv = "nuptk,name,role,employment_type,unit,phone,gender,position,additional_duty,subjects,work_room_code,work_shift,address\n"
                 ."198901012015011009,Drs. Hendra Wijaya,guru,tetap,smk_amaliah_1,081234567801,L,Guru Fisika,Pembina OSIS,Fisika|IPA,,,'Jl. Merdeka No. 10'\n"

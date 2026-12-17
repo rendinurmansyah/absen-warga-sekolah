@@ -112,6 +112,92 @@
         </template>
     </section>
 
+    {{-- Pengajuan & Status Izin Pulang Lebih Awal (Sakit / Urusan Mendesak) --}}
+    @if($todayAttendance && $todayAttendance->check_in_at && $todayAttendance->check_out_at === null && (int) $todayAttendance->scan_count < 2)
+        <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3" x-data="{ openForm: @js($errors->has('reason') || $errors->has('reason_type') || $errors->has('attachment')) }">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Izin Pulang Lebih Awal</h2>
+                    <p class="text-[11px] text-slate-500">Jika sakit atau ada urusan sebelum jam pulang, ajukan persetujuan ke Kurikulum / Staf Kepegawaian terlebih dahulu sebelum melakukan scan pulang.</p>
+                </div>
+                @if(! $todayEarlyCheckout || $todayEarlyCheckout->status === \App\Enums\EarlyCheckoutStatus::Rejected)
+                    <button type="button" @click="openForm = !openForm" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold shrink-0">
+                        <span x-text="openForm ? 'Tutup Form' : 'Ajukan Pulang Lebih Awal'"></span>
+                    </button>
+                @endif
+            </div>
+
+            @if($todayEarlyCheckout && $todayEarlyCheckout->status === \App\Enums\EarlyCheckoutStatus::Approved)
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-300 p-4 text-xs text-emerald-950 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold">Izin Pulang Lebih Awal DISETUJUI</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-200/70 font-bold text-[11px]">{{ $todayEarlyCheckout->reason_type->label() }}</span>
+                    </div>
+                    <p>Disetujui oleh <strong>{{ $todayEarlyCheckout->reviewer?->name ?? 'Kurikulum / Kepegawaian' }}</strong>{{ $todayEarlyCheckout->review_note ? ' (' . $todayEarlyCheckout->review_note . ')' : '' }}.</p>
+                    <p class="font-bold text-emerald-800">Silakan lakukan Scan QR Gerbang Pulang di bawah dengan GPS aktif untuk mengesahkan absensi Anda hari ini.</p>
+                </div>
+            @elseif($todayEarlyCheckout && $todayEarlyCheckout->status === \App\Enums\EarlyCheckoutStatus::Pending)
+                @php
+                    $earlyWaText = "Assalamu'alaikum, saya {$user->name} mengajukan izin pulang lebih awal ({$todayEarlyCheckout->reason_type->label()}): {$todayEarlyCheckout->reason}. Mohon persetujuannya di sistem absensi {$schoolName}.";
+                @endphp
+                <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-950 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold">Menunggu Persetujuan Kurikulum / Staf Kepegawaian</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-200/70 font-bold text-[11px]">{{ $todayEarlyCheckout->reason_type->label() }}</span>
+                    </div>
+                    <p class="text-amber-900">Alasan: {{ $todayEarlyCheckout->reason }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($earlyWaText) }}" target="_blank" rel="noopener"
+                           class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                            Kabari via WhatsApp
+                        </a>
+                        <form method="POST" action="{{ route('early-checkout.cancel', $todayEarlyCheckout) }}" onsubmit="return confirm('Batalkan pengajuan izin pulang lebih awal ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+                                Batalkan Pengajuan
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @elseif($todayEarlyCheckout && $todayEarlyCheckout->status === \App\Enums\EarlyCheckoutStatus::Rejected)
+                <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 space-y-1">
+                    <p class="font-extrabold">Pengajuan Sebelumnya Ditolak ({{ $todayEarlyCheckout->reviewer?->name ?? 'Peninjau' }})</p>
+                    <p>Catatan: {{ $todayEarlyCheckout->review_note ?? '-' }}. Anda dapat mengajukan ulang bila diperlukan.</p>
+                </div>
+            @endif
+
+            @if(! $todayEarlyCheckout || $todayEarlyCheckout->status === \App\Enums\EarlyCheckoutStatus::Rejected)
+                <form x-show="openForm" x-cloak method="POST" action="{{ route('early-checkout.store') }}" enctype="multipart/form-data" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3 text-xs">
+                    @csrf
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Kategori Izin</label>
+                            <select name="reason_type" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2">
+                                @foreach($earlyCheckoutReasonTypes as $rt)
+                                    <option value="{{ $rt->value }}" @selected(old('reason_type') === $rt->value)>{{ $rt->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Lampiran Bukti (Opsional)</label>
+                            <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white file:font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Alasan Pulang Lebih Awal *</label>
+                        <textarea name="reason" rows="2" required placeholder="Contoh: Sakit demam mendadak, perlu istirahat di rumah..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2">{{ old('reason') }}</textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow-sm">
+                            Kirim Pengajuan Persetujuan
+                        </button>
+                    </div>
+                </form>
+            @endif
+        </section>
+    @endif
+
     {{-- Kamera Scanner QR Statis Gerbang / Izin Keluar --}}
     <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="flex items-center justify-between">

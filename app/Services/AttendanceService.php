@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\EarlyCheckoutStatus;
 use App\Enums\GpsStatus;
 use App\Models\Attendance;
+use App\Models\EarlyCheckoutRequest;
 use App\Models\OutOfSchoolPermit;
 use App\Models\Schedule;
 use App\Models\Setting;
@@ -134,17 +136,45 @@ class AttendanceService
         }
 
         // Scan kedua (Pulang)
+        $approvedEarlyRequest = null;
+
         if (! $inCheckOutWindow) {
-            return [
-                'success' => false,
-                'message' => sprintf(
-                    'Scan pulang ditolak. Jam pulang berlaku pukul %s - %s.',
-                    $checkOutStart->format('H:i'),
-                    $checkOutEnd->format('H:i')
-                ),
-                'attendance' => $attendance,
-            ];
+            $todayEarlyRequest = EarlyCheckoutRequest::query()
+                ->with('reviewer')
+                ->where('user_id', $user->id)
+                ->whereDate('date', $today)
+                ->latest('id')
+                ->first();
+
+            if ($todayEarlyRequest && $todayEarlyRequest->status === EarlyCheckoutStatus::Approved) {
+                $approvedEarlyRequest = $todayEarlyRequest;
+            } elseif ($todayEarlyRequest && $todayEarlyRequest->status === EarlyCheckoutStatus::Pending) {
+                return [
+                    'success' => false,
+                    'message' => 'Scan pulang ditolak. Pengajuan izin pulang lebih awal Anda masih menunggu persetujuan Kurikulum / Staf Kepegawaian.',
+                    'attendance' => $attendance,
+                ];
+            } else {
+                return [
+                    'success' => false,
+                    'message' => sprintf(
+                        'Scan pulang ditolak. Jam pulang berlaku pukul %s - %s. Ajukan Izin Pulang Lebih Awal jika perlu pulang sebelum waktunya.',
+                        $checkOutStart->format('H:i'),
+                        $checkOutEnd->format('H:i')
+                    ),
+                    'attendance' => $attendance,
+                ];
+            }
         }
+
+        $isEarlyCheckout = $approvedEarlyRequest !== null;
+        $earlyNote = $isEarlyCheckout
+            ? sprintf(
+                'Pulang lebih awal disetujui (%s%s)',
+                $approvedEarlyRequest->reason_type->label(),
+                $approvedEarlyRequest->reviewer ? ' • oleh '.$approvedEarlyRequest->reviewer->name : ''
+            )
+            : $attendance->notes;
 
         $attendance->fill([
             'check_out_at' => $now,
@@ -152,9 +182,14 @@ class AttendanceService
             'check_out_lng' => $lng,
             'scan_count' => 2,
             'is_valid' => true,
-            'status' => AttendanceStatus::Sah,
+            'status' => $isEarlyCheckout ? AttendanceStatus::PulangCepat : AttendanceStatus::Sah,
+            'notes' => $earlyNote,
         ]);
         $attendance->save();
+
+        if ($approvedEarlyRequest) {
+            $approvedEarlyRequest->update(['checked_out_at' => $now]);
+        }
 
         $this->roomActivityService->closeActiveRoomOnExit(
             $user,
@@ -168,7 +203,9 @@ class AttendanceService
         return [
             'success' => true,
             'type' => 'check_out',
-            'message' => 'Absen pulang berhasil! Absensi hari ini dinyatakan SAH (lengkap).',
+            'message' => $isEarlyCheckout
+                ? 'Absen pulang lebih awal berhasil! Izin disetujui dan absensi hari ini dinyatakan SAH.'
+                : 'Absen pulang berhasil! Absensi hari ini dinyatakan SAH (lengkap).',
             'attendance' => $attendance,
         ];
     }

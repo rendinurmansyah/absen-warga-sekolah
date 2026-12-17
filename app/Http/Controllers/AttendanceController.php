@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EarlyCheckoutReasonType;
 use App\Models\OutOfSchoolPermit;
+use App\Models\Setting;
 use App\Services\AttendanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +38,8 @@ class AttendanceController extends Controller
         $todaySchedules = $user->isGuruTidakTetap()
             ? $user->schedules()->with('room.building')->where('day_of_week', today()->dayOfWeekIso)->get()
             : collect();
+        $todayEarlyCheckout = $user->todayEarlyCheckoutRequest()->with('reviewer')->first();
+        $waContacts = Setting::waContacts();
 
         return view('attendance.index', [
             'user' => $user,
@@ -43,6 +47,11 @@ class AttendanceController extends Controller
             'recentAttendances' => $recentAttendances,
             'activeOutPermit' => $activeOutPermit,
             'todayOutPermits' => $todayOutPermits,
+            'todayEarlyCheckout' => $todayEarlyCheckout,
+            'earlyCheckoutReasonTypes' => EarlyCheckoutReasonType::cases(),
+            'waContacts' => $waContacts,
+            'waNumber' => $waContacts[0]['wa_number'] ?? Setting::normalizeWaNumber(Setting::getValue('wa_target_number', '6281234567890')),
+            'schoolName' => Setting::getValue('school_name', 'Sekolah'),
             'attendanceWindow' => $window,
             'todaySchedules' => $todaySchedules,
             'windows' => [

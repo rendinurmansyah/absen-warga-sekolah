@@ -138,6 +138,16 @@ class User extends Authenticatable
         return $this->hasMany(PushSubscription::class);
     }
 
+    public function earlyCheckoutRequests(): HasMany
+    {
+        return $this->hasMany(EarlyCheckoutRequest::class);
+    }
+
+    public function todayEarlyCheckoutRequest(): HasOne
+    {
+        return $this->hasOne(EarlyCheckoutRequest::class)->whereDate('date', today())->latestOfMany('id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

@@ -13,11 +13,11 @@
             'roles' => 'Semua Pengguna',
             'route_label' => '/login & /install',
             'image' => asset('docs/screenshots/01-login-qr.png'),
-            'caption' => 'Tampilan layar login khusus scan kartu QR AES-256 tanpa password dengan dukungan mode kamera langsung.',
-            'summary' => 'Sistem menggunakan kartu identitas QR terenkripsi AES-256 sebagai pengganti password. Pemindaian hanya diizinkan melalui kamera perangkat secara langsung (unggah gambar QR dinonaktifkan untuk mencegah penyalahgunaan foto kartu).',
+            'caption' => 'Tampilan layar login produksi yang bersih khusus scan kartu QR AES-256 tanpa password maupun mode demo.',
+            'summary' => 'Sistem menggunakan kartu identitas QR terenkripsi AES-256 (awalan AWS1:...) sebagai pengganti username/password. Mode Demo Lokal telah dihapus untuk kesiapan produksi, dan unggah gambar QR dinonaktifkan agar login hanya bisa melalui kamera perangkat atau scanner USB secara langsung.',
             'steps' => [
                 'Buka URL aplikasi melalui browser HP/desktop (wajib HTTPS pada produksi), lalu tekan "Aktifkan Kamera" dan arahkan ke kartu QR pengguna.',
-                'Jika menggunakan barcode scanner USB eksternal, tempelkan payload terenkripsi (awalan AWS1:...) pada kolom input manual lalu tekan Masuk.',
+                'Jika menggunakan barcode scanner USB eksternal, tempelkan payload terenkripsi (awalan AWS1:...) pada kolom input lalu tekan Masuk.',
                 'Saat berhasil login terdengar efek suara konfirmasi; jika kartu tidak valid/nonaktif akan terdengar nada gagal.',
                 'Untuk memasang aplikasi ke layar utama HP seperti aplikasi native, buka /install lalu tekan Install (Android) atau Share → Add to Home Screen (iOS Safari).',
             ],
@@ -26,51 +26,51 @@
             'id' => 'home',
             'category' => 'pengguna',
             'badge' => 'Beranda Pengguna',
-            'title' => '2. Halaman Saya (Profil, Jadwal & Akses Cepat)',
+            'title' => '2. Halaman Saya (Profil, Unit, Jadwal & Akses Cepat)',
             'roles' => 'Semua Pengguna',
             'route_label' => '/home',
             'image' => asset('docs/screenshots/02-home-dashboard.png'),
-            'caption' => 'Beranda personal menampilkan status kehadiran hari ini, info posisi ruangan aktif, aksi cepat, dan jadwal/ruang kerja.',
-            'summary' => 'Setiap pengguna memiliki ringkasan personal sesuai jabatannya. Pengguna dapat memperbarui foto profil, nomor HP, bio, serta mata pelajaran (khusus Guru).',
+            'caption' => 'Beranda personal menampilkan badge Unit sekolah, status kepegawaian (GTY/GTT), status absensi, info ruangan aktif, dan jadwal/ruang kerja.',
+            'summary' => 'Setiap pengguna memiliki ringkasan personal lengkap dengan badge Unit (SMK Amaliah 1, SMK Amaliah 2, atau SMK Amaliah 1 & 2) serta status kepegawaian. Pengguna dapat memperbarui foto profil (yang tampil di Virtual Map), nomor HP, bio, dan mata pelajaran.',
             'steps' => [
-                'Panel atas menampilkan status kehadiran hari ini (Belum Absen / Masuk / Pulang) serta posisi ruangan aktif saat ini.',
-                'Admin, Kepala Sekolah, Kurikulum, dan Staf Kepegawaian melihat bar Akses Cepat Manajemen sesuai wewenang masing-masing.',
+                'Panel atas menampilkan badge role, status kepegawaian (GTY/GTT/Staff), Unit sekolah, serta status kehadiran dan ruangan aktif hari ini.',
+                'Admin, Kepala Sekolah, Kurikulum, dan Staf Kepegawaian melihat bar Akses Cepat Manajemen sesuai wewenang (termasuk tombol Dokumentasi untuk Admin & Staf Kepegawaian).',
                 'Guru melihat daftar Jadwal Mengajar Mingguan dengan penanda "Hari Ini"; Staff melihat Ruangan Kerja & Shift resmi.',
-                'Ketuk tombol "Edit Profil" untuk mengganti foto avatar yang otomatis tampil di Virtual Map Sekolah.',
+                'Ketuk tombol "Edit Profil & Foto" untuk mengganti foto avatar yang otomatis tampil di Virtual Map Sekolah.',
             ],
         ],
         [
             'id' => 'absen',
             'category' => 'absensi',
-            'badge' => 'Absensi Harian & Izin Keluar',
-            'title' => '3. Scan Absen Masuk/Pulang & Izin Keluar Sekolah',
-            'roles' => 'Guru, Staff, Manajer',
+            'badge' => 'Absensi, GTT & Izin Pulang Awal',
+            'title' => '3. Scan Absen Harian, Jadwal GTT, Izin Keluar & Pulang Lebih Awal',
+            'roles' => 'Guru (GTY/GTT), Staff, Manajer',
             'route_label' => '/absen',
             'image' => asset('docs/screenshots/03-scan-absen.png'),
-            'caption' => 'Halaman scan absensi harian beserta opsi Izin Keluar Sekolah / Pembelajaran di Luar Sekolah dan indikator status GPS.',
-            'summary' => 'Validasi absensi memadukan QR Gerbang Statis, jam operasional sekolah, batas akurasi GPS, dan jarak dari titik pusat sekolah. Tersedia juga QR khusus Izin Keluar agar guru/staff bisa keluar sementara atau mengajar di luar tanpa tercatat sebagai absen pulang.',
+            'caption' => 'Halaman scan absensi harian dengan opsi Izin Keluar Sekolah, pengajuan Izin Pulang Lebih Awal, dan panel tracker GPS/Wake Lock.',
+            'summary' => 'Validasi absensi memadukan QR Gerbang Statis, jam operasional sekolah (atau jadwal mengajar pertama s.d. terakhir khusus GTT), batas akurasi GPS, dan radius sekolah. Tersedia juga fitur Izin Keluar Sementara serta pengajuan Izin Pulang Lebih Awal dengan persetujuan Kurikulum/Staf Kepegawaian.',
             'steps' => [
-                'Pastikan GPS HP aktif dan izin lokasi browser diizinkan ("Wajib GPS Aktif"). Tanpa GPS valid, pemindaian akan diblokir (kecuali mode Admin untuk testing).',
-                'Scan QR Gerbang saat datang (Scan 1 = Masuk) dan saat selesai bertugas (Scan 2 = Pulang). Suara notifikasi berbunyi otomatis saat scan berhasil atau gagal.',
-                'Jika hendak keluar sekolah sementara atau pembelajaran di luar sekolah, pilih jenis pada panel Opsi Izin Keluar, isi keterangan/tujuan, lalu scan QR Izin Keluar Sekolah (Bukan Scan Pulang).',
-                'Saat kembali ke sekolah, scan ulang QR Izin Keluar yang sama untuk menutup durasi izin keluar.',
+                'Pastikan GPS HP aktif dan izin lokasi browser diizinkan ("Wajib GPS Aktif"). Untuk GTT, jam masuk & pulang mengikuti jadwal mengajar pertama hingga terakhir hari itu (atau Izin Absen Khusus bila diaktifkan).',
+                'Scan QR Gerbang saat datang (Scan 1 = Masuk) dan saat selesai bertugas (Scan 2 = Pulang) agar kehadiran dinyatakan Sah.',
+                'Jika sakit atau ada urusan mendesak sebelum jam pulang, isi form "Ajukan Pulang Lebih Awal" (pilih jenis alasan, keterangan, dan lampiran opsional). Setelah disetujui Kurikulum / Staf Kepegawaian / Admin, Anda TETAP WAJIB melakukan Scan QR Gerbang Pulang ke-2 dengan GPS aktif agar tercatat sebagai Pulang Cepat (Sah).',
+                'Untuk keluar sementara / pembelajaran di luar sekolah (kunjungan industri, tugas luar), pilih pada panel Opsi Izin Keluar lalu scan QR Izin Keluar Sekolah, dan scan ulang saat kembali.',
             ],
         ],
         [
             'id' => 'ruangan',
             'category' => 'absensi',
-            'badge' => 'Pelacakan Ruangan & GPS Ketat',
-            'title' => '4. Scan Masuk/Keluar Ruangan & Heartbeat GPS',
+            'badge' => 'Pelacakan Ruangan & PWA GPS',
+            'title' => '4. Scan Ruangan, Jaga Layar (Wake Lock) & Audit GPS Keluar',
             'roles' => 'Guru, Staff, Admin',
             'route_label' => '/ruangan',
             'image' => asset('docs/screenshots/04-scan-ruangan.png'),
-            'caption' => 'Pemindaian QR ruangan dengan penguncian GPS ketat dan kartu status sesi aktif berwarna sage lembut.',
-            'summary' => 'Setelah absen masuk, guru atau staff melakukan scan QR yang tertempel di kelas/ruang kerja. Sistem memverifikasi koordinat GPS pengguna terhadap titik koordinat ruangan plus radius ketatnya.',
+            'caption' => 'Pemindaian QR ruangan dengan penguncian GPS ketat, tracker timer mengambang, Segarkan GPS, dan Jaga Layar (Wake Lock) aktif default.',
+            'summary' => 'Setelah absen masuk, guru atau staff melakukan scan QR ruangan. Sistem memverifikasi koordinat GPS terhadap radius ketat ruangan, menjaga sinkronisasi GPS selama sesi berlangsung, serta merekam koordinat GPS baik saat masuk maupun saat keluar/pulang.',
             'steps' => [
-                'Pengguna wajib sudah melakukan Absen Masuk dan belum Absen Pulang (kecuali Admin).',
-                'Saat kamera memindai QR Ruangan, sistem mengambil GPS presisi tinggi (maximumAge: 0) dan mencocokkan jarak terhadap radius ruangan + margin toleransi.',
-                'Selama berada di ruangan, panel mengambang di bawah layar menghitung durasi dan mengirim heartbeat GPS berkala; avatar langsung muncul di Virtual Map.',
-                'Untuk keluar ruangan atau pindah kelas, scan ulang QR Ruangan yang sedang aktif untuk mengakhiri sesi dengan durasi tercatat akurat.',
+                'Pengguna wajib sudah melakukan Absen Masuk dan belum Absen Pulang (kecuali Admin). Kamera memverifikasi jarak GPS presisi tinggi terhadap radius ruangan + margin toleransi.',
+                'Selama berada di ruangan, bar mengambang di bawah layar menjaga fitur "Jaga Layar" (Screen Wake Lock) aktif secara default agar pelacakan PWA tidak terputus, lengkap dengan tombol "Segarkan GPS" 1-ketuk.',
+                'Ketika berpindah tab/membuka kembali PWA atau mengunci layar, sistem mengirim heartbeat/beacon GPS serta pengingat Web Push Notification berkala.',
+                'Untuk mengakhiri sesi kelas, scan ulang QR Ruangan aktif (koordinat GPS keluar ikut tersimpan) atau lakukan Scan Pulang agar sesi ruangan tertutup otomatis.',
             ],
         ],
         [
@@ -93,79 +93,84 @@
             'id' => 'virtual-map',
             'category' => 'monitoring',
             'badge' => 'Pemantauan Real-Time',
-            'title' => '6. Virtual Map Sekolah (Denah Isometrik Live)',
+            'title' => '6. Virtual Map Sekolah (Pencarian, Unit & Mode Fullscreen)',
             'roles' => 'Admin, Kepsek, Kurikulum, Staf Kepegawaian',
             'route_label' => '/map',
             'image' => asset('docs/screenshots/06-virtual-map.png'),
-            'caption' => 'Peta virtual interaktif 3D isometrik menampilkan seluruh gedung, pilihan lantai, dan avatar guru/staff secara real-time.',
-            'summary' => 'Menampilkan visualisasi keberadaan guru dan pegawai di seluruh gedung dan lantai secara langsung (polling berkala). Berguna bagi pimpinan dan kepegawaian untuk memantau kegiatan belajar mengajar dan layanan.',
+            'caption' => 'Peta virtual 3D isometrik dengan pencarian guru/staff, list nama per gedung di Overview, avatar di dalam ruangan, indikator sinyal GPS, dan mode Fullscreen.',
+            'summary' => 'Menampilkan visualisasi keberadaan guru dan pegawai di seluruh gedung secara langsung. Mode Overview menampilkan daftar nama aktif per gedung secara rapi, sedangkan avatar karakter tampil di dalam interior ruangan sesuai lantai.',
             'steps' => [
-                'Gunakan tombol "Overview Sekolah" untuk melihat seluruh kompleks gedung, atau klik nama gedung tertentu untuk fokus ke ruangan di dalamnya.',
-                'Pilih lantai (Lantai 1, 2, dst.) untuk memeriksa ruangan per tingkat dan lihat indikator status GPS di setiap avatar.',
-                'Jika tersedia denah gambar referensi asli per gedung/lantai, tekan tombol "Lihat Referensi Denah Asli".',
+                'Gunakan kolom "Cari nama guru / staff, NUPTK, mapel, atau kode ruangan" untuk melacak status kehadiran live dan melompat langsung dengan sorotan biru ke avatar/ruangan pegawai.',
+                'Klik tombol "Layar Penuh / Fullscreen" untuk tampilan monitoring lebar (dilengkapi bar switcher Overview/Gedung/Lantai langsung di dalam fullscreen dan tombol Esc untuk keluar).',
+                'Periksa indikator kesegaran sinyal GPS (Live, Standby, Perlu Update) serta gunakan tombol "Kirim Pengingat GPS" jika ada pegawai yang sinyalnya belum terbarui.',
+                'Jika tersedia denah gambar referensi asli per gedung/lantai, tekan tombol "Denah Asli 2D".',
             ],
         ],
         [
             'id' => 'laporan',
             'category' => 'monitoring',
-            'badge' => 'Analitik & Ekspor',
-            'title' => '7. Laporan Kehadiran, Filter Per User & Export Excel',
+            'badge' => 'Analitik, Approval & Ekspor',
+            'title' => '7. Laporan Kehadiran, Filter Unit/User, Badge GTY/GTT & Export Excel',
             'roles' => 'Admin, Kepsek, Kurikulum, Staf Kepegawaian',
             'route_label' => '/laporan',
             'image' => asset('docs/screenshots/07-laporan-chart.png'),
-            'caption' => 'Dashboard analitik dengan filter tanggal, filter per pegawai/user, grafik Chart.js, tabel izin keluar, dan unduhan .xlsx.',
-            'summary' => 'Menyajikan rekap harian, distribusi penggunaan ruangan, daftar ketidakhadiran, serta catatan izin keluar/pembelajaran luar sekolah lengkap dengan fitur filter per individu dan ekspor Excel.',
+            'caption' => 'Dashboard analitik dengan filter tanggal, filter Unit sekolah, filter Per User, badge GTY/GTT, approval izin pulang awal, grafik Chart.js, dan ekspor 5 sheet .xlsx.',
+            'summary' => 'Menyajikan rekap kehadiran harian lengkap dengan badge GTY/GTT dan Unit sekolah, status Pulang Cepat (Sah), persetujuan izin pulang lebih awal, daftar ketidakhadiran, distribusi ruangan, izin keluar sekolah, serta ekspor Excel multi-sheet.',
             'steps' => [
-                'Atur Rentang Tanggal dan pilih nama spesifik pada dropdown "Filter User / Pegawai" (atau klik nama pegawai langsung di tabel) untuk melihat laporan khusus per user.',
-                'Grafik batang menampilkan Total Hadir, Absen Sah (2x scan), dan Terlambat; grafik donat menampilkan 8 ruangan teraktif.',
-                'Klik tombol "Export Excel (.xlsx)" untuk mengunduh rekap sesuai filter tanggal dan user yang sedang dipilih.',
+                'Filter rekap berdasarkan Rentang Tanggal, Unit Sekolah (SMK Amaliah 1 / 2 / 1 & 2), maupun individu pegawai pada dropdown "Filter User / Pegawai".',
+                'Kurikulum, Staf Kepegawaian, dan Admin dapat langsung menyetujui atau menolak pengajuan Izin Pulang Lebih Awal dari panel approval di bagian atas laporan.',
+                'Grafik batang memantau Total Hadir, Absen Sah (termasuk Pulang Cepat Sah), dan Terlambat; grafik donat menampilkan 8 ruangan teraktif.',
+                'Klik "Export Excel (.xlsx)" untuk mengunduh 5 sheet laporan: Rekap Absensi (berikut Status Kepegawaian, Unit, Jadwal & Catatan), Aktivitas Ruangan, Tidak Masuk / Izin, Izin Keluar Sekolah, dan Izin Pulang Awal.',
             ],
         ],
         [
             'id' => 'admin-dash',
             'category' => 'kelola',
             'badge' => 'Kontrol Administrator',
-            'title' => '8. Dashboard Administrator & Navigasi Master',
+            'title' => '8. Dashboard Administrator & Panel Persetujuan',
             'roles' => 'Khusus Admin',
             'route_label' => '/admin',
             'image' => asset('docs/screenshots/08-admin-dashboard.png'),
-            'caption' => 'Pusat kendali Admin dengan ringkasan warga aktif, jumlah gedung/ruangan, tingkat kehadiran, dan pintasan fitur master.',
-            'summary' => 'Memberikan ringkasan eksekutif sekaligus pintasan cepat ke modul Virtual Map, Cetak QR Code, Import CSV, Laporan Excel, Dokumentasi Aplikasi, dan Pengaturan Sistem.',
+            'caption' => 'Pusat kendali Admin dengan ringkasan warga aktif, panel Persetujuan Izin Pulang Lebih Awal, pintasan master, dan Log Versi.',
+            'summary' => 'Memberikan ringkasan eksekutif, persetujuan izin pulang lebih awal secara instan, pemantauan ruangan live, serta pintasan cepat ke Virtual Map, Cetak QR Code, Import CSV, Laporan Excel, Dokumentasi Aplikasi, dan Pengaturan Sistem.',
             'steps' => [
                 'Pantau kartu statistik di bagian atas untuk mengetahui total warga aktif, hadir vs sah hari ini, dan jumlah orang aktif di ruangan.',
-                'Gunakan panel Aktivitas Ruangan Live & Absensi Terbaru Hari Ini untuk verifikasi cepat di jam sibuk.',
+                'Proses pengajuan Izin Pulang Lebih Awal yang berstatus Menunggu Persetujuan langsung dari kartu approval.',
+                'Gunakan menu Log Versi di sidebar untuk memeriksa riwayat pembaruan fitur dari rilis awal hingga versi terbaru.',
             ],
         ],
         [
             'id' => 'pegawai',
             'category' => 'kelola',
-            'badge' => 'Manajemen SDM',
-            'title' => '9. Data Guru & Pegawai (Admin & Staf Kepegawaian)',
+            'badge' => 'Manajemen SDM & Unit',
+            'title' => '9. Data Guru & Pegawai (Unit Sekolah, GTY/GTT & Reset QR Admin)',
             'roles' => 'Admin, Staf Kepegawaian',
             'route_label' => '/admin/users',
             'image' => asset('docs/screenshots/09-data-pegawai.png'),
-            'caption' => 'Halaman manajemen akun pegawai, filter role, edit profil/NIP/jabatan, dan pembuatan ulang Kartu QR Login.',
-            'summary' => 'Admin mengelola seluruh role termasuk Admin lain; Staf Kepegawaian dapat menambah, mengubah, mengaktifkan/nonaktifkan, serta me-reset QR untuk Kepala Sekolah, Kurikulum, Staf Kepegawaian, Guru, dan Staff.',
+            'caption' => 'Manajemen akun pegawai lengkap dengan pilihan Jenis Pegawai (GTY/Tetap vs GTT), Unit SMK Amaliah 1 & 2, tombol Absen Khusus GTT, dan Reset QR.',
+            'summary' => 'Admin mengelola seluruh role termasuk Admin lain; Staf Kepegawaian dapat menambah, mengubah, menentukan Unit Sekolah dan status GTY/GTT, memberi Absen Khusus harian untuk GTT, serta me-reset QR pengguna non-admin.',
             'steps' => [
-                'Isi formulir atas untuk menambah akun baru dan langsung men-generate token QR login terenkripsi.',
-                'Gunakan tombol filter role di bawah formulir untuk menyaring daftar berdasarkan Admin, Kepala Sekolah, Kurikulum, Staf Kepegawaian, Guru, atau Staff.',
-                'Jika kartu QR pegawai hilang atau bocor, tekan "Reset QR" agar kartu lama otomatis tidak berlaku lagi.',
+                'Pilih Role, Jenis Pegawai (GTY / Karyawan Tetap atau Guru Tidak Tetap / GTT), serta Unit Kerja (SMK Amaliah 1, SMK Amaliah 2, atau SMK Amaliah 1 & 2).',
+                'Gunakan tombol filter role di daftar pegawai untuk menyaring berdasarkan Admin, Kepala Sekolah, Kurikulum, Staf Kepegawaian, Guru, atau Staff.',
+                'Untuk akun GTT yang bertugas di luar jadwal mengajar, gunakan tombol "Absen Khusus Hari Ini" langsung di baris pegawai.',
+                'Jika kartu QR pegawai atau Admin hilang/rusak, tekan "Reset QR" untuk membuat ulang token terenkripsi baru dan menonaktifkan kartu lama.',
             ],
         ],
         [
             'id' => 'penugasan',
             'category' => 'kelola',
-            'badge' => 'Akademik & Kepegawaian',
-            'title' => '10. Jadwal Mengajar Guru & Ruang Kerja Staff',
-            'roles' => 'Admin, Kurikulum (Jadwal), Staf Kepegawaian (Ruang Staff), Kepsek (Pantau)',
+            'badge' => 'Akademik, Kepegawaian & Approval',
+            'title' => '10. Jadwal Mengajar, Absen Khusus GTT & Approval Pulang Awal',
+            'roles' => 'Admin, Kurikulum, Staf Kepegawaian, Kepsek (Pantau)',
             'route_label' => '/penugasan',
             'image' => asset('docs/screenshots/11-jadwal-ruang-kerja.png'),
-            'caption' => 'Pembagian tugas berbasis kewenangan: Kurikulum mengatur jadwal mengajar guru, Staf Kepegawaian mengatur ruang kerja staff.',
-            'summary' => 'Setiap peran fokus pada kewenangannya tanpa tumpang tindih. Kepala Sekolah tetap bisa memantau seluruh penugasan secara read-only.',
+            'caption' => 'Pusat kerja Kurikulum & Staf Kepegawaian: Persetujuan Izin Pulang Lebih Awal, Absen Khusus GTT, Jadwal Mengajar + Import CSV, dan Ruang Kerja Staff.',
+            'summary' => 'Menggabungkan panel persetujuan Izin Pulang Lebih Awal, kontrol Absen Khusus GTT, penjadwalan mengajar guru (satuan maupun import CSV massal), serta penempatan ruang kerja dan shift staff dalam satu halaman sesuai hak akses.',
             'steps' => [
-                'Role Kurikulum & Admin dapat menambah dan menghapus Jadwal Pelajaran Guru (hari, jam mulai–selesai, kelas/ruangan, dan mata pelajaran).',
-                'Role Staf Kepegawaian & Admin dapat menetapkan Ruangan Kerja resmi serta Jam/Shift Kerja bagi setiap Staff.',
-                'Data ini otomatis tampil di Halaman Saya (/home) masing-masing Guru dan Staff.',
+                'Panel paling atas menampilkan pengajuan "Persetujuan Izin Pulang Lebih Awal" yang bisa disetujui/ditolak oleh Kurikulum, Staf Kepegawaian, dan Admin.',
+                'Panel "Absen Khusus Hari Ini (GTT)" memungkinkan Kurikulum, Staf Kepegawaian, dan Admin mengaktifkan izin absen sementara bagi GTT yang hadir rapat/piket di luar jadwal mengajar.',
+                'Kurikulum & Admin dapat menambah jadwal mengajar satuan maupun mengimpor banyak jadwal sekaligus via "Import Massal Jadwal Mengajar (CSV)".',
+                'Staf Kepegawaian & Admin menetapkan Ruangan Kerja resmi serta Shift Kerja bagi setiap Staff; Kepala Sekolah memantau seluruh penugasan.',
             ],
         ],
         [
@@ -188,17 +193,17 @@
         [
             'id' => 'qr-studio',
             'category' => 'kelola',
-            'badge' => 'Produksi & Denah',
-            'title' => '12. Cetak Barcode QR, Studio Denah & Import CSV',
+            'badge' => 'Produksi Kartu & QR',
+            'title' => '12. Pusat Cetak Barcode QR (Pegawai, Admin, Gerbang & Ruangan)',
             'roles' => 'Khusus Admin',
-            'route_label' => '/admin/qr-center, /admin/map-studio & /admin/imports',
+            'route_label' => '/admin/qr-center',
             'image' => asset('docs/screenshots/12-cetak-qr.png'),
-            'caption' => 'Pusat cetak barcode QR siap tempel untuk kartu login pegawai, QR gerbang absen, QR izin keluar sekolah, dan QR setiap ruangan.',
-            'summary' => 'Menyediakan tata letak cetak rapi untuk seluruh kebutuhan barcode serta studio visual untuk menggambar/mengonversi denah gedung menjadi ruangan interaktif dan fitur import data massal CSV.',
+            'caption' => 'Pusat cetak barcode QR siap tempel untuk seluruh kartu login pegawai (termasuk QR Admin), QR gerbang absen, QR izin keluar sekolah, dan QR setiap ruangan.',
+            'summary' => 'Menyediakan tata letak cetak rapi untuk seluruh kebutuhan barcode: QR Gerbang Absen, QR Izin Keluar Sekolah, QR tiap Ruangan, serta Kartu ID seluruh akun termasuk kartu QR Admin dan tampilan Unit/GTY/GTT.',
             'steps' => [
-                'Di Cetak Barcode QR (/admin/qr-center), cetak QR Gerbang Absen (tempel di pos satpam/gerbang), QR Izin Keluar Sekolah, QR tiap Ruangan (tempel dekat pintu kelas), serta Kartu ID Pegawai.',
-                'Di Studio Denah (/admin/map-studio), upload foto/gambar denah bangunan lalu gambar kotak ruangan di atas gambar dan konversi menjadi data ruangan isometrik.',
-                'Di Import CSV (/admin/imports), unduh template CSV untuk mengimpor puluhan akun guru/pegawai atau daftar ruangan sekaligus.',
+                'Cetak QR Gerbang Absen (tempel di pos satpam/gerbang utama) dan QR Izin Keluar Sekolah untuk pemindaian keluar sementara.',
+                'Cetak QR tiap Ruangan dan tempel di dekat pintu masuk masing-masing kelas/kantor.',
+                'Cetak Kartu ID Pegawai (termasuk Kartu QR Admin yang ditampilkan khusus di blok paling atas kartu pegawai) dengan info Unit sekolah masing-masing.',
             ],
         ],
         [
@@ -221,16 +226,34 @@
             'id' => 'settings',
             'category' => 'gps',
             'badge' => 'Konfigurasi Inti',
-            'title' => '14. Pengaturan Sistem, Toleransi GPS & Kontak WhatsApp',
+            'title' => '14. Pengaturan Sistem, Toleransi GTT, GPS, Wi-Fi & WhatsApp',
             'roles' => 'Khusus Admin',
             'route_label' => '/admin/settings',
             'image' => asset('docs/screenshots/14-pengaturan-sistem.png'),
-            'caption' => 'Pengaturan nama/ikon aplikasi, daftar kontak WhatsApp multi-tujuan, jadwal jam absensi, koordinat pusat sekolah, dan toleransi ketat GPS.',
-            'summary' => 'Pusat konfigurasi global aplikasi termasuk daftar kontak WhatsApp yang muncul saat izin tidak masuk serta batas toleransi akurasi dan jarak GPS.',
+            'caption' => 'Pengaturan profil sekolah, 5 parameter toleransi jam mengajar GTT, koordinat & toleransi ketat GPS, IP Wi-Fi sekolah, dan multi kontak WhatsApp.',
+            'summary' => 'Pusat konfigurasi global aplikasi mencakup jadwal absen reguler (GTY/Staff), toleransi absen berbasis jadwal khusus GTT, validasi GPS & IP Wi-Fi sekolah, serta daftar kontak WhatsApp multi-tujuan.',
             'steps' => [
                 'Atur Nama Sekolah, Nama Aplikasi, dan upload Ikon/Logo kustom untuk header, login, dan ikon instalasi PWA.',
-                'Tambah/ubah/hapus nomor Kontak Chat WhatsApp di blok Daftar Nomor Kontak Chat WhatsApp (Piket, Kurikulum, Staf Kepegawaian, TU).',
-                'Atur jam buka/tutup scan masuk, batas terlambat, jam scan pulang, serta kalibrasi Koordinat Pusat Sekolah + toleransi ketat GPS.',
+                'Sesuaikan jam absen reguler (GTY/Staff) serta 5 kolom toleransi waktu khusus GTT (menit sebelum jam pertama buka, batas terlambat setelah jadwal pertama, menit pulang lebih awal sebelum jadwal selesai, dll.).',
+                'Kalibrasi Koordinat Pusat Sekolah + toleransi ketat GPS, serta isi opsional IP / Prefix Wi-Fi Sekolah (school_wifi_ips) untuk verifikasi tambahan.',
+                'Kelola Daftar Nomor Kontak Chat WhatsApp (Piket, Kurikulum, Staf Kepegawaian, TU) untuk halaman Izin Tidak Masuk dan konfirmasi Izin Pulang Awal.',
+            ],
+        ],
+        [
+            'id' => 'import-csv',
+            'category' => 'kelola',
+            'badge' => 'Otomasi Massal CSV',
+            'title' => '15. Import Massal CSV (Pegawai, Ruangan & Jadwal Mengajar)',
+            'roles' => 'Admin, Kurikulum (Jadwal CSV)',
+            'route_label' => '/admin/imports',
+            'image' => asset('docs/screenshots/15-import-csv.png'),
+            'caption' => 'Halaman Import CSV berisi 3 modul: Import CSV Guru & Staff (termasuk unit & GTY/GTT), Import CSV Ruangan, dan Import CSV Jadwal Mengajar Guru.',
+            'summary' => 'Mempercepat input ratusan data pegawai, daftar ruangan, dan jadwal mengajar mingguan guru melalui template CSV resmi dengan dukungan update otomatis (upsert) dan generate QR terenkripsi.',
+            'steps' => [
+                'Unduh template CSV resmi pada kartu yang diinginkan (Guru/Staff, Ruangan, atau Jadwal Mengajar) agar header kolom sesuai standar.',
+                'Pada CSV Guru & Staff, isi kolom employment_type (tetap / tidak_tetap) dan unit (SMK Amaliah 1 / SMK Amaliah 2 / SMK Amaliah 1 & 2); akun baru otomatis dibuatkan secret QR login.',
+                'Pada CSV Jadwal Mengajar, sistem mencocokkan guru via NUPTK atau nama, ruangan via kode atau nama, format hari Senin–Minggu atau 1–7, serta tersedia opsi "Ganti jadwal lama milik guru di file".',
+                'Unggah file CSV untuk melihat ringkasan jumlah data baru ditambahkan, diperbarui, atau dilewati beserta detail pesan kesalahan bila ada baris tidak valid.',
             ],
         ],
     ];
@@ -277,7 +300,7 @@
         <div class="no-print flex flex-col sm:flex-row gap-2.5 pt-1">
             <input type="text"
                    x-model="search"
-                   placeholder="Cari panduan (mis: kalibrasi gps, izin keluar, whatsapp, kepsek, qr)..."
+                   placeholder="Cari panduan (mis: pulang awal, gtt, unit, fullscreen, import jadwal, kalibrasi gps)..."
                    class="flex-1 rounded-xl bg-white/95 border border-white/40 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400">
             <div class="flex flex-wrap gap-1.5 text-xs font-bold">
                 <button type="button" @click="filter = 'all'" class="px-3 py-2 rounded-xl transition" :class="filter === 'all' ? 'bg-white text-[#35537a]' : 'bg-white/15 text-white hover:bg-white/25'">Semua</button>
@@ -316,22 +339,22 @@
                 <tr>
                     <td class="py-2.5 pr-3 font-bold text-slate-900">Staf Kepegawaian</td>
                     <td class="py-2.5 pr-3 font-mono text-blue-700">petugas</td>
-                    <td class="py-2.5">Mengelola data guru &amp; pegawai (kecuali Admin), mengatur ruang kerja &amp; shift Staff, memantau Virtual Map &amp; Laporan/Export Excel, serta mengakses halaman Dokumentasi ini.</td>
+                    <td class="py-2.5">Mengelola data guru &amp; pegawai beserta Unit &amp; GTY/GTT (kecuali Admin), menyetujui/menolak Izin Pulang Lebih Awal, memberi Absen Khusus GTT, mengatur ruang kerja &amp; shift Staff, memantau Virtual Map &amp; Laporan/Export Excel, serta mengakses halaman Dokumentasi ini.</td>
                 </tr>
                 <tr>
                     <td class="py-2.5 pr-3 font-bold text-slate-900">Kepala Sekolah</td>
                     <td class="py-2.5 pr-3 font-mono text-blue-700">kepsek</td>
-                    <td class="py-2.5">Supervisi eksekutif (read-only): memantau Virtual Map Sekolah, Laporan &amp; Export Excel (termasuk filter per user), serta memantau Jadwal Guru &amp; Ruang Kerja Staff.</td>
+                    <td class="py-2.5">Supervisi eksekutif (read-only): memantau Virtual Map Sekolah (termasuk Fullscreen &amp; cari pegawai), Laporan &amp; Export Excel (filter Unit &amp; per user), serta memantau Jadwal Guru &amp; Ruang Kerja Staff.</td>
                 </tr>
                 <tr>
                     <td class="py-2.5 pr-3 font-bold text-slate-900">Kurikulum</td>
                     <td class="py-2.5 pr-3 font-mono text-blue-700">kurikulum</td>
-                    <td class="py-2.5">Mengelola Jadwal Pelajaran Guru (tambah/hapus jadwal mengajar), memantau Virtual Map Sekolah, serta melihat Laporan &amp; Chart kehadiran.</td>
+                    <td class="py-2.5">Mengelola Jadwal Pelajaran Guru (satuan &amp; Import CSV massal), menyetujui/menolak pengajuan Izin Pulang Lebih Awal, mengaktifkan Absen Khusus GTT, serta memantau Virtual Map &amp; Laporan kehadiran.</td>
                 </tr>
                 <tr>
-                    <td class="py-2.5 pr-3 font-bold text-slate-900">Guru &amp; Staff</td>
+                    <td class="py-2.5 pr-3 font-bold text-slate-900">Guru (GTY / GTT) &amp; Staff</td>
                     <td class="py-2.5 pr-3 font-mono text-blue-700">guru / staff</td>
-                    <td class="py-2.5">Scan absen harian &amp; izin keluar sekolah (wajib GPS), scan masuk/keluar ruangan, lapor izin tidak masuk via multi kontak WhatsApp, serta melihat jadwal/ruang kerja pribadi.</td>
+                    <td class="py-2.5">Scan absen harian (jadwal reguler atau otomatis jadwal mengajar khusus GTT) &amp; izin keluar sekolah (wajib GPS), mengajukan Izin Pulang Lebih Awal (wajib scan pulang ke-2 setelah disetujui), scan masuk/keluar ruangan dengan Wake Lock, serta lapor izin tidak masuk via multi kontak WhatsApp.</td>
                 </tr>
                 </tbody>
             </table>

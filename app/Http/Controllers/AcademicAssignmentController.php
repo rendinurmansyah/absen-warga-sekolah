@@ -4,16 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Enums\EmploymentType;
 use App\Enums\UserRole;
+use App\Models\EarlyCheckoutRequest;
 use App\Models\Room;
 use App\Models\Schedule;
 use App\Models\SpecialAttendanceGrant;
 use App\Models\User;
+use App\Services\CsvImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class AcademicAssignmentController extends Controller
 {
+    public function __construct(private CsvImportService $csvImportService) {}
+
     public function index(Request $request): View
     {
         $gurus = User::query()
@@ -65,6 +70,7 @@ class AcademicAssignmentController extends Controller
             'rooms' => $rooms,
             'schedules' => $schedules,
             'selectedGuruId' => $selectedGuruId,
+            'earlyCheckoutApprovals' => EarlyCheckoutRequest::forApprovalBoard(),
         ]);
     }
 
@@ -95,6 +101,32 @@ class AcademicAssignmentController extends Controller
         $schedule->delete();
 
         return back()->with('success', 'Jadwal pelajaran berhasil dihapus.');
+    }
+
+    public function importSchedules(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'replace_existing' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $this->csvImportService->importSchedules(
+            $request->file('csv_file'),
+            $request->boolean('replace_existing')
+        );
+
+        return back()->with('import_result', [
+            'title' => 'Import Jadwal Mengajar Guru',
+            ...$result,
+        ]);
+    }
+
+    public function downloadScheduleCsvTemplate(): Response
+    {
+        return response($this->csvImportService->scheduleTemplateCsv(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-import-jadwal-guru.csv"',
+        ]);
     }
 
     public function updateStaffWorkroom(Request $request, User $user): RedirectResponse

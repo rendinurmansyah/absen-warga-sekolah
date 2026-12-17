@@ -104,6 +104,9 @@
         </div>
     </section>
 
+    {{-- Persetujuan Izin Pulang Lebih Awal --}}
+    @include('components.early-checkout-approvals', ['requests' => $earlyCheckoutApprovals])
+
     {{-- Dashboard Charts --}}
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 rounded-3xl bg-white shadow-sm border border-slate-200 p-5">
@@ -168,6 +171,9 @@
                             <span class="px-2 py-0.5 rounded-full font-bold {{ $row->is_valid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                 {{ $row->status?->label() }}
                             </span>
+                            @if($row->notes)
+                                <span class="block text-[10px] text-slate-500 mt-0.5">{{ $row->notes }}</span>
+                            @endif
                         </td>
                     </tr>
                 @empty

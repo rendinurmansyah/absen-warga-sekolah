@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\EarlyCheckoutRequest;
 use App\Models\LeaveReport;
 use App\Models\OutOfSchoolPermit;
 use App\Models\RoomActivity;
@@ -29,7 +30,7 @@ class ExcelExportService
             ->get();
 
         $attendanceSheet = [
-            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Status Kepegawaian</b>', '<b>Unit</b>', '<b>Jadwal / Mode</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>'],
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Role</b>', '<b>Status Kepegawaian</b>', '<b>Unit</b>', '<b>Jadwal / Mode</b>', '<b>Jam Masuk</b>', '<b>Jam Pulang</b>', '<b>Total Scan</b>', '<b>Status</b>', '<b>Sah</b>', '<b>Catatan</b>'],
         ];
 
         foreach ($attendances as $row) {
@@ -54,6 +55,7 @@ class ExcelExportService
                 (int) $row->scan_count,
                 $row->status?->label() ?? '-',
                 $row->is_valid ? 'YA' : 'TIDAK',
+                $row->notes ?? '-',
             ];
         }
 
@@ -142,10 +144,38 @@ class ExcelExportService
             ];
         }
 
+        $earlyCheckouts = EarlyCheckoutRequest::query()
+            ->with(['user', 'reviewer'])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->when($unit, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('unit', $unit)))
+            ->orderByDesc('date')
+            ->get();
+
+        $earlyCheckoutSheet = [
+            ['<b>Tanggal</b>', '<b>NUPTK</b>', '<b>Nama</b>', '<b>Kategori</b>', '<b>Alasan</b>', '<b>Status Approval</b>', '<b>Penyetuju</b>', '<b>Catatan Approval</b>', '<b>Jam Scan Pulang</b>'],
+        ];
+
+        foreach ($earlyCheckouts as $ec) {
+            $earlyCheckoutSheet[] = [
+                $ec->date?->format('Y-m-d') ?? '-',
+                $ec->user?->nip ?? '-',
+                $ec->user?->name ?? '-',
+                $ec->reason_type?->label() ?? '-',
+                $ec->reason,
+                $ec->status?->label() ?? '-',
+                $ec->reviewer?->name ?? '-',
+                $ec->review_note ?? '-',
+                $ec->checked_out_at?->format('H:i:s') ?? '-',
+            ];
+        }
+
         $xlsx = SimpleXLSXGen::fromArray($attendanceSheet, 'Rekap Absensi');
         $xlsx->addSheet($roomSheet, 'Aktivitas Ruangan');
         $xlsx->addSheet($leaveSheet, 'Laporan Izin');
         $xlsx->addSheet($outPermitSheet, 'Izin Keluar Sekolah');
+        $xlsx->addSheet($earlyCheckoutSheet, 'Izin Pulang Awal');
 
         $userSlug = $selectedUser ? '-'.Str::slug($selectedUser->name) : '';
         $unitSlug = $unit ? '-'.Str::slug($unit) : '';

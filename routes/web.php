@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\MapStudioController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\QrLoginController;
+use App\Http\Controllers\EarlyCheckoutController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaveReportController;
 use App\Http\Controllers\MapSimulationController;
@@ -66,7 +67,7 @@ Route::get('/manifest.webmanifest', function () {
 
 Route::get('/media/{path}', function (string $path) {
     $normalized = ltrim(str_replace('..', '', $path), '/');
-    if (! preg_match('/^(user-photos|building-maps|leave-attachments|app-icons)\/[^\/]+$/', $normalized)) {
+    if (! preg_match('/^(user-photos|building-maps|leave-attachments|early-checkout-attachments|app-icons)\/[^\/]+$/', $normalized)) {
         abort(404);
     }
     if (! Storage::disk('public')->exists($normalized)) {
@@ -89,6 +90,8 @@ Route::middleware(['auth', 'role'])->group(function (): void {
 
     Route::get('/absen', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/absen/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
+    Route::post('/absen/izin-pulang-awal', [EarlyCheckoutController::class, 'store'])->name('early-checkout.store');
+    Route::delete('/absen/izin-pulang-awal/{earlyCheckoutRequest}', [EarlyCheckoutController::class, 'cancel'])->name('early-checkout.cancel');
 
     Route::get('/ruangan', [RoomScanController::class, 'index'])->name('rooms.scan.index');
     Route::post('/ruangan/scan', [RoomScanController::class, 'scan'])->name('rooms.scan.submit');
@@ -118,10 +121,16 @@ Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(functi
 Route::middleware(['auth', 'role:admin,kurikulum,petugas'])->group(function (): void {
     Route::post('/penugasan/absen-khusus/{user}', [AcademicAssignmentController::class, 'toggleSpecialAttendance'])
         ->name('assignments.special-attendance.toggle');
+    Route::post('/izin-pulang-awal/{earlyCheckoutRequest}/approve', [EarlyCheckoutController::class, 'approve'])
+        ->name('early-checkout.approve');
+    Route::post('/izin-pulang-awal/{earlyCheckoutRequest}/reject', [EarlyCheckoutController::class, 'reject'])
+        ->name('early-checkout.reject');
 });
 
 Route::middleware(['auth', 'role:admin,kurikulum'])->group(function (): void {
     Route::post('/penugasan/jadwal', [AcademicAssignmentController::class, 'storeSchedule'])->name('assignments.schedules.store');
+    Route::post('/penugasan/jadwal/import', [AcademicAssignmentController::class, 'importSchedules'])->name('assignments.schedules.import');
+    Route::get('/penugasan/jadwal/template', [AcademicAssignmentController::class, 'downloadScheduleCsvTemplate'])->name('assignments.schedules.template');
     Route::delete('/penugasan/jadwal/{schedule}', [AcademicAssignmentController::class, 'destroySchedule'])->name('assignments.schedules.destroy');
 });
 
@@ -159,6 +168,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/imports', [MasterDataController::class, 'imports'])->name('imports');
         Route::post('/imports/users', [MasterDataController::class, 'importUsersCsv'])->name('imports.users');
         Route::post('/imports/rooms', [MasterDataController::class, 'importRoomsCsv'])->name('imports.rooms');
+        Route::post('/imports/schedules', [MasterDataController::class, 'importSchedulesCsv'])->name('imports.schedules');
         Route::get('/imports/template/{type}', [MasterDataController::class, 'downloadCsvTemplate'])->name('imports.template');
 
         Route::get('/settings', [MasterDataController::class, 'settings'])->name('settings');

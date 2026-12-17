@@ -62,6 +62,10 @@
         <a href="{{ route('admin.version-log') }}" class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-100 text-slate-800">Log Versi ({{ config('version.current') }})</a>
     </section>
 
+    @if($earlyCheckoutApprovals->isNotEmpty())
+        @include('components.early-checkout-approvals', ['requests' => $earlyCheckoutApprovals])
+    @endif
+
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="rounded-3xl bg-white border border-slate-200 p-5">
             <h2 class="text-sm font-extrabold text-slate-900 mb-3">Aktivitas Ruangan Live</h2>
