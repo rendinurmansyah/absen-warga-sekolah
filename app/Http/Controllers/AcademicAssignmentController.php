@@ -180,4 +180,49 @@ class AcademicAssignmentController extends Controller
 
         return back()->with('success', "Absen khusus hari ini untuk {$user->name} telah diaktifkan.");
     }
+
+    public function bulkSpecialAttendance(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:activate,deactivate'],
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer', 'exists:users,id'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $gttUsers = User::query()
+            ->whereIn('id', $validated['user_ids'])
+            ->where('role', UserRole::Guru->value)
+            ->where('employment_type', EmploymentType::TidakTetap->value)
+            ->where('is_active', true)
+            ->get();
+
+        if ($gttUsers->isEmpty()) {
+            return back()->withErrors([
+                'special_attendance' => 'Pilih minimal satu Guru Tidak Tetap (GTT) yang aktif.',
+            ]);
+        }
+
+        if ($validated['action'] === 'deactivate') {
+            $removed = SpecialAttendanceGrant::query()
+                ->whereIn('user_id', $gttUsers->pluck('id'))
+                ->whereDate('date', today())
+                ->delete();
+
+            return back()->with('success', "Absen khusus hari ini dinonaktifkan untuk {$removed} Guru Tidak Tetap (GTT).");
+        }
+
+        $reason = trim((string) ($validated['reason'] ?? '')) ?: 'Penugasan Khusus / Non-Jadwal';
+        $today = today()->toDateString();
+        $grantedBy = $request->user()?->id;
+
+        foreach ($gttUsers as $gtt) {
+            SpecialAttendanceGrant::query()->updateOrCreate(
+                ['user_id' => $gtt->id, 'date' => $today],
+                ['granted_by' => $grantedBy, 'reason' => $reason]
+            );
+        }
+
+        return back()->with('success', "Absen khusus hari ini diaktifkan untuk {$gttUsers->count()} Guru Tidak Tetap (GTT).");
+    }
 }

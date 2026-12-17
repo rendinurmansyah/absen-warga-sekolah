@@ -20,80 +20,242 @@
     @include('components.early-checkout-approvals', ['requests' => $earlyCheckoutApprovals])
 
     {{-- BAGIAN KHUSUS: ABSEN KHUSUS GURU TIDAK TETAP (GTT) HARI INI --}}
-    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3">
+    @php
+        $gttRows = $gttUsers->map(fn ($gtt) => [
+            'id' => (string) $gtt->id,
+            'search' => strtolower(trim($gtt->name.' '.$gtt->nip)),
+            'unit' => $gtt->unit?->value ?? '',
+            'hasSchedule' => $gtt->schedules->isNotEmpty(),
+            'hasGrant' => $gtt->todaySpecialAttendanceGrant !== null,
+        ])->values();
+        $activeGrantCount = $gttUsers->filter(fn ($u) => $u->todaySpecialAttendanceGrant !== null)->count();
+        $noScheduleCount = $gttUsers->filter(fn ($u) => $u->schedules->isEmpty())->count();
+    @endphp
+    <section class="rounded-3xl bg-white shadow-sm border border-slate-200 p-5 space-y-3"
+             x-data="{
+                rows: @js($gttRows),
+                search: '',
+                unitFilter: '',
+                statusFilter: 'all',
+                selectedIds: [],
+                sharedReason: '',
+                matches(row) {
+                    const q = this.search.trim().toLowerCase();
+                    if (q && !row.search.includes(q)) return false;
+                    if (this.unitFilter && row.unit !== this.unitFilter) return false;
+                    if (this.statusFilter === 'no_schedule') return !row.hasSchedule;
+                    if (this.statusFilter === 'has_schedule') return row.hasSchedule;
+                    if (this.statusFilter === 'active_grant') return row.hasGrant;
+                    if (this.statusFilter === 'inactive_grant') return !row.hasGrant;
+                    return true;
+                },
+                visibleIds() {
+                    return this.rows.filter((r) => this.matches(r)).map((r) => r.id);
+                },
+                allVisibleSelected() {
+                    const vis = this.visibleIds();
+                    return vis.length > 0 && vis.every((id) => this.selectedIds.includes(id));
+                },
+                toggleAllVisible(checked) {
+                    const vis = this.visibleIds();
+                    if (checked) {
+                        this.selectedIds = Array.from(new Set([...this.selectedIds, ...vis]));
+                    } else {
+                        this.selectedIds = this.selectedIds.filter((id) => !vis.includes(id));
+                    }
+                },
+                selectNoSchedule() {
+                    this.selectedIds = this.rows
+                        .filter((r) => (!this.unitFilter || r.unit === this.unitFilter) && !r.hasSchedule && !r.hasGrant)
+                        .map((r) => r.id);
+                },
+                selectActiveGrants() {
+                    this.selectedIds = this.rows
+                        .filter((r) => (!this.unitFilter || r.unit === this.unitFilter) && r.hasGrant)
+                        .map((r) => r.id);
+                }
+             }">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 class="text-base font-extrabold text-slate-900">Absen Khusus Hari Ini (Guru Tidak Tetap / GTT)</h2>
                 <p class="text-[11px] text-slate-500">
-                    GTT otomatis mengikuti jam jadwal mengajar pertama s.d. terakhir. Gunakan tombol khusus ini jika GTT hadir di hari tanpa jadwal (rapat, piket, atau guru pengganti).
+                    GTT otomatis mengikuti jam jadwal mengajar pertama s.d. terakhir. Filter per guru atau centang banyak sekaligus untuk menerapkan absen khusus secara massal.
                 </p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold">
-                {{ today()->translatedFormat('l, d M Y') }}
-            </span>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Total: {{ $gttUsers->count() }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Tanpa Jadwal: {{ $noScheduleCount }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Aktif Khusus: {{ $activeGrantCount }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800">{{ today()->translatedFormat('l, d M Y') }}</span>
+            </div>
         </div>
 
-        <div class="overflow-x-auto">
+        @if($gttUsers->isNotEmpty())
+            {{-- Toolbar Filter & Terapkan Massal Ringkas --}}
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-5">
+                        <input type="text"
+                               x-model="search"
+                               placeholder="Filter nama atau NUPTK GTT..."
+                               class="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select x-model="unitFilter" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+                            <option value="">Semua Unit</option>
+                            @foreach(\App\Enums\SchoolUnit::cases() as $unit)
+                                <option value="{{ $unit->value }}">{{ $unit->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-4 flex items-center gap-2">
+                        <select x-model="statusFilter" class="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+                            <option value="all">Semua Kondisi</option>
+                            <option value="no_schedule">Belum Ada Jadwal Hari Ini</option>
+                            <option value="has_schedule">Sudah Ada Jadwal Hari Ini</option>
+                            <option value="active_grant">Absen Khusus Aktif</option>
+                            <option value="inactive_grant">Belum Diaktifkan</option>
+                        </select>
+                        <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap" x-text="visibleIds().length + ' tampil'"></span>
+                    </div>
+                </div>
+
+                @if($canManageSpecialAttendance)
+                    <form method="POST" action="{{ route('assignments.special-attendance.bulk') }}" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70">
+                        @csrf
+                        <template x-for="id in selectedIds" :key="id">
+                            <input type="hidden" name="user_ids[]" :value="id">
+                        </template>
+                        <input type="text"
+                               name="reason"
+                               x-model="sharedReason"
+                               maxlength="255"
+                               placeholder="Catatan bersama (mis: Rapat Dewan Guru / Piket / Inval)"
+                               class="flex-1 min-w-[210px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <button type="button" @click="selectNoSchedule()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700">
+                                Pilih Tanpa Jadwal
+                            </button>
+                            <button type="button" @click="selectActiveGrants()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-700">
+                                Pilih Aktif
+                            </button>
+                            <button type="button" x-show="selectedIds.length > 0" @click="selectedIds = []" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-semibold text-slate-500">
+                                Reset
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5 ml-auto">
+                            <button type="submit"
+                                    name="action"
+                                    value="activate"
+                                    :disabled="selectedIds.length === 0"
+                                    class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-bold transition">
+                                Aktifkan (<span x-text="selectedIds.length"></span>)
+                            </button>
+                            <button type="submit"
+                                    name="action"
+                                    value="deactivate"
+                                    :disabled="selectedIds.length === 0"
+                                    class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-40 text-rose-700 text-xs font-bold transition">
+                                Batalkan (<span x-text="selectedIds.length"></span>)
+                            </button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        @endif
+
+        <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80">
             <table class="w-full text-xs text-left">
-                <thead>
-                <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <tr>
+                    @if($canManageSpecialAttendance)
+                        <th class="py-2 pl-3 pr-2 w-8">
+                            <input type="checkbox"
+                                   :checked="allVisibleSelected()"
+                                   @change="toggleAllVisible($event.target.checked)"
+                                   title="Pilih semua yang tampil"
+                                   class="rounded border-slate-300">
+                        </th>
+                    @endif
                     <th class="py-2 pr-3">Nama Guru (GTT)</th>
                     <th class="py-2 pr-3">Jadwal Hari Ini</th>
                     <th class="py-2 pr-3">Status Izin Khusus</th>
                     @if($canManageSpecialAttendance)
-                        <th class="py-2 text-right">Tombol Khusus</th>
+                        <th class="py-2 pr-3 text-right">Aksi</th>
                     @endif
                 </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-100 bg-white">
                 @forelse($gttUsers as $gtt)
                     @php
                         $todayMin = $gtt->schedules->min('start_time');
                         $todayMax = $gtt->schedules->max('end_time');
                         $grant = $gtt->todaySpecialAttendanceGrant;
+                        $rowMeta = [
+                            'id' => (string) $gtt->id,
+                            'search' => strtolower(trim($gtt->name.' '.$gtt->nip)),
+                            'unit' => $gtt->unit?->value ?? '',
+                            'hasSchedule' => $gtt->schedules->isNotEmpty(),
+                            'hasGrant' => $grant !== null,
+                        ];
                     @endphp
-                    <tr>
-                        <td class="py-2.5 pr-3 font-bold text-slate-900">
+                    <tr x-show="matches(@js($rowMeta))" class="hover:bg-slate-50/70">
+                        @if($canManageSpecialAttendance)
+                            <td class="py-2 pl-3 pr-2 align-middle">
+                                <input type="checkbox"
+                                       value="{{ $gtt->id }}"
+                                       x-model="selectedIds"
+                                       class="rounded border-slate-300">
+                            </td>
+                        @endif
+                        <td class="py-2 pr-3 font-bold text-slate-900 whitespace-nowrap">
                             {{ $gtt->name }}
-                            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
+                            <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">GTT</span>
                             @if($gtt->unit)
-                                <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">{{ $gtt->unit->shortLabel() }}</span>
+                                <span class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">{{ $gtt->unit->shortLabel() }}</span>
                             @endif
                         </td>
-                        <td class="py-2.5 pr-3 font-mono">
+                        <td class="py-2 pr-3 font-mono whitespace-nowrap">
                             @if($gtt->schedules->isNotEmpty())
-                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">
                                     {{ substr((string) $todayMin, 0, 5) }} - {{ substr((string) $todayMax, 0, 5) }} ({{ $gtt->schedules->count() }} sesi)
                                 </span>
                             @else
-                                <span class="text-slate-400">Tidak ada jadwal hari ini</span>
+                                <span class="text-slate-400">Tidak ada jadwal</span>
                             @endif
                         </td>
-                        <td class="py-2.5 pr-3">
+                        <td class="py-2 pr-3">
                             @if($grant)
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Aktif</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Aktif</span>
                                 <span class="text-[11px] text-slate-500 ml-1">{{ $grant->reason }}</span>
                             @else
                                 <span class="text-slate-400">-</span>
                             @endif
                         </td>
                         @if($canManageSpecialAttendance)
-                            <td class="py-2.5 text-right">
-                                <form method="POST" action="{{ route('assignments.special-attendance.toggle', $gtt) }}" class="inline-flex items-center gap-1.5 justify-end">
+                            <td class="py-2 pr-3 text-right whitespace-nowrap">
+                                <form method="POST" action="{{ route('assignments.special-attendance.toggle', $gtt) }}" class="inline">
                                     @csrf
                                     @if(! $grant)
-                                        <input type="text" name="reason" placeholder="Catatan (mis: Rapat / Inval)" maxlength="255" class="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] w-44">
+                                        <input type="hidden" name="reason" :value="sharedReason">
                                     @endif
-                                    <button type="submit" class="px-3 py-1 rounded-lg font-bold {{ $grant ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white' }}">
-                                        {{ $grant ? 'Batalkan Absen Khusus' : 'Aktifkan Absen Khusus' }}
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg font-bold text-[11px] {{ $grant ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-indigo-600 hover:bg-indigo-500 text-white' }}">
+                                        {{ $grant ? 'Batalkan' : 'Aktifkan' }}
                                     </button>
                                 </form>
                             </td>
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $canManageSpecialAttendance ? 4 : 3 }}" class="py-4 text-center text-slate-400">Belum ada akun Guru Tidak Tetap (GTT).</td></tr>
+                    <tr><td colspan="{{ $canManageSpecialAttendance ? 5 : 3 }}" class="py-4 text-center text-slate-400">Belum ada akun Guru Tidak Tetap (GTT).</td></tr>
                 @endforelse
+                @if($gttUsers->isNotEmpty())
+                    <tr x-show="visibleIds().length === 0" x-cloak>
+                        <td colspan="{{ $canManageSpecialAttendance ? 5 : 3 }}" class="py-4 text-center text-slate-400">
+                            Tidak ada Guru Tidak Tetap (GTT) yang cocok dengan filter saat ini.
+                        </td>
+                    </tr>
+                @endif
                 </tbody>
             </table>
         </div>

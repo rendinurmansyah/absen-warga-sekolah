@@ -121,6 +121,8 @@ Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(functi
 Route::middleware(['auth', 'role:admin,kurikulum,petugas'])->group(function (): void {
     Route::post('/penugasan/absen-khusus/{user}', [AcademicAssignmentController::class, 'toggleSpecialAttendance'])
         ->name('assignments.special-attendance.toggle');
+    Route::post('/penugasan/absen-khusus-massal', [AcademicAssignmentController::class, 'bulkSpecialAttendance'])
+        ->name('assignments.special-attendance.bulk');
     Route::post('/izin-pulang-awal/{earlyCheckoutRequest}/approve', [EarlyCheckoutController::class, 'approve'])
         ->name('early-checkout.approve');
     Route::post('/izin-pulang-awal/{earlyCheckoutRequest}/reject', [EarlyCheckoutController::class, 'reject'])

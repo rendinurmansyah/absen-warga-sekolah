@@ -1,8 +1,18 @@
 <?php
 
 return [
-    'current' => 'v1.15.0',
+    'current' => 'v1.15.1',
     'history' => [
+        [
+            'version' => 'v1.15.1',
+            'date' => '2026-12-17',
+            'title' => 'Panel Ringkas, Filter & Penerapan Massal Absen Khusus GTT',
+            'items' => [
+                'Menjadikan panel Absen Khusus Hari Ini (GTT) pada /penugasan lebih ringkas dengan ringkasan jumlah, area scroll max-h-72, dan header tabel sticky.',
+                'Menambahkan filter instan berdasarkan nama/NUPTK, Unit sekolah, dan kondisi jadwal/status serta kontrol pilih cepat (Pilih Tanpa Jadwal, Pilih Aktif, centang semua yang tampil).',
+                'Menambahkan aksi penerapan & pembatalan massal Absen Khusus GTT (POST /penugasan/absen-khusus-massal) beserta 1 kolom catatan bersama.',
+            ],
+        ],
         [
             'version' => 'v1.15.0',
             'date' => '2026-12-17',

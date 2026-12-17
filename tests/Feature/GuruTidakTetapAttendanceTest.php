@@ -399,4 +399,60 @@ class GuruTidakTetapAttendanceTest extends TestCase
         $this->assertSame(2, $stats['today_required']);
         $this->assertSame(2, $stats['today_absent']);
     }
+
+    public function test_bulk_special_attendance_and_compact_assignment_filter(): void
+    {
+        $kurikulum = User::factory()->kurikulum()->create();
+        $regularGuru = User::factory()->create(['employment_type' => EmploymentType::Tetap]);
+        $gtt1 = User::factory()->guruTidakTetap()->create(['name' => 'GTT Satu']);
+        $gtt2 = User::factory()->guruTidakTetap()->create(['name' => 'GTT Dua']);
+
+        // Guru biasa dilarang memproses absen khusus massal
+        $this->actingAs($regularGuru)
+            ->post(route('assignments.special-attendance.bulk'), [
+                'action' => 'activate',
+                'user_ids' => [$gtt1->id, $gtt2->id],
+                'reason' => 'Rapat Massal',
+            ])
+            ->assertForbidden();
+
+        // Halaman /penugasan menampilkan kontrol filter & massal ringkas
+        $this->actingAs($kurikulum)
+            ->get(route('assignments.index'))
+            ->assertOk()
+            ->assertSee('Filter nama atau NUPTK GTT...')
+            ->assertSee(route('assignments.special-attendance.bulk'), false);
+
+        // Aktifkan massal hanya untuk GTT (mengabaikan ID GTY bila tercampur)
+        $this->actingAs($kurikulum)
+            ->post(route('assignments.special-attendance.bulk'), [
+                'action' => 'activate',
+                'user_ids' => [$gtt1->id, $gtt2->id, $regularGuru->id],
+                'reason' => 'Rapat Awal Semester',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('special_attendance_grants', [
+            'user_id' => $gtt1->id,
+            'reason' => 'Rapat Awal Semester',
+        ]);
+        $this->assertDatabaseHas('special_attendance_grants', [
+            'user_id' => $gtt2->id,
+            'reason' => 'Rapat Awal Semester',
+        ]);
+        $this->assertDatabaseMissing('special_attendance_grants', [
+            'user_id' => $regularGuru->id,
+        ]);
+
+        // Batalkan secara massal
+        $this->actingAs($kurikulum)
+            ->post(route('assignments.special-attendance.bulk'), [
+                'action' => 'deactivate',
+                'user_ids' => [$gtt1->id, $gtt2->id],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('special_attendance_grants', ['user_id' => $gtt1->id]);
+        $this->assertDatabaseMissing('special_attendance_grants', ['user_id' => $gtt2->id]);
+    }
 }

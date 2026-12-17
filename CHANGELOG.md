@@ -4,6 +4,14 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.15.1] - 2026-12-17
+### Ditingkatkan
+- Menyederhanakan panel **Absen Khusus Hari Ini (Guru Tidak Tetap / GTT)** pada [assignments/index.blade.php](resources/views/assignments/index.blade.php) menjadi lebih ringkas (badge ringkasan `Total`, `Tanpa Jadwal`, `Aktif Khusus`, area scroll `max-h-72`, dan header tabel sticky).
+- Menambahkan filter instan per **Nama / NUPTK**, **Unit Sekolah**, dan **Kondisi Jadwal / Status** serta tombol pilih cepat (`Pilih Tanpa Jadwal`, `Pilih Aktif`, centang semua yang tampil).
+- Menambahkan endpoint penerapan & pembatalan massal `POST /penugasan/absen-khusus-massal` (`bulkSpecialAttendance()`) di [AcademicAssignmentController.php](app/Http/Controllers/AcademicAssignmentController.php) & [routes/web.php](routes/web.php) beserta pengujian di [GuruTidakTetapAttendanceTest.php](tests/Feature/GuruTidakTetapAttendanceTest.php).
+
+---
+
 ## [v1.15.0] - 2026-12-17
 ### Ditambahkan
 - Fitur **Izin Pulang Lebih Awal** melalui [EarlyCheckoutRequest.php](app/Models/EarlyCheckoutRequest.php), [EarlyCheckoutController.php](app/Http/Controllers/EarlyCheckoutController.php), [AttendanceService.php](app/Services/AttendanceService.php), [attendance/index.blade.php](resources/views/attendance/index.blade.php), dan komponen approval [early-checkout-approvals.blade.php](resources/views/components/early-checkout-approvals.blade.php) untuk Kurikulum, Staf Kepegawaian, & Admin.
