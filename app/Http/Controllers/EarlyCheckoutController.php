@@ -67,7 +67,7 @@ class EarlyCheckoutController extends Controller
         ]);
 
         return redirect()
-            ->route('attendance.index')
+            ->route('leave.index', ['tab' => 'pulang-awal'])
             ->with('success', 'Pengajuan izin pulang lebih awal berhasil dikirim. Tunggu persetujuan Kurikulum / Staf Kepegawaian sebelum scan QR pulang.');
     }
 
@@ -90,7 +90,7 @@ class EarlyCheckoutController extends Controller
         $earlyCheckoutRequest->delete();
 
         return redirect()
-            ->route('attendance.index')
+            ->route('leave.index', ['tab' => 'pulang-awal'])
             ->with('success', 'Pengajuan izin pulang lebih awal berhasil dibatalkan.');
     }
 

@@ -90,8 +90,6 @@ Route::middleware(['auth', 'role'])->group(function (): void {
 
     Route::get('/absen', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/absen/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
-    Route::post('/absen/izin-pulang-awal', [EarlyCheckoutController::class, 'store'])->name('early-checkout.store');
-    Route::delete('/absen/izin-pulang-awal/{earlyCheckoutRequest}', [EarlyCheckoutController::class, 'cancel'])->name('early-checkout.cancel');
 
     Route::get('/ruangan', [RoomScanController::class, 'index'])->name('rooms.scan.index');
     Route::post('/ruangan/scan', [RoomScanController::class, 'scan'])->name('rooms.scan.submit');
@@ -103,6 +101,8 @@ Route::middleware(['auth', 'role'])->group(function (): void {
     Route::get('/izin', [LeaveReportController::class, 'index'])->name('leave.index');
     Route::post('/izin', [LeaveReportController::class, 'store'])->name('leave.store');
     Route::post('/izin/{leaveReport}/wa-sent', [LeaveReportController::class, 'markWaSent'])->name('leave.wa-sent');
+    Route::post('/izin/pulang-awal', [EarlyCheckoutController::class, 'store'])->name('early-checkout.store');
+    Route::delete('/izin/pulang-awal/{earlyCheckoutRequest}', [EarlyCheckoutController::class, 'cancel'])->name('early-checkout.cancel');
 });
 
 Route::middleware(['auth', 'role:admin,kepsek,kurikulum,petugas'])->group(function (): void {

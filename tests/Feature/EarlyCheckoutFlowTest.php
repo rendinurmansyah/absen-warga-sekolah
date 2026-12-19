@@ -72,14 +72,26 @@ class EarlyCheckoutFlowTest extends TestCase
             'status' => 'active',
         ]);
 
-        // 3. Guru mengajukan izin pulang lebih awal pukul 10:00
+        // 3. Halaman /izin (Menu Lapor) menampilkan form izin pulang awal & halaman /absen menampilkan tautan ke Menu Lapor
+        $this->actingAs($guru)
+            ->get(route('attendance.index'))
+            ->assertOk()
+            ->assertSee('Ajukan Izin Pulang Awal di Menu Lapor');
+
+        $this->actingAs($guru)
+            ->get(route('leave.index', ['tab' => 'pulang-awal']))
+            ->assertOk()
+            ->assertSee('Pengajuan Izin Pulang Lebih Awal')
+            ->assertSee(route('early-checkout.store'), false);
+
+        // Guru mengajukan izin pulang lebih awal pukul 10:00 lewat Menu Lapor
         CarbonImmutable::setTestNow($now->setTime(10, 0));
         $this->actingAs($guru)
             ->post(route('early-checkout.store'), [
                 'reason_type' => EarlyCheckoutReasonType::Sakit->value,
                 'reason' => 'Demam tinggi, perlu pulang istirahat.',
             ])
-            ->assertRedirect(route('attendance.index'));
+            ->assertRedirect(route('leave.index', ['tab' => 'pulang-awal']));
 
         $req = EarlyCheckoutRequest::query()->where('user_id', $guru->id)->firstOrFail();
         $this->assertSame(EarlyCheckoutStatus::Pending, $req->status);

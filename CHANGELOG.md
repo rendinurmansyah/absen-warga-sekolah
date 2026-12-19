@@ -4,6 +4,13 @@ Semua perubahan penting pada proyek **Absensi Warga Sekolah** dicatat di dokumen
 
 ---
 
+## [v1.15.2] - 2026-12-19
+### Diubah
+- Memindahkan form pengajuan, tombol kabari WhatsApp, pembatalan, dan riwayat **Izin Pulang Lebih Awal** ke Menu **Lapor** ([leave/index.blade.php](resources/views/leave/index.blade.php), [LeaveReportController.php](app/Http/Controllers/LeaveReportController.php), [EarlyCheckoutController.php](app/Http/Controllers/EarlyCheckoutController.php), dan [routes/web.php](routes/web.php)) dengan antarmuka 2 tab (`Lapor Tidak Masuk` & `Izin Pulang Lebih Awal`).
+- Menyederhanakan halaman Scan Absen ([attendance/index.blade.php](resources/views/attendance/index.blade.php) & [AttendanceController.php](app/Http/Controllers/AttendanceController.php)) agar fokus pada scanner QR dengan status ringkas dan tautan menuju Menu Lapor.
+
+---
+
 ## [v1.15.1] - 2026-12-17
 ### Ditingkatkan
 - Menyederhanakan panel **Absen Khusus Hari Ini (Guru Tidak Tetap / GTT)** pada [assignments/index.blade.php](resources/views/assignments/index.blade.php) menjadi lebih ringkas (badge ringkasan `Total`, `Tanpa Jadwal`, `Aktif Khusus`, area scroll `max-h-72`, dan header tabel sticky).

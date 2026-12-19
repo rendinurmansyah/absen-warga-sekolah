@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EarlyCheckoutReasonType;
 use App\Enums\LeaveType;
 use App\Models\LeaveReport;
 use App\Models\Setting;
@@ -21,6 +22,15 @@ class LeaveReportController extends Controller
             ->limit(20)
             ->get();
 
+        $todayAttendance = $user->attendances()->whereDate('date', today())->first();
+        $todayEarlyCheckout = $user->todayEarlyCheckoutRequest()->with('reviewer')->first();
+        $earlyCheckoutHistory = $user->earlyCheckoutRequests()
+            ->with('reviewer')
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
         $waContacts = Setting::waContacts();
         $waNumber = $waContacts[0]['wa_number'] ?? Setting::normalizeWaNumber(Setting::getValue('wa_target_number', '6281234567890'));
         $schoolName = Setting::getValue('school_name', 'Sekolah');
@@ -29,6 +39,10 @@ class LeaveReportController extends Controller
             'user' => $user,
             'reports' => $reports,
             'leaveTypes' => LeaveType::cases(),
+            'todayAttendance' => $todayAttendance,
+            'todayEarlyCheckout' => $todayEarlyCheckout,
+            'earlyCheckoutHistory' => $earlyCheckoutHistory,
+            'earlyCheckoutReasonTypes' => EarlyCheckoutReasonType::cases(),
             'waNumber' => $waNumber,
             'waContacts' => $waContacts,
             'schoolName' => $schoolName,

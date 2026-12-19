@@ -1,8 +1,17 @@
 <?php
 
 return [
-    'current' => 'v1.15.1',
+    'current' => 'v1.15.2',
     'history' => [
+        [
+            'version' => 'v1.15.2',
+            'date' => '2026-12-19',
+            'title' => 'Penyatuan Form Izin Pulang Lebih Awal ke Menu Lapor (/izin)',
+            'items' => [
+                'Memindahkan formulir pengajuan, pembatalan, dan riwayat Izin Pulang Lebih Awal ke Menu Lapor (/izin) dengan switcher tab Lapor Tidak Masuk & Izin Pulang Lebih Awal serta pemilihan kontak WhatsApp terpadu.',
+                'Merapikan halaman Scan Absen (/absen) agar fokus pada pemindaian QR sambil tetap menampilkan ringkasan status persetujuan pulang awal dan tautan cepat ke Menu Lapor.',
+            ],
+        ],
         [
             'version' => 'v1.15.1',
             'date' => '2026-12-17',
